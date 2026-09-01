@@ -1,0 +1,86 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { db } from "@/lib/db";
+import { authorizeUserCreation, onSessionCreated } from "@/lib/auth/hooks";
+
+export const appName = "Sure Path Attorneys";
+
+function baseUrl(): string {
+  return process.env.AUTH_URL?.replace(/\/$/, "") || "http://localhost:3000";
+}
+
+function trustedOrigins(): string[] {
+  const origins = new Set<string>([
+    baseUrl(),
+    process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ]);
+  origins.delete("");
+  return [...origins];
+}
+
+const googleClientId = process.env.AUTH_GOOGLE_ID;
+const googleClientSecret = process.env.AUTH_GOOGLE_SECRET;
+const googleConfigured = Boolean(googleClientId && googleClientSecret);
+
+if (!process.env.AUTH_SECRET) {
+  throw new Error(
+    "AUTH_SECRET is not set. Generate a long random value and add it to your environment.",
+  );
+}
+
+export const auth = betterAuth({
+  appName,
+  baseURL: baseUrl(),
+  secret: process.env.AUTH_SECRET,
+  trustedOrigins: trustedOrigins(),
+  database: prismaAdapter(db, { provider: "postgresql" }),
+  // Deliberately omitted a credential-only ("email/password") provider:
+  // administrators authenticate exclusively with Google OAuth.
+  socialProviders: {
+    ...(googleConfigured
+      ? {
+          google: {
+            clientId: googleClientId as string,
+            clientSecret: googleClientSecret as string,
+          },
+        }
+      : {}),
+  },
+  session: {
+    // 7-day sliding session; refreshed at most once per day on activity.
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+  },
+  advanced: {
+    // Secure cookies in production; plain HTTP on localhost needs non-secure.
+    secureCookies: process.env.NODE_ENV === "production",
+    cookiePrefix: "surepath",
+  },
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 120,
+    customRules: {
+      // Tighten the OAuth entry points to blunt credential-stuffing / spray.
+      "/sign-in/social": { window: 60, max: 10 },
+      "/sign-in/google": { window: 60, max: 10 },
+      "/bootstrap": { window: 60, max: 5 },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: authorizeUserCreation,
+      },
+    },
+    session: {
+      create: {
+        after: onSessionCreated,
+      },
+    },
+  },
+});
+
+export { googleConfigured };

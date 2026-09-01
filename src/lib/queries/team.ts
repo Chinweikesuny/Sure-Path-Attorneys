@@ -1,0 +1,93 @@
+import { PublishStatus } from "@prisma/client";
+import { db } from "@/lib/db";
+
+/**
+ * Team query layer (DB-backed).
+ *
+ * Returns plain, serializable objects (not Prisma model instances) so they can
+ * be passed directly to React Server Components and components. The public
+ * shape deliberately matches the previous `src/content/team` contract
+ * (`practiceAreas` is an array of slug strings) to keep component changes
+ * minimal and the eventual Admin CMS migration straightforward.
+ */
+
+export type TeamMemberPublic = {
+  slug: string;
+  name: string;
+  title: string;
+  position: string;
+  practiceAreas: string[];
+  shortBio: string;
+  bio: string;
+  education: string[];
+  qualifications: string[];
+  memberships: string[];
+  publications: string[];
+  barAdmissions: string[];
+  languages: string[];
+  email?: string | null;
+  featured: boolean;
+  photoUrl?: string | null;
+  photoAlt?: string | null;
+};
+
+function toPublic(member: {
+  slug: string;
+  name: string;
+  title: string;
+  position: string;
+  shortBio: string;
+  bio: string;
+  education: string[];
+  qualifications: string[];
+  memberships: string[];
+  publications: string[];
+  barAdmissions: string[];
+  languages: string[];
+  email: string | null;
+  featured: boolean;
+  photoUrl: string | null;
+  photoAlt: string | null;
+  practiceAreas: { slug: string }[];
+}): TeamMemberPublic {
+  return {
+    slug: member.slug,
+    name: member.name,
+    title: member.title,
+    position: member.position,
+    practiceAreas: member.practiceAreas.map((p) => p.slug),
+    shortBio: member.shortBio,
+    bio: member.bio,
+    education: member.education,
+    qualifications: member.qualifications,
+    memberships: member.memberships,
+    publications: member.publications,
+    barAdmissions: member.barAdmissions,
+    languages: member.languages,
+    email: member.email,
+    featured: member.featured,
+    photoUrl: member.photoUrl,
+    photoAlt: member.photoAlt,
+  };
+}
+
+/** Published team members ordered by the firm's preferred ordering. */
+export async function getPublishedTeam(): Promise<TeamMemberPublic[]> {
+  const members = await db.teamMember.findMany({
+    where: { status: PublishStatus.PUBLISHED },
+    orderBy: [{ order: "asc" }, { name: "asc" }],
+    include: { practiceAreas: { select: { slug: true } } },
+  });
+  return members.map(toPublic);
+}
+
+/** Published team member by slug, or null. */
+export async function getPublishedTeamMember(
+  slug: string,
+): Promise<TeamMemberPublic | null> {
+  const member = await db.teamMember.findFirst({
+    where: { slug, status: PublishStatus.PUBLISHED },
+    include: { practiceAreas: { select: { slug: true } } },
+  });
+  return member ? toPublic(member) : null;
+}

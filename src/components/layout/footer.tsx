@@ -1,0 +1,138 @@
+import Link from "next/link";
+import { siteConfig } from "@/lib/site";
+import { Brand } from "./brand";
+import { Container } from "@/components/ui/container";
+
+const quickLinks = [
+  { label: "About", href: "/about" },
+  { label: "Our People", href: "/our-people" },
+  { label: "Practice Areas", href: "/practice-areas" },
+  { label: "Insights", href: "/insights" },
+  { label: "Monthly Insight Report", href: "/reports" },
+  { label: "Careers", href: "/careers" },
+  { label: "Contact", href: "/contact" },
+];
+
+// [[PLACEHOLDER]] — representative practice links; final list defined by the firm.
+const practiceAreas = [
+  "Corporate & Commercial Law",
+  "Dispute Resolution & Litigation",
+  "Energy & Natural Resources",
+  "Banking & Finance",
+  "Tax",
+  "Intellectual Property",
+];
+
+/** Only confirmed social profiles are rendered (all placeholders for now). */
+const socials = (
+  [
+    { label: "LinkedIn", value: siteConfig.social.linkedin },
+    { label: "X", value: siteConfig.social.x },
+    { label: "Instagram", value: siteConfig.social.instagram },
+    { label: "Facebook", value: siteConfig.social.facebook },
+  ] as const
+).filter((social) => social.value.confirmed);
+
+/**
+ * Multi-column public footer. Establishes navigation, practice areas, contact
+ * and any social links, with a legal bar beneath.
+ */
+export function Footer() {
+  return (
+    <footer className="bg-navy-900 text-paper">
+      <Container size="wide" className="pt-[var(--spacing-section-sm)] pb-12">
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-12">
+          {/* Brand + description */}
+          <div className="lg:col-span-4">
+            <Brand onDark />
+            <p className="mt-6 max-w-sm text-small leading-relaxed text-paper/60">
+              {siteConfig.tagline}. {siteConfig.description}
+            </p>
+          </div>
+
+          {/* Quick links */}
+          <nav aria-label="Footer" className="lg:col-span-3">
+            <p className="overline text-gold-300">Explore</p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {quickLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="text-[0.9375rem] text-paper/75 transition-colors hover:text-gold-300"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Practice areas */}
+          <div className="lg:col-span-2">
+            <p className="overline text-gold-300">Practice</p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {practiceAreas.map((area) => (
+                <li key={area}>
+                  <Link
+                    href="/practice-areas"
+                    className="text-[0.9375rem] text-paper/75 transition-colors hover:text-gold-300"
+                  >
+                    {area}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Contact */}
+          <div className="lg:col-span-3">
+            <p className="overline text-gold-300">Contact</p>
+            <address className="mt-6 flex flex-col gap-3 not-italic text-[0.9375rem] leading-relaxed text-paper/75">
+              <span>
+                {siteConfig.contact.address.line1}
+                <br />
+                {siteConfig.contact.address.line2}
+                <br />
+                {siteConfig.contact.address.line3}
+              </span>
+              <a href={`tel:${siteConfig.contact.phone.replace(/\s/g, "")}`} className="hover:text-gold-300">
+                {siteConfig.contact.phone}
+              </a>
+              <a href={`mailto:${siteConfig.contact.email}`} className="hover:text-gold-300">
+                {siteConfig.contact.email}
+              </a>
+            </address>
+          </div>
+        </div>
+
+        {/* Social */}
+        <div className="mt-12 flex flex-wrap items-center gap-6">
+          {socials.map((social) => (
+            <a
+              key={social.label}
+              href={social.value.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="overline !text-[0.6875rem] text-paper/60 transition-colors hover:text-gold-300"
+            >
+              {social.label}
+            </a>
+          ))}
+        </div>
+      </Container>
+
+      {/* Legal bar */}
+      <div className="border-t border-[var(--color-line-on-dark)]">
+        <Container className="flex flex-col gap-2 py-6 text-[0.8125rem] text-paper/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {siteConfig.legalName}. All rights reserved.
+          </p>
+          <div className="flex gap-6">
+            <a href="/legal/privacy" className="hover:text-paper/80">Privacy</a>
+            <a href="/legal/terms" className="hover:text-paper/80">Terms</a>
+          </div>
+        </Container>
+      </div>
+    </footer>
+  );
+}
