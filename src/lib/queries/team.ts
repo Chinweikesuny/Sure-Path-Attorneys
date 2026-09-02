@@ -29,6 +29,8 @@ export type TeamMemberPublic = {
   featured: boolean;
   photoUrl?: string | null;
   photoAlt?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
 };
 
 function toPublic(member: {
@@ -48,6 +50,8 @@ function toPublic(member: {
   featured: boolean;
   photoUrl: string | null;
   photoAlt: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
   practiceAreas: { slug: string }[];
 }): TeamMemberPublic {
   return {
@@ -68,6 +72,8 @@ function toPublic(member: {
     featured: member.featured,
     photoUrl: member.photoUrl,
     photoAlt: member.photoAlt,
+    seoTitle: member.seoTitle,
+    seoDescription: member.seoDescription,
   };
 }
 
@@ -76,7 +82,27 @@ export async function getPublishedTeam(): Promise<TeamMemberPublic[]> {
   const members = await db.teamMember.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: [{ order: "asc" }, { name: "asc" }],
-    include: { practiceAreas: { select: { slug: true } } },
+    select: {
+      slug: true,
+      name: true,
+      title: true,
+      position: true,
+      shortBio: true,
+      bio: true,
+      education: true,
+      qualifications: true,
+      memberships: true,
+      publications: true,
+      barAdmissions: true,
+      languages: true,
+      email: true,
+      featured: true,
+      photoUrl: true,
+      photoAlt: true,
+      seoTitle: true,
+      seoDescription: true,
+      practiceAreas: { select: { slug: true } },
+    },
   });
   return members.map(toPublic);
 }
@@ -87,7 +113,27 @@ export async function getPublishedTeamMember(
 ): Promise<TeamMemberPublic | null> {
   const member = await db.teamMember.findFirst({
     where: { slug, status: PublishStatus.PUBLISHED },
-    include: { practiceAreas: { select: { slug: true } } },
+    select: {
+      slug: true,
+      name: true,
+      title: true,
+      position: true,
+      shortBio: true,
+      bio: true,
+      education: true,
+      qualifications: true,
+      memberships: true,
+      publications: true,
+      barAdmissions: true,
+      languages: true,
+      email: true,
+      featured: true,
+      photoUrl: true,
+      photoAlt: true,
+      seoTitle: true,
+      seoDescription: true,
+      practiceAreas: { select: { slug: true } },
+    },
   });
   return member ? toPublic(member) : null;
 }

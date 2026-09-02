@@ -1,66 +1,165 @@
 import { requireAdmin } from "@/lib/auth/session";
-import { rolePermissions } from "@/lib/auth/rbac";
+import { hasPermission } from "@/lib/auth/rbac";
+import { getDashboardStats, getRecentActivity } from "@/lib/admin/dashboard";
+import {
+  auditActionLabel,
+  auditEntityLabel,
+  formatRelativeTime,
+} from "@/lib/admin/format";
+import { AdminCard } from "@/components/admin/ui/admin-card";
+import { AdminStat } from "@/components/admin/ui/admin-stat";
+import { AdminBadge } from "@/components/admin/ui/admin-badge";
+import { AdminEmptyState } from "@/components/admin/ui/admin-empty-state";
+import { AdminButton } from "@/components/admin/ui/admin-button";
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+type QuickAction = {
+  label: string;
+  href: string;
+  permission: "TEAM_CREATE" | "INSIGHT_CREATE" | "REPORT_CREATE" | "CAREER_CREATE";
+};
+
+const QUICK_ACTIONS: QuickAction[] = [
+  { label: "Add Team Member", href: "/admin/team/new", permission: "TEAM_CREATE" },
+  { label: "Create Insight", href: "/admin/insights", permission: "INSIGHT_CREATE" },
+  { label: "Create Monthly Report", href: "/admin/reports", permission: "REPORT_CREATE" },
+  { label: "Add Career Vacancy", href: "/admin/careers", permission: "CAREER_CREATE" },
+];
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const current = await requireAdmin();
-  const permissions = rolePermissions(current.admin.role);
+  const role = current.admin.role;
+  const firstName = current.admin.name.split(/\s+/)[0] || "Administrator";
+
+  const [stats, activity] = await Promise.all([
+    getDashboardStats(),
+    getRecentActivity(6),
+  ]);
+
+  const visibleActions = QUICK_ACTIONS.filter((action) =>
+    hasPermission(role, action.permission),
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto w-full max-w-6xl space-y-8">
+      {/* Welcome */}
       <div>
         <p className="text-xs uppercase tracking-[var(--tracking-overline)] text-gold-600">
-          Admin console
+          Overview
         </p>
-        <h1 className="mt-2 font-serif text-3xl text-navy-900">
-          Welcome, {current.admin.name.split(" ")[0] || "Administrator"}.
+        <h1 className="mt-2 font-serif text-2xl text-navy-900 sm:text-[1.75rem]">
+          {greeting()}, {firstName}.
         </h1>
-        <p className="mt-3 max-w-2xl text-[0.9375rem] text-ink-soft">
-          This is the Phase 4 administration foundation: Google authentication,
-          server-side authorization and role/permission enforcement are live.
-          The content-management dashboard (CMS) arrives in Phase 5.
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+          This is the administrative console for Sure Path Attorneys. Content
+          management modules are being built in the CMS phases; the shell and
+          live database overview below are operational now.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="rounded-[var(--radius-blob)] border border-line bg-paper p-6">
-          <p className="text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">
-            Role
-          </p>
-          <p className="mt-2 font-serif text-2xl text-navy-900">{current.admin.role}</p>
-          <p className="mt-1 text-sm text-ink-faint">
-            {current.admin.status === "ACTIVE" ? "Active administrator" : current.admin.status}
-          </p>
+      {/* Statistics */}
+      <section aria-label="Content overview">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <AdminStat label="Published insights" value={stats.insightsPublished} />
+          <AdminStat label="Draft insights" value={stats.insightsDraft} />
+          <AdminStat label="Team members" value={stats.teamMembers} />
+          <AdminStat label="Practice areas" value={stats.practiceAreas} />
+          <AdminStat label="Monthly reports" value={stats.monthlyReports} />
+          <AdminStat label="Open careers" value={stats.openCareers} />
         </div>
-        <div className="rounded-[var(--radius-blob)] border border-line bg-paper p-6">
-          <p className="text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">
-            Account
-          </p>
-          <p className="mt-2 font-serif text-2xl text-navy-900">
-            {(current.admin.role ?? "—").charAt(0)}
-          </p>
-          <p className="mt-1 break-all text-sm text-ink-faint">{current.admin.email}</p>
-        </div>
-        <div className="rounded-[var(--radius-blob)] border border-line bg-paper p-6">
-          <p className="text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">
-            Permissions
-          </p>
-          <p className="mt-2 font-serif text-2xl text-navy-900">{permissions.length}</p>
-          <p className="mt-1 text-sm text-ink-faint">
-            Granted by the {current.admin.role} role definition
-          </p>
-        </div>
-      </div>
+      </section>
 
-      <div className="rounded-[var(--radius-blob)] border border-line bg-paper p-6">
-        <h2 className="font-serif text-lg text-navy-900">Security model</h2>
-        <ul className="mt-3 grid gap-2 text-sm text-ink-soft sm:grid-cols-2">
-          <li>· Google OAuth only — no password login, no self-registration</li>
-          <li>· Authorization enforced server-side on every request</li>
-          <li>· Status checked live — suspension revokes access immediately</li>
-          <li>· Audit events recorded for administrator actions</li>
-          <li>· Privilege escalation blocked by role hierarchy checks</li>
-          <li>· Bootstrap Super Admin via environment token</li>
-        </ul>
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Recent activity */}
+        <AdminCard
+          title="Recent activity"
+          description="Administrative actions from the audit trail"
+          className="lg:col-span-2"
+          flush
+        >
+          {activity.length === 0 ? (
+            <div className="p-5">
+              <AdminEmptyState
+                title="No activity yet"
+                description="Administrative actions will appear here as they are recorded in the audit log."
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-line">
+              {activity.map((entry) => (
+                <li key={entry.id} className="flex items-start justify-between gap-4 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-ink">
+                      <span className="font-medium">{auditActionLabel(entry.action)}</span>
+                      <span className="text-ink-faint"> · {auditEntityLabel(entry.entityType)}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-faint">
+                      {entry.actorName ?? "System"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs text-ink-faint">
+                    {formatRelativeTime(entry.createdAt.toISOString())}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AdminCard>
+
+        {/* Status + quick actions */}
+        <div className="space-y-6">
+          <AdminCard title="Quick actions">
+            <ul className="space-y-2">
+              {visibleActions.length === 0 ? (
+                <li className="text-sm text-ink-faint">
+                  No content actions are available to your role.
+                </li>
+              ) : (
+                visibleActions.map((action) => (
+                  <li key={action.label}>
+                    <AdminButton
+                      href={action.href}
+                      variant="secondary"
+                      size="sm"
+                      className="w-full justify-between"
+                    >
+                      <span>{action.label}</span>
+                      <span aria-hidden="true">→</span>
+                    </AdminButton>
+                  </li>
+                ))
+              )}
+            </ul>
+            <p className="mt-3 text-xs text-ink-soft">
+              These open the module which arrives in the next CMS phase.
+            </p>
+          </AdminCard>
+
+          <AdminCard title="System status">
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center justify-between">
+                <span className="text-ink-soft">Database</span>
+                <AdminBadge tone="success">Connected</AdminBadge>
+              </li>
+              <li className="flex items-center justify-between">
+                <span className="text-ink-soft">Authentication</span>
+                <AdminBadge tone="success">Operational</AdminBadge>
+              </li>
+              <li className="flex items-center justify-between">
+                <span className="text-ink-soft">Signed in as</span>
+                <span className="text-xs text-ink-faint">{current.admin.role}</span>
+              </li>
+            </ul>
+          </AdminCard>
+        </div>
       </div>
     </div>
   );

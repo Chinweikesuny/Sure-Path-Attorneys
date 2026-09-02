@@ -35,6 +35,13 @@ yarn-error.log*
 # commit the placeholder template (no secrets) but never real env files
 !.env.example
 
+# local bootstrap token scratch file (never commit)
+.bootstrap-token
+
+# dev server logs (ad-hoc)
+*.log
+s5a-*.log
+
 # vercel
 .vercel
 

@@ -14,8 +14,7 @@ export default async function AdminLoginPage() {
   if (session?.user) redirect("/admin");
 
   return (
-    <div className="flex flex-1 items-center justify-center px-[var(--gutter)] py-[var(--spacing-section-sm)]">
-      <div className="w-full max-w-md rounded-[var(--radius-blob)] border border-line bg-paper p-8 shadow-[0_2px_24px_rgba(8,24,64,0.06)]">
+    <div className="w-full max-w-md rounded-[var(--radius-blob)] border border-line bg-paper p-8 shadow-[0_2px_24px_rgba(8,24,64,0.06)]">
         <p className="text-xs uppercase tracking-[var(--tracking-overline)] text-gold-600">
           Sure Path Attorneys
         </p>
@@ -44,6 +43,5 @@ export default async function AdminLoginPage() {
           or an administrator invitation.
         </p>
       </div>
-    </div>
   );
 }

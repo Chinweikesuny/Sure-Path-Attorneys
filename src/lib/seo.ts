@@ -10,6 +10,8 @@ type SeoArgs = {
   type?: "website" | "article";
   publishedTime?: string;
   authors?: string[];
+  /** Image URL for Open Graph / summary social cards. */
+  ogImage?: string | null;
 };
 
 /**
@@ -24,6 +26,7 @@ export function buildMetadata({
   type = "website",
   publishedTime,
   authors,
+  ogImage,
 }: SeoArgs = {}): Metadata {
   const fullTitle = noSuffix || !title ? title : `${title} | ${siteConfig.name}`;
   const url = new URL(path, siteConfig.url);
@@ -41,13 +44,15 @@ export function buildMetadata({
       siteName: siteConfig.name,
       locale: siteConfig.locale,
       type,
+      ...(ogImage ? { images: [{ url: ogImage, width: 1200, height: 630, alt: title ?? siteConfig.name }] } : {}),
       ...(publishedTime ? { publishedTime } : {}),
       ...(authors?.length ? { authors } : {}),
     },
     twitter: {
-      card: "summary_large_image",
+      card: ogImage ? "summary_large_image" : "summary",
       title: fullTitle ?? siteConfig.name,
       description,
+      ...(ogImage ? { images: [ogImage] } : {}),
     },
     robots: {
       index: true,

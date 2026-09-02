@@ -57,9 +57,18 @@ export async function getCurrentAdmin(): Promise<CurrentAdmin | null> {
   };
 }
 
-/** Whether this authenticated Google account may claim missing contents. */
+/**
+ * First-run window check: whether a Super Admin / active administrator does
+ * not yet exist.
+ *
+ * Intentionally decoupled from the bootstrap token. This only decides whether
+ * an authenticated identity may *reach* the bootstrap page during first run.
+ * The bootstrap operation itself (the POST) remains fully protected: it still
+ * requires the configured `ADMIN_BOOTSTRAP_TOKEN` (see `performBootstrap`) and
+ * the first-run condition. Once a SUPER_ADMIN/ACTIVE admin exists this returns
+ * false and the bootstrap window is permanently closed.
+ */
 export async function isBootstrapEligible(): Promise<boolean> {
-  if (!process.env.ADMIN_BOOTSTRAP_TOKEN) return false;
   const count = await db.adminUser.count({
     where: { OR: [{ role: "SUPER_ADMIN" }, { status: "ACTIVE" }] },
   });

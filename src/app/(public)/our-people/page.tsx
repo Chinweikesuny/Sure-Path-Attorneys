@@ -12,6 +12,8 @@ export const metadata = buildMetadata({
   path: "/our-people",
 });
 
+export const dynamic = "force-dynamic";
+
 export default async function OurPeoplePage() {
   const team = await getPublishedTeam();
   return (

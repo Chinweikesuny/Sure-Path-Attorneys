@@ -1,97 +1,56 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/session";
+import { navGroupsForRole } from "@/lib/admin-nav";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { AdminTopbar } from "@/components/admin/admin-topbar";
 import { SignOutButton } from "@/components/admin/sign-out-button";
-import { ROLE_PERMISSIONS } from "@/lib/auth/rbac";
-
-const PLACEHOLDER_SECTIONS = [
-  "Team",
-  "Practice Areas",
-  "Insights",
-  "Reports",
-  "Careers",
-  "Media",
-  "Site",
-  "Administrators",
-  "Audit",
-] as const;
 
 /**
- * Authenticated admin shell. `requireAdmin()` runs server-side on every
- * request, so an unauthenticated visitor or a SUSPENDED/DISABLED administrator
- * is redirected before any dashboard markup is served.
+ * Authenticated CMS shell.
+ *
+ * `requireAdmin()` runs server-side on every request: an unauthenticated
+ * visitor is redirected to /admin/login, and a SUSPENDED/DISABLED account to
+ * /admin/unauthorized. Navigation is filtered to the administrator's grants
+ * here (server-side) before it ever reaches the sidebar client component, so
+ * permission hiding is not a client-side concern — direct access to any route
+ * is independently denied by that route's own `requirePermission` guard.
  */
-export default async function AdminShellLayout({
+export default async function ProtectedAdminLayout({
   children,
 }: {
   children: ReactNode;
 }) {
   const current = await requireAdmin();
-  const permissionCount = ROLE_PERMISSIONS[current.admin.role].length;
+  const groups = navGroupsForRole(current.admin.role);
 
   return (
-    <>
-      <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex w-full max-w-[var(--container-width)] items-center justify-between gap-4 px-[var(--gutter)] py-4">
-          <div className="flex items-baseline gap-3">
-            <span className="font-serif text-lg text-navy-900">Sure Path Attorneys</span>
-            <span className="rounded-[var(--radius-blob)] bg-sand-deep px-2 py-0.5 text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">
-              Admin
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-ink">{current.admin.name}</p>
-              <p className="text-xs text-ink-faint">
-                {current.admin.email} · {current.admin.role}
-              </p>
-            </div>
-            <SignOutButton />
-          </div>
-        </div>
-      </header>
+    <div className="min-h-dvh bg-sand text-ink">
+      <div className="lg:pl-64">
+        <AdminTopbar
+          userName={current.admin.name}
+          role={current.admin.role}
+          avatarUrl={current.user.image}
+          actions={
+            <>
+              <Link
+                href="/"
+                className="hidden items-center gap-1.5 rounded-[var(--radius-blob)] border border-line px-3.5 py-2 text-sm text-ink-soft transition-colors hover:border-navy-800 hover:text-navy-800 md:inline-flex"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M12 15V3m0 0 4 4m-4-4L8 7" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M4 13v7h16v-7" strokeLinecap="round" />
+                </svg>
+                View site
+              </Link>
+              <SignOutButton />
+            </>
+          }
+        />
+        <main className="px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      </div>
 
-      <nav className="border-b border-line bg-paper/60">
-        <div className="mx-auto flex w-full max-w-[var(--container-width)] flex-wrap items-center gap-x-6 gap-y-1 px-[var(--gutter)] py-3 text-sm">
-          <Link
-            href="/admin"
-            className="font-medium text-navy-800 underline-offset-4 hover:underline"
-          >
-            Overview
-          </Link>
-          {PLACEHOLDER_SECTIONS.map((label) => (
-            <span
-              key={label}
-              title="Available in the Phase 5 admin CMS"
-              className="cursor-not-allowed text-ink-faint"
-            >
-              {label}
-            </span>
-          ))}
-          <Link
-            href="/"
-            className="ml-auto text-ink-soft underline-offset-4 hover:text-navy-800 hover:underline"
-          >
-            View public site →
-          </Link>
-        </div>
-      </nav>
-
-      <main className="flex-1">
-        <div className="mx-auto w-full max-w-[var(--container-width)] px-[var(--gutter)] py-[var(--spacing-section-sm)]">
-          {children}
-        </div>
-      </main>
-
-      <footer className="border-t border-line bg-paper/40">
-        <div className="mx-auto flex w-full max-w-[var(--container-width)] items-center justify-between gap-4 px-[var(--gutter)] py-4 text-xs text-ink-faint">
-          <span>
-            Signed in as {current.admin.name} ({current.admin.role}) —{" "}
-            {permissionCount} permissions
-          </span>
-          <span>Admin console — Phase 4 foundation</span>
-        </div>
-      </footer>
-    </>
+      <AdminSidebar groups={groups} />
+    </div>
   );
 }

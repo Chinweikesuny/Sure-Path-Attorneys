@@ -19,7 +19,14 @@ export type AuditAction =
   | "ADMIN_STATUS_CHANGED"
   | "ADMIN_ROLE_CHANGED"
   | "ADMIN_REMOVED"
-  | "SITE_SETTINGS_UPDATED";
+  | "SITE_SETTINGS_UPDATED"
+  // Team (Phase 5B — Our People CMS)
+  | "TEAM_MEMBER_CREATED"
+  | "TEAM_MEMBER_UPDATED"
+  | "TEAM_MEMBER_PUBLISHED"
+  | "TEAM_MEMBER_UNPUBLISHED"
+  | "TEAM_MEMBER_ARCHIVED"
+  | "TEAM_MEMBER_DELETED";
 
 export type AuditEntityType =
   | "AdminUser"
