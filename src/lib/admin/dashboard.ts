@@ -14,6 +14,8 @@ export type DashboardStats = {
   practiceAreas: number;
   monthlyReports: number;
   openCareers: number;
+  totalApplications: number;
+  pendingApplications: number;
 };
 
 export type RecentActivity = {
@@ -28,7 +30,7 @@ const ACTIVE_ADMIN_SELECT = { id: true, name: true } as const;
 
 /** Database-backed content counts for the dashboard. */
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [insightsPublished, insightsDraft, teamMembers, practiceAreas, monthlyReports, openCareers] =
+  const [insightsPublished, insightsDraft, teamMembers, practiceAreas, monthlyReports, openCareers, totalApplications, pendingApplications] =
     await db.$transaction([
       db.article.count({ where: { status: "PUBLISHED" } }),
       db.article.count({ where: { status: "DRAFT" } }),
@@ -36,6 +38,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       db.practiceArea.count(),
       db.monthlyReport.count(),
       db.job.count({ where: { status: "PUBLISHED" } }),
+      db.jobApplication.count(),
+      db.jobApplication.count({ where: { status: "SUBMITTED" } }),
     ]);
 
   return {
@@ -45,6 +49,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     practiceAreas,
     monthlyReports,
     openCareers,
+    totalApplications,
+    pendingApplications,
   };
 }
 

@@ -1,13 +1,21 @@
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
-import { jobs } from "@/content/careers";
+import { getPublishedJobs } from "@/lib/queries/careers";
+
+const TYPE_LABEL: Record<string, string> = {
+  FULL_TIME: "Full-time",
+  PART_TIME: "Part-time",
+  CONTRACT: "Contract",
+  INTERNSHIP: "Internship",
+};
 
 /**
  * Homepage careers preview. Lists current openings editorially and links to
- * the full careers area. Vacancies are clearly marked placeholders.
+ * the full careers area. DB-backed — only shows published vacancies.
  */
-export function Careers() {
+export async function Careers() {
+  const jobs = await getPublishedJobs();
   if (jobs.length === 0) return null;
 
   return (
@@ -21,7 +29,7 @@ export function Careers() {
           <div className="lg:col-span-4 lg:justify-self-end">
             <p className="max-w-sm text-[0.9375rem] text-ink-soft">
               We are invested in developing the next generation of commercial
-              lawyers. Current opportunities are listed as placeholders.
+              lawyers. Current opportunities are listed below.
             </p>
           </div>
         </div>
@@ -40,7 +48,9 @@ export function Careers() {
                   {job.title}
                 </a>
                 <p className="mt-1 text-small text-ink-faint">
-                  {job.department} · {job.location} · {job.type}
+                  {job.department && `${job.department} · `}
+                  {job.location && `${job.location} · `}
+                  {TYPE_LABEL[job.type] ?? job.type}
                 </p>
               </div>
               <a

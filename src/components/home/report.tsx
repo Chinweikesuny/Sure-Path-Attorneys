@@ -2,14 +2,19 @@ import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
-import { currentReport } from "@/content/reports";
+import { getCurrentReport } from "@/lib/queries/reports";
 
 /**
  * Monthly Insight Report feature. Treated as a premium publication distinct
- * from ordinary insights — a large editorial feature with a mock cover
- * treatment and clear "Read the report" / "View archive" actions.
+ * from ordinary insights — a large editorial feature with a cover treatment
+ * and clear "Read the report" / "View archive" actions. The edition is the
+ * firm's current published report (determinate rule: greatest publishedAt).
+ * Renders nothing until a published edition exists.
  */
-export function Report() {
+export async function Report() {
+  const current = await getCurrentReport();
+  if (!current) return null;
+
   return (
     <section className="bg-sand">
       <Container className="py-[var(--spacing-section)]">
@@ -18,25 +23,15 @@ export function Report() {
           <div className="lg:col-span-7">
             <Overline>Monthly Insight Report</Overline>
             <p className="mt-6 text-[0.8125rem] uppercase tracking-[0.18em] text-ink-faint">
-              {currentReport.edition}
+              {current.issueLabel}
             </p>
-            <h2 className="h1 mt-3 text-navy-900">{currentReport.title}</h2>
+            <h2 className="h1 mt-3 text-navy-900">{current.title}</h2>
             <p className="mt-6 max-w-xl text-ink-soft">
-              {currentReport.executiveSummary}
+              {current.summary}
             </p>
-
-            <ul className="mt-8 flex flex-col gap-3">
-              {currentReport.topics.slice(0, 3).map((topic) => (
-                <li key={topic.title} className="flex items-baseline gap-3 text-[0.9375rem]">
-                  <span aria-hidden="true" className="h-px w-6 shrink-0 translate-y-[-4px] bg-gold-500" />
-                  <span className="text-navy-900">{topic.title}</span>
-                  <span className="text-ink-faint">— {topic.detail}</span>
-                </li>
-              ))}
-            </ul>
 
             <div className="mt-10 flex flex-wrap gap-4">
-              <Button href="/reports/current" variant="solid">
+              <Button href={`/reports/${current.slug}`} variant="solid">
                 Read the report
               </Button>
               <Button href="/reports/archive" variant="outline">
@@ -48,9 +43,9 @@ export function Report() {
           {/* Publication cover treatment */}
           <div className="lg:col-span-5">
             <Link
-              href="/reports/current"
+              href={`/reports/${current.slug}`}
               className="group block"
-              aria-label={`Read ${currentReport.month} ${currentReport.year} report`}
+              aria-label={`Read ${current.issueLabel} report`}
             >
               <div className="relative aspect-[4/5] overflow-hidden bg-navy-800 p-8">
                 <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gold-500" />
@@ -58,11 +53,11 @@ export function Report() {
                   <div>
                     <p className="overline text-gold-300">Monthly Insight Report</p>
                     <p className="mt-2 text-[0.8125rem] uppercase tracking-[0.18em] text-paper/50">
-                      {currentReport.month} {currentReport.year}
+                      {current.issueLabel}
                     </p>
                   </div>
-                  <div className="h3 max-w-[24ch] text-paper">{currentReport.title}</div>
-                  <p className="text-small text-paper/50">{currentReport.edition}</p>
+                  <div className="h3 max-w-[24ch] text-paper">{current.title}</div>
+                  <p className="text-small text-paper/50">{current.issueLabel}</p>
                 </div>
               </div>
             </Link>

@@ -4,45 +4,49 @@ import { PageHeader } from "@/components/content/page-header";
 import { Container } from "@/components/ui/container";
 import { InsightCard } from "@/components/content/insight-card";
 import { buildMetadata } from "@/lib/seo";
-import { insightCategories, getInsightsByCategory } from "@/content/insights";
+import { getArticlesByCategory } from "@/lib/queries/insights";
 
 type Props = { params: Promise<{ category: string }> };
 
-export function generateStaticParams() {
-  return insightCategories.map((category) => ({ category }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
-  if (!insightCategories.includes(category as (typeof insightCategories)[number])) return {};
+  const { category: found } = await getArticlesByCategory(category);
+  if (!found) return {};
   return buildMetadata({
-    title: `${category} Insights`,
-    description: `Insights on ${category.toLowerCase()} from Sure Path Attorneys.`,
-    path: `/insights/category/${category}`,
+    title: `${found.name} Insights`,
+    description: `Insights on ${found.name.toLowerCase()} from Sure Path Attorneys.`,
+    path: `/insights/category/${found.slug}`,
   });
 }
 
 export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
-  if (!insightCategories.includes(category as (typeof insightCategories)[number])) notFound();
-
-  const list = getInsightsByCategory(category);
+  const { category: found, articles } = await getArticlesByCategory(category);
+  if (!found) notFound();
 
   return (
     <div>
       <PageHeader
         overline="Insights"
-        title={`${category}`}
-        lead={`Commentary across ${category.toLowerCase()} matters.`}
-        crumbs={[{ label: "Insights", href: "/insights" }, { label: category }]}
+        title={found.name}
+        lead={`Commentary across ${found.name.toLowerCase()} matters.`}
+        crumbs={[{ label: "Insights", href: "/insights" }, { label: found.name }]}
       />
 
       <Container className="py-[var(--spacing-section)]">
-        <div className="flex flex-col gap-10">
-          {list.map((insight, index) => (
-            <InsightCard key={insight.slug} insight={insight} featured={index === 0} />
-          ))}
-        </div>
+        {articles.length === 0 ? (
+          <p className="text-ink-soft">
+            No insights have been published in this category yet. Check back soon.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-10">
+            {articles.map((article, index) => (
+              <InsightCard key={article.slug} article={article} featured={index === 0} />
+            ))}
+          </div>
+        )}
       </Container>
     </div>
   );

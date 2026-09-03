@@ -5,44 +5,35 @@ import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import type { Crumb } from "@/components/content/breadcrumb";
 import { buildMetadata } from "@/lib/seo";
-import { jobs, getJob } from "@/content/careers";
+import { getPublishedJob } from "@/lib/queries/careers";
+import { ArticleMarkdown } from "@/components/content/article-markdown";
+import { PublicApplicationForm } from "@/components/careers/application-form";
+
+export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return jobs.map((job) => ({ slug: job.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const job = getJob(slug);
+  const job = await getPublishedJob(slug);
   if (!job) return {};
   return buildMetadata({
-    title: job.title,
-    description: job.summary,
+    title: job.seoTitle || job.title,
+    description: job.seoDescription || job.summary,
     path: `/careers/${job.slug}`,
   });
 }
 
-function List({ label, items }: { label: string; items: string[] }) {
-  return (
-    <div>
-      <Overline>{label}</Overline>
-      <ul className="mt-5 flex flex-col gap-3">
-        {items.map((item) => (
-          <li key={item} className="flex items-baseline gap-3 text-[0.9375rem] text-ink-soft">
-            <span aria-hidden="true" className="h-px w-5 shrink-0 translate-y-[-3px] bg-gold-500" />
-            {item}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+const TYPE_LABEL: Record<string, string> = {
+  FULL_TIME: "Full-time",
+  PART_TIME: "Part-time",
+  CONTRACT: "Contract",
+  INTERNSHIP: "Internship",
+};
 
 export default async function JobPage({ params }: Props) {
   const { slug } = await params;
-  const job = getJob(slug);
+  const job = await getPublishedJob(slug);
   if (!job) notFound();
 
   const crumbs: Crumb[] = [
@@ -53,31 +44,48 @@ export default async function JobPage({ params }: Props) {
   return (
     <div>
       <PageHeader
-        overline={job.department}
+        overline={job.department || "Careers"}
         title={job.title}
         lead={job.summary}
         crumbs={crumbs}
       >
         <p className="text-small text-ink-faint">
-          {job.type} · {job.location} · {job.experience}
+          {TYPE_LABEL[job.type] ?? job.type} · {job.location}
         </p>
       </PageHeader>
 
       <Container className="py-[var(--spacing-section)]">
         <div className="grid gap-12 lg:grid-cols-12">
-          <div className="flex flex-col gap-12 lg:col-span-8">
-            <List label="Responsibilities" items={job.responsibilities} />
-            <List label="Requirements" items={job.requirements} />
+          <div className="flex flex-col gap-10 lg:col-span-8">
+            <div>
+              <ArticleMarkdown source={job.description} />
+            </div>
+
+            {job.requirements.length > 0 && (
+              <div>
+                <Overline>Requirements</Overline>
+                <ul className="mt-5 flex flex-col gap-3">
+                  {job.requirements.map((item) => (
+                    <li key={item} className="flex items-baseline gap-3 text-[0.9375rem] text-ink-soft">
+                      <span aria-hidden="true" className="h-px w-5 shrink-0 translate-y-[-3px] bg-gold-500" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-4">
-            <div className="border border-line bg-sand p-8">
+            <div className="sticky top-24 border border-line bg-sand p-8">
               <Overline>How to apply</Overline>
               <p className="mt-4 text-[0.9375rem] text-ink-soft">
-                This role is an illustrative placeholder, not a live opening.
-                Application instructions will be published here once the firm
-                confirms the vacancy.
+                Submit your application below. We will review your details and
+                contact you if your qualifications match our needs.
               </p>
+              <div className="mt-6">
+                <PublicApplicationForm jobId={job.id} jobTitle={job.title} />
+              </div>
             </div>
           </div>
         </div>

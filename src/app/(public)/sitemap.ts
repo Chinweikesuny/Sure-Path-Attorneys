@@ -2,8 +2,9 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/lib/site";
 import { practiceAreas } from "@/content/practice-areas";
 import { getPublishedTeam } from "@/lib/queries/team";
-import { insights, insightCategories } from "@/content/insights";
-import { jobs } from "@/content/careers";
+import { getPublishedArticles, getPublishedCategories } from "@/lib/queries/insights";
+import { getPublishedReportSlugs } from "@/lib/queries/reports";
+import { getPublishedJobSlugs } from "@/lib/queries/careers";
 
 /**
  * Data-driven sitemap built from the site's content collections and database
@@ -19,20 +20,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/practice-areas", priority: 0.8 },
     { path: "/insights", priority: 0.8 },
     { path: "/reports", priority: 0.7 },
-    { path: "/reports/current", priority: 0.7 },
     { path: "/reports/archive", priority: 0.5 },
     { path: "/careers", priority: 0.6 },
     { path: "/contact", priority: 0.6 },
   ];
 
   const team = await getPublishedTeam();
+  const articles = await getPublishedArticles();
+  const categories = await getPublishedCategories();
+  const reports = await getPublishedReportSlugs();
+  const careers = await getPublishedJobSlugs();
 
-  const contentRoutes: string[] = [
-    ...practiceAreas.map((area) => `/practice-areas/${area.slug}`),
-    ...team.map((member) => `/our-people/${member.slug}`),
-    ...insightCategories.map((category) => `/insights/category/${category}`),
-    ...insights.map((insight) => `/insights/${insight.slug}`),
-    ...jobs.map((job) => `/careers/${job.slug}`),
+  const contentRoutes: { path: string; lastModified?: Date }[] = [
+    ...practiceAreas.map((area) => ({ path: `/practice-areas/${area.slug}` })),
+    ...team.map((member) => ({ path: `/our-people/${member.slug}` })),
+    ...categories.map((category) => ({ path: `/insights/category/${category.slug}` })),
+    ...articles.map((article) => ({
+      path: `/insights/${article.slug}`,
+      lastModified: article.publishedAt ?? undefined,
+    })),
+    ...reports.map((report) => ({
+      path: `/reports/${report.slug}`,
+      lastModified: report.publishedAt ?? undefined,
+    })),
+    ...careers.map((job) => ({
+      path: `/careers/${job.slug}`,
+      lastModified: job.publishedAt ?? undefined,
+    })),
   ];
 
   return [
@@ -42,9 +56,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority,
     })),
-    ...contentRoutes.map((path) => ({
+    ...contentRoutes.map(({ path, lastModified }) => ({
       url: `${base}${path}`,
-      lastModified: new Date(),
+      lastModified: lastModified ?? new Date(),
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),

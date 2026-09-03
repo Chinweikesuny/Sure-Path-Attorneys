@@ -23,7 +23,7 @@ export const metadata = buildMetadata({
  * Visual rhythm alternates paper and sand with two darker, more composed
  * bands (Approach, Contact) as editorial punctuation.
  */
-export default function Home() {
+export default async function Home() {
   return (
     <div>
       <Hero />

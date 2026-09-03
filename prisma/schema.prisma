@@ -38,6 +38,7 @@ enum JobStatus {
   DRAFT
   PUBLISHED
   CLOSED
+  ARCHIVED
 }
 
 enum JobType {
@@ -264,6 +265,8 @@ model Job {
   requirements String[]
   status      JobStatus @default(DRAFT)
   publishedAt DateTime?
+  seoTitle       String?
+  seoDescription String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

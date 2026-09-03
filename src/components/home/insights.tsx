@@ -2,16 +2,16 @@ import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
 import { InsightCard } from "@/components/content/insight-card";
-import { insights } from "@/content/insights";
+import { getPublishedArticles } from "@/lib/queries/insights";
 
 /**
- * Homepage insights preview. Structured like a legal publication — one
- * featured piece of editorial alongside further listings — not a generic
- * blog card grid.
+ * Homepage insights preview. Structured like a legal publication — one lead
+ * editorial piece alongside further listings — not a generic blog card grid.
+ * DB-backed, published-only.
  */
-export function Insights() {
-  const featured = insights.find((insight) => insight.featured) ?? insights[0];
-  const rest = insights.filter((insight) => insight.slug !== featured?.slug).slice(0, 2);
+export async function Insights() {
+  const published = await getPublishedArticles();
+  const [featured, ...rest] = published;
 
   return (
     <section>
@@ -31,13 +31,15 @@ export function Insights() {
           </div>
         </div>
 
-        {featured && <InsightCard insight={featured} featured className="pb-12" />}
+        {featured && <InsightCard article={featured} featured className="pb-12" />}
 
-        <div className="grid gap-10 border-t border-line pt-12 lg:grid-cols-2">
-          {rest.map((insight) => (
-            <InsightCard key={insight.slug} insight={insight} />
-          ))}
-        </div>
+        {rest.length > 0 && (
+          <div className="grid gap-10 border-t border-line pt-12 lg:grid-cols-2">
+            {rest.slice(0, 2).map((article) => (
+              <InsightCard key={article.slug} article={article} />
+            ))}
+          </div>
+        )}
 
         <div className="mt-12">
           <Button href="/insights" variant="ghost">

@@ -74,6 +74,8 @@ export default async function AdminDashboardPage() {
           <AdminStat label="Practice areas" value={stats.practiceAreas} />
           <AdminStat label="Monthly reports" value={stats.monthlyReports} />
           <AdminStat label="Open careers" value={stats.openCareers} />
+          <AdminStat label="Total applications" value={stats.totalApplications} />
+          <AdminStat label="Pending review" value={stats.pendingApplications} />
         </div>
       </section>
 

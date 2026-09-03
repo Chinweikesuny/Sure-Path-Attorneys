@@ -26,7 +26,29 @@ export type AuditAction =
   | "TEAM_MEMBER_PUBLISHED"
   | "TEAM_MEMBER_UNPUBLISHED"
   | "TEAM_MEMBER_ARCHIVED"
-  | "TEAM_MEMBER_DELETED";
+  | "TEAM_MEMBER_DELETED"
+  // Insights (Phase 5C — Article CMS)
+  | "ARTICLE_CREATED"
+  | "ARTICLE_UPDATED"
+  | "ARTICLE_PUBLISHED"
+  | "ARTICLE_UNPUBLISHED"
+  | "ARTICLE_ARCHIVED"
+  | "ARTICLE_DELETED"
+  // Reports (Phase 5D — Monthly Reports CMS)
+  | "REPORT_CREATED"
+  | "REPORT_UPDATED"
+  | "REPORT_PUBLISHED"
+  | "REPORT_UNPUBLISHED"
+  | "REPORT_ARCHIVED"
+  | "REPORT_DELETED"
+  // Careers (Phase 5E — Careers CMS)
+  | "JOB_CREATED"
+  | "JOB_UPDATED"
+  | "JOB_PUBLISHED"
+  | "JOB_CLOSED"
+  | "JOB_ARCHIVED"
+  | "JOB_DELETED"
+  | "APPLICATION_STATUS_CHANGED";
 
 export type AuditEntityType =
   | "AdminUser"
@@ -37,6 +59,7 @@ export type AuditEntityType =
   | "Article"
   | "MonthlyReport"
   | "Job"
+  | "JobApplication"
   | "Media";
 
 export type LogAuditInput = {
