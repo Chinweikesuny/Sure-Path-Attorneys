@@ -95,9 +95,11 @@ export function Footer() {
                 <br />
                 {siteConfig.contact.address.line3}
               </span>
-              <a href={`tel:${siteConfig.contact.phone.replace(/\s/g, "")}`} className="hover:text-gold-300">
-                {siteConfig.contact.phone}
-              </a>
+              {siteConfig.contact.phones.map((phone) => (
+                <a key={phone} href={`tel:${phone.replace(/\s/g, "")}`} className="hover:text-gold-300">
+                  {phone}
+                </a>
+              ))}
               <a href={`mailto:${siteConfig.contact.email}`} className="hover:text-gold-300">
                 {siteConfig.contact.email}
               </a>

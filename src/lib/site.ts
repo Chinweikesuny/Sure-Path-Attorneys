@@ -21,11 +21,11 @@ export const siteConfig = {
   businessHours: "8:00am – 5:00pm, Monday to Friday", // [[PLACEHOLDER]]
   contact: {
     address: {
-      line1: "Suite 00, Example House", // [[PLACEHOLDER]]
-      line2: "Example Avenue, Abuja", // [[PLACEHOLDER]]
-      line3: "Federal Capital Territory, Nigeria", // [[PLACEHOLDER]]
+      line1: "No 10 Zambezi Crescent", // [[PLACEHOLDER]]
+      line2: "Adjacent INEC Headquarters, Maitama", // [[PLACEHOLDER]]
+      line3: "FCT, Abuja", // [[PLACEHOLDER]]
     },
-    phone: "+234 000 000 0000", // [[PLACEHOLDER]]
+    phones: ["+234 803 957 7007", "+234 815 620 7798"], // [[PLACEHOLDER]]
     email: "info@surepathattorneys.example", // [[PLACEHOLDER]]
     careersEmail: "careers@surepathattorneys.example", // [[PLACEHOLDER]]
   },

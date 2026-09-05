@@ -20,7 +20,7 @@ export function organizationSchema() {
       addressLocality: siteConfig.contact.address.line3,
       addressCountry: "NG",
     },
-    telephone: siteConfig.contact.phone,
+    telephone: siteConfig.contact.phones,
     email: siteConfig.contact.email,
     openingHours: siteConfig.businessHours,
     sameAs: Object.values(siteConfig.social),

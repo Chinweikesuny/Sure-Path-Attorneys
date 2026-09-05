@@ -203,8 +203,8 @@ async function seedSiteSettings() {
       url: "https://surepathattorneys.example",
       locale: "en_NG",
       businessHours: "8:00am – 5:00pm, Monday to Friday",
-      contactAddress: "Suite 00, Example House [PLACEHOLDER]",
-      contactPhone: "+234 000 000 0000 [PLACEHOLDER]",
+      contactAddress: "No 10 Zambezi Crescent, Adjacent INEC Headquarters, Maitama, FCT, Abuja",
+      contactPhone: "+234 803 957 7007, +234 815 620 7798",
       contactEmail: "info@surepathattorneys.example",
       contactCareersEmail: "careers@surepathattorneys.example",
       legalDisclaimer:

@@ -5,7 +5,7 @@ import { ContactForm } from "@/components/ui/contact-form";
 import { buildMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 
-const { address, phone, email, careersEmail } = siteConfig.contact;
+const { address, phones, email, careersEmail } = siteConfig.contact;
 
 export const metadata = buildMetadata({
   title: "Contact",
@@ -49,12 +49,15 @@ export default function ContactPage() {
 
               <div className="mt-8">
                 <p className="overline text-gold-600">By phone</p>
-                <a
-                  href={`tel:${phone.replace(/\s/g, "")}`}
-                  className="mt-2 inline-block text-[0.9375rem] text-navy-900 hover:text-gold-600"
-                >
-                  {phone}
-                </a>
+                {phones.map((phone) => (
+                  <a
+                    key={phone}
+                    href={`tel:${phone.replace(/\s/g, "")}`}
+                    className="mt-2 inline-block text-[0.9375rem] text-navy-900 hover:text-gold-600"
+                  >
+                    {phone}
+                  </a>
+                ))}
               </div>
 
               <div className="mt-8">

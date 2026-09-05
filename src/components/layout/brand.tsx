@@ -16,32 +16,16 @@ export function Brand({ onDark = false, className }: BrandProps) {
     <Link
       href="/"
       aria-label={`${siteConfig.name} — home`}
-      className={cn("group inline-flex items-center gap-3", className)}
+      className={cn("group inline-flex items-center", className)}
     >
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center border border-current font-serif text-lg leading-none"
-      >
-        <span className={onDark ? "text-gold-300" : "text-gold-600"}>S</span>
-      </span>
-      <span className="flex flex-col leading-none">
-        <span
-          className={cn(
-            "font-serif text-lg font-medium tracking-tight",
-            onDark ? "text-paper" : "text-navy-800",
-          )}
-        >
-          Sure Path
-        </span>
-        <span
-          className={cn(
-            "mt-1 text-[0.625rem] font-medium uppercase tracking-[0.24em]",
-            onDark ? "text-paper/60" : "text-ink-faint",
-          )}
-        >
-          Attorneys
-        </span>
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo.png"
+        alt={siteConfig.name}
+        width={48}
+        height={48}
+        className="h-12 w-auto object-contain"
+      />
     </Link>
   );
 }
