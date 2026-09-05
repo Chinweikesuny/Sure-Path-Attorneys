@@ -3,9 +3,7 @@ import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { ContactForm } from "@/components/ui/contact-form";
 import { buildMetadata } from "@/lib/seo";
-import { siteConfig } from "@/lib/site";
-
-const { address, phones, email, careersEmail } = siteConfig.contact;
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata = buildMetadata({
   title: "Contact",
@@ -14,7 +12,9 @@ export const metadata = buildMetadata({
   path: "/contact",
 });
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+  const { address, phones, email, careersEmail } = settings.contact;
   return (
     <div>
       <PageHeader
@@ -73,7 +73,7 @@ export default function ContactPage() {
               <div className="mt-8">
                 <p className="overline text-gold-600">Working hours</p>
                 <p className="mt-2 text-[0.9375rem] text-ink-soft">
-                  {siteConfig.businessHours}
+                  {settings.businessHours}
                 </p>
               </div>
 
@@ -89,7 +89,7 @@ export default function ContactPage() {
             </div>
 
             <p className="mt-6 max-w-xl text-[0.8125rem] leading-relaxed text-ink-faint">
-              {siteConfig.legalDisclaimer}
+              {settings.legalDisclaimer}
             </p>
           </div>
         </div>

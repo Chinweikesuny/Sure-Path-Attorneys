@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { siteConfig } from "@/lib/site";
+import { getSiteSettings } from "@/lib/site-settings";
 import { Brand } from "./brand";
 import { Container } from "@/components/ui/container";
 
@@ -23,30 +23,33 @@ const practiceAreas = [
   "Intellectual Property",
 ];
 
-/** Only confirmed social profiles are rendered (all placeholders for now). */
-const socials = (
-  [
-    { label: "LinkedIn", value: siteConfig.social.linkedin },
-    { label: "X", value: siteConfig.social.x },
-    { label: "Instagram", value: siteConfig.social.instagram },
-    { label: "Facebook", value: siteConfig.social.facebook },
-  ] as const
-).filter((social) => social.value.confirmed);
-
 /**
  * Multi-column public footer. Establishes navigation, practice areas, contact
- * and any social links, with a legal bar beneath.
+ * and any social links, with a legal bar beneath. Content strings (contact,
+ * social profiles, description) are read from site settings.
  */
-export function Footer() {
+export async function Footer() {
+  const settings = await getSiteSettings();
+
+  /** Only confirmed social profiles are rendered (empty URLs are hidden). */
+  const socials = (
+    [
+      { label: "LinkedIn", value: settings.social.linkedin },
+      { label: "X", value: settings.social.x },
+      { label: "Instagram", value: settings.social.instagram },
+      { label: "Facebook", value: settings.social.facebook },
+    ] as const
+  ).filter((social) => social.value.confirmed);
+
   return (
     <footer className="bg-navy-900 text-paper">
       <Container size="wide" className="pt-[var(--spacing-section-sm)] pb-12">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand + description */}
           <div className="lg:col-span-4">
-            <Brand onDark />
+            <Brand onDark name={settings.name} />
             <p className="mt-6 max-w-sm text-small leading-relaxed text-paper/60">
-              {siteConfig.tagline}. {siteConfig.description}
+              {settings.tagline}. {settings.description}
             </p>
           </div>
 
@@ -89,19 +92,19 @@ export function Footer() {
             <p className="overline text-gold-300">Contact</p>
             <address className="mt-6 flex flex-col gap-3 not-italic text-[0.9375rem] leading-relaxed text-paper/75">
               <span>
-                {siteConfig.contact.address.line1}
+                {settings.contact.address.line1}
                 <br />
-                {siteConfig.contact.address.line2}
+                {settings.contact.address.line2}
                 <br />
-                {siteConfig.contact.address.line3}
+                {settings.contact.address.line3}
               </span>
-              {siteConfig.contact.phones.map((phone) => (
+              {settings.contact.phones.map((phone) => (
                 <a key={phone} href={`tel:${phone.replace(/\s/g, "")}`} className="hover:text-gold-300">
                   {phone}
                 </a>
               ))}
-              <a href={`mailto:${siteConfig.contact.email}`} className="hover:text-gold-300">
-                {siteConfig.contact.email}
+              <a href={`mailto:${settings.contact.email}`} className="hover:text-gold-300">
+                {settings.contact.email}
               </a>
             </address>
           </div>
@@ -127,7 +130,7 @@ export function Footer() {
       <div className="border-t border-[var(--color-line-on-dark)]">
         <Container className="flex flex-col gap-2 py-6 text-[0.8125rem] text-paper/45 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {siteConfig.legalName}. All rights reserved.
+            © {new Date().getFullYear()} {settings.legalName}. All rights reserved.
           </p>
           <div className="flex gap-6">
             <a href="/legal/privacy" className="hover:text-paper/80">Privacy</a>

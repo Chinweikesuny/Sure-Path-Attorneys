@@ -3,22 +3,26 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { fontVariables } from "@/lib/fonts";
 import { siteConfig } from "@/lib/site";
+import { getSiteSettings } from "@/lib/site-settings";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: siteConfig.name,
-    template: `%s | Sure Path Attorneys`,
-  },
-  description: siteConfig.description,
-  applicationName: siteConfig.name,
-  robots: { index: true, follow: true },
-  openGraph: {
-    siteName: siteConfig.name,
-    locale: siteConfig.locale,
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: {
+      default: settings.name,
+      template: `%s | ${settings.name}`,
+    },
+    description: settings.description,
+    applicationName: settings.name,
+    robots: { index: true, follow: true },
+    openGraph: {
+      siteName: settings.name,
+      locale: siteConfig.locale,
+      type: "website",
+    },
+  };
+}
 
 /**
  * Root layout: fonts, global styles, language and the outer document shell.

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { nav, siteConfig } from "@/lib/site";
+import { nav } from "@/lib/site";
 import { Brand } from "./brand";
 import { Button } from "@/components/ui/button";
 
@@ -12,8 +12,11 @@ import { Button } from "@/components/ui/button";
  * Sticky public header. Desktop shows the top-level navigation; the
  * "Insights" item expands a lightweight mega-menu. On small screens a
  * keyboard-accessible mobile menu replaces the nav.
+ *
+ * Display strings (firm name, working hours) come from the settings loader via
+ * the public layout; the navigation structure stays static.
  */
-export function Header() {
+export function Header({ name, businessHours }: { name: string; businessHours: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openItem, setOpenItem] = useState<number | null>(null);
@@ -50,7 +53,7 @@ export function Header() {
       )}
     >
       <div className="mx-auto flex h-16 w-full max-w-[var(--container-width)] items-center justify-between px-[var(--gutter)] md:h-20">
-        <Brand />
+        <Brand name={name} />
 
         {/* Desktop navigation */}
         <nav aria-label="Main" className="hidden lg:block">
@@ -187,7 +190,7 @@ export function Header() {
                 </Button>
               </div>
             </nav>
-            <p className="mt-8 text-small text-ink-faint">{siteConfig.businessHours}</p>
+            <p className="mt-8 text-small text-ink-faint">{businessHours}</p>
           </div>
         </div>
       )}

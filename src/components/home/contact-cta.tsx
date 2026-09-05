@@ -1,15 +1,15 @@
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
-import { siteConfig } from "@/lib/site";
-
-const { address } = siteConfig.contact;
+import { getSiteSettings } from "@/lib/site-settings";
 
 /**
  * Closing contact CTA. A strong navy band with the firm's office and a clear
- * contact action, giving the homepage a decisive end point.
+ * contact action, giving the homepage a decisive end point. The office address
+ * is read from site settings so admin edits reflect here immediately.
  */
-export function ContactCta() {
+export async function ContactCta() {
+  const { address } = (await getSiteSettings()).contact;
   return (
     <section className="bg-navy-800 text-paper">
       <Container className="py-[var(--spacing-section)]">

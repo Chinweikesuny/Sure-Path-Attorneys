@@ -57,6 +57,8 @@ export function TextInput({
   placeholder,
   invalid,
   autoComplete,
+  disabled,
+  type,
 }: {
   name: string;
   value: string;
@@ -65,17 +67,21 @@ export function TextInput({
   placeholder?: string;
   invalid?: boolean;
   autoComplete?: string;
+  disabled?: boolean;
+  type?: string;
 }) {
   return (
     <input
       id={name}
       name={name}
+      type={type ?? "text"}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onBlur={onBlur}
       placeholder={placeholder}
       autoComplete={autoComplete ?? "off"}
       aria-invalid={invalid}
+      disabled={disabled}
       className={inputClass(invalid)}
     />
   );

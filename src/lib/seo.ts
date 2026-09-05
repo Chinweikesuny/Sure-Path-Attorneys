@@ -19,6 +19,11 @@ type SeoArgs = {
 /**
  * Builds consistent, SEO-optimised metadata for every page. Centralises Open
  * Graph, description and canonical URL construction so pages stay uniform.
+ *
+ * The returned `<title>` is deliberately an unsuffixed string: the root layout
+ * owns the `%s | <firm name>` template so the (settings-driven) suffix is
+ * appended exactly once. Open Graph / Twitter titles keep their own suffix
+ * because those tags are not templated by Next.js.
  */
 export function buildMetadata({
   title,
@@ -31,17 +36,17 @@ export function buildMetadata({
   authors,
   ogImage,
 }: SeoArgs = {}): Metadata {
-  const fullTitle = noSuffix || !title ? title : `${title} | ${siteConfig.name}`;
+  const composed = noSuffix || !title ? title : `${title} | ${siteConfig.name}`;
   const url = new URL(path, siteConfig.url);
 
   return {
-    title: fullTitle,
+    title: !title ? undefined : noSuffix ? { absolute: title } : title,
     description,
     alternates: {
       canonical: url.toString(),
     },
     openGraph: {
-      title: fullTitle ?? siteConfig.name,
+      title: composed ?? siteConfig.name,
       description,
       url: url.toString(),
       siteName: siteConfig.name,
@@ -54,7 +59,7 @@ export function buildMetadata({
     },
     twitter: {
       card: ogImage ? "summary_large_image" : "summary",
-      title: fullTitle ?? siteConfig.name,
+      title: composed ?? siteConfig.name,
       description,
       ...(ogImage ? { images: [ogImage] } : {}),
     },
