@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { auth, googleConfigured } from "@/lib/auth";
 import { GoogleSignInButton } from "@/components/admin/google-sign-in-button";
+import { PasswordSignInForm } from "@/components/admin/security/password-sign-in-form";
 
 export const metadata: Metadata = {
   title: "Administrator sign in",
@@ -20,9 +22,10 @@ export default async function AdminLoginPage() {
         </p>
         <h1 className="mt-2 font-serif text-2xl text-navy-900">Administrator sign in</h1>
         <p className="mt-3 text-sm text-ink-soft">
-          Administrators sign in with Google. An account is only admitted if it
-          has been granted administrator status by the firm — Google alone does
-          not grant access.
+          Administrators sign in with Google, or with a password once one has
+          been set on the Account Security page. An account is only admitted if
+          it has been granted administrator status by the firm — Google alone
+          does not grant access.
         </p>
 
         <div className="mt-6">
@@ -37,8 +40,23 @@ export default async function AdminLoginPage() {
           )}
         </div>
 
+        <div className="mt-6 border-t border-line pt-6">
+          <p className="text-center text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">
+            Or with your administrator password
+          </p>
+          <PasswordSignInForm />
+          <p className="mt-4 text-center text-xs text-ink-faint">
+            <Link
+              href="/admin/forgot-password"
+              className="font-medium text-navy-800 underline decoration-gold-500 underline-offset-2 hover:text-gold-600"
+            >
+              Forgot password?
+            </Link>
+          </p>
+        </div>
+
         <p className="mt-6 border-t border-line pt-4 text-xs leading-relaxed text-ink-faint">
-          Unauthorised Google accounts are rejected. Administrator access is
+          Unauthorised accounts are rejected. Administrator access is
           provisioned exclusively through the Super Admin bootstrap (Phase 4)
           or an administrator invitation.
         </p>

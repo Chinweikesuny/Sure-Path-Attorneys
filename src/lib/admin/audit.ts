@@ -77,6 +77,9 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   "SUBSCRIBER_REACTIVATED",
   "SUBSCRIBER_DELETED",
   "NEWSLETTER_EXPORTED",
+  "PASSWORD_SET",
+  "PASSWORD_CHANGED",
+  "PASSWORD_RESET_COMPLETED",
 ];
 
 /** All audit entity types in display order. Mirrors the AuditEntityType union. */

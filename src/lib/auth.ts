@@ -36,8 +36,18 @@ export const auth = betterAuth({
   secret: process.env.AUTH_SECRET,
   trustedOrigins: trustedOrigins(),
   database: prismaAdapter(db, { provider: "postgresql" }),
-  // Deliberately omitted a credential-only ("email/password") provider:
-  // administrators authenticate exclusively with Google OAuth.
+  // Administrators authenticate with Google OAuth as the primary method.
+  // Phase 16 adds an optional email/password credential for each
+  // administrator (self-service set/change and reset flows).
+  emailAndPassword: {
+    enabled: true,
+    // There is no public registration path: the email/password capability is
+    // for existing administrators only. Credential Accounts are created
+    // exclusively by the admin security / reset flows in this codebase.
+    disableSignUp: true,
+    minPasswordLength: 10,
+    maxPasswordLength: 128,
+  },
   socialProviders: {
     ...(googleConfigured
       ? {
@@ -67,6 +77,9 @@ export const auth = betterAuth({
       "/sign-in/social": { window: 60, max: 10 },
       "/sign-in/google": { window: 60, max: 10 },
       "/bootstrap": { window: 60, max: 5 },
+      // Tighten the password entry point (Phase 16): ~10 attempts/min against
+      // the same bucketing behaviour as the OAuth rules above.
+      "/sign-in/email": { window: 60, max: 10 },
     },
   },
   databaseHooks: {

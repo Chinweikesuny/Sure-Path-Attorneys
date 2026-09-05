@@ -132,6 +132,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         breadcrumb: "Administrators",
       },
       {
+        href: "/admin/security",
+        label: "Account Security",
+        description: "Your sign-in password",
+        permission: "SECURITY_MANAGE",
+        breadcrumb: "Account Security",
+      },
+      {
         href: "/admin/audit",
         label: "Audit Log",
         description: "Administrative action trail",

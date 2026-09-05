@@ -81,6 +81,11 @@ export const PERMISSIONS = [
   "ADMIN_REMOVE",
   // Audit
   "AUDIT_VIEW",
+  // Administrator account security (Phase 16). Grants only control visibility
+  // of the "Account Security" nav item; actual access to `/admin/security` is
+  // gated by `requireAdmin()` (any ACTIVE administrator) because a password is
+  // personal to the administrator themselves — never managed by another admin.
+  "SECURITY_MANAGE",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -202,8 +207,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ADMIN_VIEW",
     "ADMIN_INVITE",
     "AUDIT_VIEW",
+    "SECURITY_MANAGE",
   ],
-  EDITOR: [...CONTENT_NON_DESTRUCTIVE, ...TAXONOMY_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW"],
+  EDITOR: [...CONTENT_NON_DESTRUCTIVE, ...TAXONOMY_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW", "SECURITY_MANAGE"],
 };
 
 /** Rank used for hierarchy checks (higher outranks lower). */

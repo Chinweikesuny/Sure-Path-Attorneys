@@ -82,7 +82,13 @@ export type AuditAction =
   | "SUBSCRIBER_UNSUBSCRIBED"
   | "SUBSCRIBER_REACTIVATED"
   | "SUBSCRIBER_DELETED"
-  | "NEWSLETTER_EXPORTED";
+  | "NEWSLETTER_EXPORTED"
+  // Administrator passwords (Phase 16 — self-service + reset). There is no
+  // PASSWORD_RESET_REQUESTED: requesting a reset is deliberately unaudited to
+  // avoid leaking account existence into the audit trail.
+  | "PASSWORD_SET"
+  | "PASSWORD_CHANGED"
+  | "PASSWORD_RESET_COMPLETED";
 
 export type AuditEntityType =
   | "AdminUser"
