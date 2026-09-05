@@ -22,6 +22,8 @@ export type ReportListItem = {
   hasPdf: boolean;
   /** Phase 8 — premium gated-download edition. */
   isPremium: boolean;
+  /** Phase 13 — count of download leads for the admin list. */
+  leadCount: number;
 };
 
 export type ReportAdmin = ReportListItem & {
@@ -102,6 +104,7 @@ const listSelect = {
   pdfUrl: true,
   pdfMediaId: true,
   isPremium: true,
+  _count: { select: { downloadLeads: true } },
 } as const;
 
 const detailSelect = {
@@ -130,6 +133,7 @@ function toListItem(row: {
   pdfUrl: string | null;
   pdfMediaId: string | null;
   isPremium: boolean;
+  _count: { downloadLeads: number };
 }): ReportListItem {
   return {
     id: row.id,
@@ -142,6 +146,7 @@ function toListItem(row: {
     publishedAt: row.publishedAt,
     hasPdf: Boolean(row.pdfUrl || row.pdfMediaId),
     isPremium: row.isPremium,
+    leadCount: row._count.downloadLeads,
   };
 }
 

@@ -68,7 +68,7 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
   return (
     <>
       <AdminTable
-        headers={["Report", "Edition", "Status", "PDF", "Published", "Updated", "Actions"]}
+        headers={["Report", "Edition", "Status", "PDF", "Leads", "Published", "Updated", "Actions"]}
         caption="Monthly reports"
       >
         {reports.map((report) => (
@@ -102,6 +102,9 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
               </span>
             </AdminTableCell>
             <AdminTableCell>
+              <span className="text-xs text-ink-soft">{report.leadCount}</span>
+            </AdminTableCell>
+            <AdminTableCell>
               <span className="text-xs text-ink-soft">{formatDate(report.publishedAt)}</span>
             </AdminTableCell>
             <AdminTableCell>
@@ -122,6 +125,9 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
                     View
                   </AdminButton>
                 )}
+                <AdminButton size="sm" variant="ghost" href={`/admin/reports/${report.id}/leads`}>
+                  Leads
+                </AdminButton>
                 {canDelete && report.status !== PublishStatus.ARCHIVED && (
                   <AdminButton size="sm" variant="ghost" onClick={() => setPendingDelete(report)}>
                     Delete
@@ -144,7 +150,7 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
         onClose={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
         title={`Delete ${pendingDelete?.title ?? "this report"}?`}
-        description="This permanently removes the report from the site. Prefer archiving published content — a hard delete cannot be undone."
+        description="This permanently removes the report and its associated download leads from the site. Prefer archiving published content — a hard delete cannot be undone."
         confirmLabel="Delete report"
         busy={busy}
       />
