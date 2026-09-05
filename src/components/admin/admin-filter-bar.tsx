@@ -12,11 +12,20 @@ export type FilterSelect = {
   options: FilterOption[];
 };
 
+/** Date (YYYY-MM-DD) filter input, rendered next to the selects. */
+export type FilterDateInput = {
+  name: string;
+  label: string;
+  defaultValue: string;
+};
+
 export type AdminFilterBarProps = {
   searchName?: string;
   searchPlaceholder?: string;
   searchDefaultValue?: string;
   selects?: FilterSelect[];
+  /** Optional date inputs (e.g. from/to ranges). Auto-submits on change. */
+  dateInputs?: FilterDateInput[];
 };
 
 export function AdminFilterBar({
@@ -24,6 +33,7 @@ export function AdminFilterBar({
   searchPlaceholder,
   searchDefaultValue = "",
   selects = [],
+  dateInputs = [],
 }: AdminFilterBarProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const pathname = usePathname();
@@ -35,7 +45,8 @@ export function AdminFilterBar({
 
   const showClear =
     searchDefaultValue ||
-    selects.some((s) => s.defaultValue);
+    selects.some((s) => s.defaultValue) ||
+    dateInputs.some((d) => d.defaultValue);
 
   return (
     <form
@@ -84,6 +95,24 @@ export function AdminFilterBar({
             </option>
           ))}
         </select>
+      ))}
+      {dateInputs.map((date) => (
+        <div
+          key={date.name}
+          className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2"
+        >
+          <label htmlFor={date.name} className="text-xs text-ink-faint">
+            {date.label}
+          </label>
+          <input
+            id={date.name}
+            name={date.name}
+            type="date"
+            defaultValue={date.defaultValue}
+            onChange={autoSubmit}
+            className="rounded-[var(--radius-blob)] border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-500"
+          />
+        </div>
       ))}
       {showClear && (
         <a
