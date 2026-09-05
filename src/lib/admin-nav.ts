@@ -71,6 +71,20 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         breadcrumb: "Insights",
       },
       {
+        href: "/admin/categories",
+        label: "Categories",
+        description: "Insight categories",
+        permission: "CATEGORY_VIEW",
+        breadcrumb: "Categories",
+      },
+      {
+        href: "/admin/tags",
+        label: "Tags",
+        description: "Insight tags",
+        permission: "TAG_VIEW",
+        breadcrumb: "Tags",
+      },
+      {
         href: "/admin/reports",
         label: "Monthly Reports",
         description: "Monthly insight reports",

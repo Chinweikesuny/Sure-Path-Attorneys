@@ -34,6 +34,16 @@ export const PERMISSIONS = [
   "INSIGHT_EDIT",
   "INSIGHT_DELETE",
   "INSIGHT_PUBLISH",
+  // Taxonomy (Phase 14 — Category / Tag management)
+  "CATEGORY_VIEW",
+  "CATEGORY_CREATE",
+  "CATEGORY_EDIT",
+  "CATEGORY_REORDER",
+  "CATEGORY_DELETE",
+  "TAG_VIEW",
+  "TAG_CREATE",
+  "TAG_EDIT",
+  "TAG_DELETE",
   // Reports
   "REPORT_VIEW",
   "REPORT_CREATE",
@@ -124,6 +134,34 @@ const CONTENT_NON_DESTRUCTIVE: readonly Permission[] = [
 ];
 
 /**
+ * Taxonomy permissions — full grants for ADMIN (and SUPER_ADMIN). Categories
+ * and Tags classify Insights articles; they map onto the doctrineless,
+ * non-status taxonomy entities (Phase 14).
+ */
+const TAXONOMY_PERMISSIONS: readonly Permission[] = [
+  "CATEGORY_VIEW",
+  "CATEGORY_CREATE",
+  "CATEGORY_EDIT",
+  "CATEGORY_REORDER",
+  "CATEGORY_DELETE",
+  "TAG_VIEW",
+  "TAG_CREATE",
+  "TAG_EDIT",
+  "TAG_DELETE",
+];
+
+/** Taxonomy permissions WITHOUT destructive actions (deletion). */
+const TAXONOMY_NON_DESTRUCTIVE: readonly Permission[] = [
+  "CATEGORY_VIEW",
+  "CATEGORY_CREATE",
+  "CATEGORY_EDIT",
+  "CATEGORY_REORDER",
+  "TAG_VIEW",
+  "TAG_CREATE",
+  "TAG_EDIT",
+];
+
+/**
  * Default role → permission grants.
  *
  * SUPER_ADMIN — full administrative control.
@@ -145,6 +183,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
   SUPER_ADMIN: PERMISSIONS,
   ADMIN: [
     ...CONTENT_PERMISSIONS,
+    ...TAXONOMY_PERMISSIONS,
     "MEDIA_VIEW",
     "MEDIA_UPLOAD",
     "MEDIA_EDIT",
@@ -157,7 +196,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ADMIN_INVITE",
     "AUDIT_VIEW",
   ],
-  EDITOR: [...CONTENT_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW"],
+  EDITOR: [...CONTENT_NON_DESTRUCTIVE, ...TAXONOMY_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW"],
 };
 
 /** Rank used for hierarchy checks (higher outranks lower). */

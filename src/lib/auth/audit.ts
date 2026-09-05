@@ -34,6 +34,13 @@ export type AuditAction =
   | "ARTICLE_UNPUBLISHED"
   | "ARTICLE_ARCHIVED"
   | "ARTICLE_DELETED"
+  // Taxonomy (Phase 14 — Category / Tag management)
+  | "CATEGORY_CREATED"
+  | "CATEGORY_UPDATED"
+  | "CATEGORY_DELETED"
+  | "TAG_CREATED"
+  | "TAG_UPDATED"
+  | "TAG_DELETED"
   // Practice Areas (Phase 9 — Practice Areas CMS)
   | "PRACTICE_AREA_CREATED"
   | "PRACTICE_AREA_UPDATED"
@@ -77,6 +84,8 @@ export type AuditEntityType =
   | "TeamMember"
   | "PracticeArea"
   | "Article"
+  | "Category"
+  | "Tag"
   | "MonthlyReport"
   | "Job"
   | "JobApplication"
