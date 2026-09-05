@@ -145,3 +145,24 @@ export async function getMediaAdmin(id: string): Promise<MediaDetail | null> {
 export function allMediaKinds(): MediaKind[] {
   return Object.values(MediaKind);
 }
+
+/**
+ * Phase 8 — MONTHLY_REPORT assets for the report editor's media picker.
+ * Returns everything relevant to select a cover or PDF: id, labels, mime type,
+ * visibility and the render URL. Visibility is re-validated on save against the
+ * DB (never trusted from the client), so public/private is shown only to help
+ * the editor choose correctly.
+ */
+export async function listReportMedia(): Promise<MediaListItem[]> {
+  const rows = await db.media.findMany({
+    where: { kind: MediaKind.MONTHLY_REPORT },
+    orderBy: [{ updatedAt: "desc" }],
+    select: listSelect,
+  });
+  return rows
+    .filter((row) => row.objectKey !== null)
+    .map((row) => ({
+      ...row,
+      sizeBytes: row.sizeBytes === null ? null : Number(row.sizeBytes),
+    }));
+}

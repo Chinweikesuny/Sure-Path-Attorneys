@@ -41,6 +41,8 @@ export type AuditAction =
   | "REPORT_UNPUBLISHED"
   | "REPORT_ARCHIVED"
   | "REPORT_DELETED"
+  // Reports (Phase 8 — premium gated downloads)
+  | "REPORT_PDF_DOWNLOADED"
   // Careers (Phase 5E — Careers CMS)
   | "JOB_CREATED"
   | "JOB_UPDATED"

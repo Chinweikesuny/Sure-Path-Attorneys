@@ -7,11 +7,13 @@ export type MediaReference =
 /**
  * Least-invasive media reference guard.
  *
- * JobApplication has a real FK to Media (cvMediaId); TeamMember, Article and
- * MonthlyReport reference media only through stored URL strings. This scans the
- * exact URL values in those CMS fields to prevent deleting a Media record that
- * still backs live public content. Exact-match only — see the manifest for the
- * documented limitation (rewritten URL variants are not detected).
+ * TeamMember, Article and MonthlyReport reference media through stored URL
+ * strings; MonthlyReport additionally links to Media directly (Phase 8:
+ * `coverMediaId`/`pdfMediaId`). This scans both the exact stored URL values and
+ * the direct media relations so deleting a Media record that still backs live
+ * public content is prevented. Exact-match only for URL strings — see the
+ * manifest for the documented limitation (rewritten URL variants are not
+ * detected).
  */
 export async function mediaReferenceForUrls(urls: string[]): Promise<MediaReference> {
   const [teamMember, article, report] = await Promise.all([
@@ -31,6 +33,20 @@ export async function mediaReferenceForUrls(urls: string[]): Promise<MediaRefere
 
   if (teamMember) return { model: "TeamMember", label: teamMember.name };
   if (article) return { model: "Article", label: article.title };
+  if (report) return { model: "MonthlyReport", label: report.title };
+  return null;
+}
+
+/**
+ * Phase 8 — scan the direct Media relations on MonthlyReport so a Media row
+ * that is selected as a report cover or PDF cannot be deleted while referenced.
+ */
+export async function mediaReferenceForIds(mediaIds: string[]): Promise<MediaReference> {
+  if (mediaIds.length === 0) return null;
+  const report = await db.monthlyReport.findFirst({
+    where: { OR: [{ coverMediaId: { in: mediaIds } }, { pdfMediaId: { in: mediaIds } }] },
+    select: { id: true, title: true },
+  });
   if (report) return { model: "MonthlyReport", label: report.title };
   return null;
 }

@@ -20,6 +20,19 @@ type ReportEditorProps = {
   mode: "create" | "edit";
   initial?: ReportDraft;
   role: AdminRole;
+  /**
+   * Phase 8 — Media Library options for the cover/PDF pickers and the author
+   * list (byline). Loaded on the server (REPORT_CREATE/EDIT and REPORT_VIEW).
+   */
+  reportMedia?: {
+    id: string;
+    title: string | null;
+    originalFilename: string | null;
+    mimeType: string | null;
+    visibility: string;
+    url: string;
+  }[];
+  authors?: { id: string; name: string; position: string }[];
 };
 
 function blankDraft(): ReportDraft {
@@ -30,15 +43,21 @@ function blankDraft(): ReportDraft {
     summary: "",
     body: "",
     status: PublishStatus.DRAFT,
+    authorId: null,
+    issueDate: null,
+    issueNumber: null,
+    isPremium: false,
     coverUrl: null,
+    coverMediaId: null,
     pdfUrl: null,
+    pdfMediaId: null,
     pdfLabel: null,
     seoTitle: null,
     seoDescription: null,
   };
 }
 
-export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
+export function ReportEditor({ mode, initial, role, reportMedia = [], authors = [] }: ReportEditorProps) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(saveReport, {} as ReportFormState);
   const [draft, setDraft] = useState<ReportDraft>(initial ?? blankDraft());
@@ -67,8 +86,15 @@ export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
     setDraft((prev) => ({ ...prev, slug: value.trim() }));
   }
 
-  /** Set the hidden status input to the workflow of the button that was pressed. */
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function dateValue(value: string | null): string {
+    // Store/emit ISO date (YYYY-MM-DD) for the hidden field.
+    return value ?? "";
+  }
+
+  const coverMedia = reportMedia.find((m) => m.id === draft.coverMediaId);
+  const pdfMedia = reportMedia.find((m) => m.id === draft.pdfMediaId);
+
+  function submitTrigger(event: React.FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     const workflow = submitter?.getAttribute("data-status");
     if (workflow === "DRAFT" || workflow === "PUBLISHED" || workflow === "ARCHIVED") {
@@ -79,11 +105,16 @@ export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} className="space-y-8" noValidate>
+    <form ref={formRef} action={formAction} onSubmit={submitTrigger} className="space-y-8" noValidate>
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="status" value={draft.status} />
       <input type="hidden" name="slug" value={draft.slug} />
+      <input type="hidden" name="issueDate" value={dateValue(draft.issueDate)} />
+      <input type="hidden" name="issueNumber" value={draft.issueNumber ?? ""} />
+      <input type="hidden" name="isPremium" value={draft.isPremium ? "true" : "false"} />
+      <input type="hidden" name="coverMediaId" value={draft.coverMediaId ?? ""} />
+      <input type="hidden" name="pdfMediaId" value={draft.pdfMediaId ?? ""} />
 
       {state.error && (
         <div
@@ -140,6 +171,67 @@ export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
           </Field>
         </div>
 
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <Field
+            label="Issue number"
+            htmlFor="issueNumber"
+            error={fieldErrors.issueNumber}
+            hint="Optional, e.g. 12."
+          >
+            <input
+              id="issueNumber"
+              type="number"
+              min={1}
+              value={draft.issueNumber ?? ""}
+              onChange={(e) => setField("issueNumber", e.target.value)}
+              aria-invalid={!!fieldErrors.issueNumber}
+              className={inputClass(!!fieldErrors.issueNumber)}
+            />
+          </Field>
+          <Field
+            label="Issue date"
+            htmlFor="issueDate"
+            error={fieldErrors.issueDate}
+            hint="Optional — when the edition is dated, e.g. the month it covers."
+          >
+            <input
+              id="issueDate"
+              type="date"
+              value={dateValue(draft.issueDate)}
+              onChange={(e) => setField("issueDate", e.target.value || null)}
+              aria-invalid={!!fieldErrors.issueDate}
+              className={inputClass(!!fieldErrors.issueDate)}
+            />
+          </Field>
+        </div>
+
+        {authors.length > 0 && (
+          <div className="mt-5">
+            <Field
+              label="Author / byline"
+              htmlFor="authorId"
+              error={fieldErrors.authorId}
+              hint="Optional — shown as the report byline and in article metadata."
+            >
+              <select
+                id="authorId"
+                name="authorId"
+                value={draft.authorId ?? ""}
+                onChange={(e) => setField("authorId", e.target.value || null)}
+                className={inputClass(!!fieldErrors.authorId)}
+              >
+                <option value="">No author</option>
+                {authors.map((author) => (
+                  <option key={author.id} value={author.id}>
+                    {author.name}
+                    {author.position ? ` — ${author.position}` : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        )}
+
         <div className="mt-5">
           <Field
             label="Summary"
@@ -181,46 +273,47 @@ export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
         </div>
       </FormSection>
 
-      {/* PDF */}
-      <FormSection title="PDF edition">
-        <p className="mt-1 text-sm text-ink-faint">
-          The PDF asset is referenced by its object-storage public URL only — no
-          binaries are stored in the database. Upload infrastructure is not
-          configured yet, so add the URL once the file is hosted.
-        </p>
-        <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          <Field
-            label="PDF URL"
-            htmlFor="pdfUrl"
-            error={fieldErrors.pdfUrl}
-            hint="https://assets.surepath.ng/reports/… (https or http)."
-          >
-            <TextInput
-              name="pdfUrl"
-              value={draft.pdfUrl ?? ""}
-              onChange={(v) => setField("pdfUrl", v || null)}
-              placeholder="https://assets.surepath.ng/reports/august-2026.pdf"
-              invalid={!!fieldErrors.pdfUrl}
-            />
-          </Field>
-          <Field label="PDF label" htmlFor="pdfLabel" hint="Optional link text, e.g. Download PDF (2.4 MB).">
-            <TextInput
-              name="pdfLabel"
-              value={draft.pdfLabel ?? ""}
-              onChange={(v) => setField("pdfLabel", v || null)}
-              placeholder="Download PDF"
-            />
-          </Field>
-        </div>
-      </FormSection>
-
       {/* Media */}
       <FormSection title="Media">
-        <div className="grid gap-5 sm:grid-cols-1">
+        <div className="grid gap-5">
           <Field
-            label="Cover image URL"
+            label="Cover image"
+            htmlFor="coverMediaId"
+            error={fieldErrors.coverMediaId}
+            hint="Choose a Monthly Report cover asset from the Media Library, or add a cover URL below. Cover media must be public (it renders on the public site)."
+          >
+            <select
+              id="coverMediaId"
+              value={draft.coverMediaId ?? ""}
+              onChange={(e) => setField("coverMediaId", e.target.value || null)}
+              aria-invalid={!!fieldErrors.coverMediaId}
+              className={inputClass(!!fieldErrors.coverMediaId)}
+            >
+              <option value="">No cover asset</option>
+              {reportMedia.map((media) => (
+                <option key={media.id} value={media.id} disabled={media.visibility !== "PUBLIC"}>
+                  {media.title ?? media.originalFilename ?? media.id}
+                  {media.visibility !== "PUBLIC" ? " (private — unavailable)" : ""}
+                </option>
+              ))}
+            </select>
+            {coverMedia && (
+              <div className="mt-3 flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverMedia.url}
+                  alt=""
+                  className="h-20 w-16 rounded-[var(--radius-blob)] border border-line object-cover"
+                />
+                <span className="text-xs text-ink-faint">Selected cover asset</span>
+              </div>
+            )}
+          </Field>
+
+          <Field
+            label="Cover image URL (legacy)"
             htmlFor="coverUrl"
-            hint="Reference to the object-storage public URL (optional, used as the Open Graph image)."
+            hint="Reference to a public URL (optional). Usually left blank when a cover asset is selected above."
           >
             <TextInput
               name="coverUrl"
@@ -232,11 +325,93 @@ export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
         </div>
       </FormSection>
 
+      {/* PDF */}
+      <FormSection title="PDF edition">
+        <div className="mt-1">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={draft.isPremium}
+              onChange={(e) => setField("isPremium", e.target.checked)}
+              className="mt-1 h-4 w-4"
+            />
+            <span>
+              <span className="text-sm font-medium text-ink">Premium (gated) download</span>
+              <span className="mt-0.5 block text-xs text-ink-faint">
+                Visitors must complete a short lead-capture form, then receive a short-lived signed
+                download link. The PDF is stored as a PRIVATE asset and is never publicly reachable.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div className="mt-5">
+          <Field
+            label={draft.isPremium ? "Premium PDF asset" : "PDF asset"}
+            htmlFor="pdfMediaId"
+            error={fieldErrors.pdfMediaId}
+            hint={
+              draft.isPremium
+                ? "Choose the PRIVATE Monthly Report PDF asset. Only private assets appear here for premium editions."
+                : "Choose a PUBLIC Monthly Report PDF asset, or add a PDF URL below."
+            }
+          >
+            <select
+              id="pdfMediaId"
+              value={draft.pdfMediaId ?? ""}
+              onChange={(e) => setField("pdfMediaId", e.target.value || null)}
+              aria-invalid={!!fieldErrors.pdfMediaId}
+              className={inputClass(!!fieldErrors.pdfMediaId)}
+            >
+              <option value="">No PDF asset</option>
+              {reportMedia
+                .filter((media) => (draft.isPremium ? media.visibility === "PRIVATE" : media.visibility === "PUBLIC"))
+                .map((media) => (
+                  <option key={media.id} value={media.id}>
+                    {media.title ?? media.originalFilename ?? media.id}
+                    {media.mimeType ? ` (${media.mimeType})` : ""}
+                  </option>
+                ))}
+            </select>
+            {pdfMedia && (
+              <p className="mt-2 text-xs text-ink-faint">Selected PDF asset: {pdfMedia.originalFilename ?? pdfMedia.title}</p>
+            )}
+          </Field>
+        </div>
+
+        {!draft.isPremium && (
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <Field
+              label="PDF URL (legacy)"
+              htmlFor="pdfUrl"
+              error={fieldErrors.pdfUrl}
+              hint="A public https/http URL (optional for non-premium editions). Hidden for premium editions — their PDFs are private."
+            >
+              <TextInput
+                name="pdfUrl"
+                value={draft.pdfUrl ?? ""}
+                onChange={(v) => setField("pdfUrl", v || null)}
+                placeholder="https://assets.surepath.ng/reports/august-2026.pdf"
+                invalid={!!fieldErrors.pdfUrl}
+              />
+            </Field>
+            <Field label="PDF label" htmlFor="pdfLabel" hint="Optional link text, e.g. Download PDF (2.4 MB).">
+              <TextInput
+                name="pdfLabel"
+                value={draft.pdfLabel ?? ""}
+                onChange={(v) => setField("pdfLabel", v || null)}
+                placeholder="Download PDF"
+              />
+            </Field>
+          </div>
+        )}
+      </FormSection>
+
       {/* SEO */}
       <FormSection title="Search engine optimisation">
         <p className="mt-1 text-sm text-ink-faint">
-          Left blank, these fall back to the title and summary. A canonical URL and Open
-          Graph tag are generated automatically on the public report page.
+          Left blank, these fall back to the title and summary. Article Open Graph metadata and a
+          canonical URL are generated automatically on the public report page.
         </p>
         <div className="mt-4 grid gap-5">
           <Field label="SEO title" htmlFor="seoTitle">
@@ -265,6 +440,9 @@ export function ReportEditor({ mode, initial, role }: ReportEditorProps) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-ink-faint">
             Status: <span className="font-medium text-ink">{STATUS_LABEL[draft.status]}</span>
+            {draft.isPremium && (
+              <span className="ml-2 text-gold-600">· Premium edition</span>
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <AdminButton type="button" variant="secondary" disabled={pending} onClick={() => router.back()}>

@@ -20,9 +20,18 @@ export type ReportDraft = {
   /** Markdown source. Rendered at request time (sanitized) on the public site. */
   body: string;
   status: PublishStatus;
+  /** Phase 8 — byline / edition identity (optional, never fabricated). */
+  authorId: string | null;
+  issueDate: string | null;
+  issueNumber: string | null;
+  /** Phase 8 — premium gated-download flag. */
+  isPremium: boolean;
   coverUrl: string | null;
+  /** Phase 8 — Media Library relation (editor picker), optional. */
+  coverMediaId: string | null;
   /** PDF is a reference to an object-storage URL, not a binary column. */
   pdfUrl: string | null;
+  pdfMediaId: string | null;
   pdfLabel: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -36,6 +45,11 @@ export type ReportFormFieldErrors = {
   summary?: string;
   body?: string;
   pdfUrl?: string;
+  pdfMediaId?: string;
+  coverMediaId?: string;
+  authorId?: string;
+  issueDate?: string;
+  issueNumber?: string;
   status?: string;
 };
 

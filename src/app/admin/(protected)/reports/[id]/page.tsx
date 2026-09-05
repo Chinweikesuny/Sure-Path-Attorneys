@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { getReportAdmin } from "@/lib/admin/reports";
+import { listReportMedia } from "@/lib/admin/media";
 import type { ReportDraft } from "@/lib/admin/report-form";
 import {
   AdminPageHeader,
@@ -10,6 +11,8 @@ import {
 } from "@/components/admin/ui";
 import { AdminCard } from "@/components/admin/ui/admin-card";
 import { ReportEditor } from "@/components/admin/reports/report-editor";
+import { db } from "@/lib/db";
+import { PublishStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +32,14 @@ function toDraft(report: NonNullable<Awaited<ReturnType<typeof getReportAdmin>>>
     summary: report.summary,
     body: report.body,
     status: report.status,
+    authorId: report.authorId,
+    issueDate: report.issueDate ? report.issueDate.toISOString() : null,
+    issueNumber: report.issueNumber === null ? null : String(report.issueNumber),
+    isPremium: report.isPremium,
     coverUrl: report.coverUrl,
+    coverMediaId: report.coverMediaId,
     pdfUrl: report.pdfUrl,
+    pdfMediaId: report.pdfMediaId,
     pdfLabel: report.pdfLabel,
     seoTitle: report.seoTitle,
     seoDescription: report.seoDescription,
@@ -49,7 +58,15 @@ export default async function AdminReportsEditPage({
   const sp = await searchParams;
   const wasCreated = sp?.created === "1";
 
-  const report = await getReportAdmin(id);
+  const [report, reportMedia, authors] = await Promise.all([
+    getReportAdmin(id),
+    listReportMedia(),
+    db.teamMember.findMany({
+      where: { status: PublishStatus.PUBLISHED },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, position: true },
+    }),
+  ]);
 
   if (!report) notFound();
 
@@ -91,6 +108,11 @@ export default async function AdminReportsEditPage({
               ? "Draft"
               : "Archived"}
         </AdminBadge>
+        {report.isPremium && (
+          <AdminBadge tone="warning">
+            Premium
+          </AdminBadge>
+        )}
         <AdminButton size="sm" variant="ghost" href={`/admin/reports/preview/${report.slug}`} target="_blank" rel="noopener">
           Preview
         </AdminButton>
@@ -101,6 +123,8 @@ export default async function AdminReportsEditPage({
           mode="edit"
           initial={toDraft(report)}
           role={current.admin.role}
+          reportMedia={reportMedia}
+          authors={authors}
         />
       </AdminCard>
     </div>

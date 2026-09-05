@@ -7,7 +7,7 @@ import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { deleteObject, publicObjectUrl } from "@/lib/storage";
 import { assertCvPinned } from "@/lib/admin/media-cv-guard";
-import { mediaReferenceForUrls } from "@/lib/admin/media-reference";
+import { mediaReferenceForUrls, mediaReferenceForIds } from "@/lib/admin/media-reference";
 import type { MediaDraft, MediaFormState } from "@/lib/admin/media-form";
 
 /**
@@ -236,6 +236,14 @@ export async function deleteMedia(formData: FormData): Promise<MediaFormState> {
   if (reference) {
     return {
       error: `${existing.title ?? "This asset"} is used by the ${reference.model} "${reference.label}". Remove the reference before deleting.`,
+    };
+  }
+
+  // Phase 8 — direct MonthlyReport cover/PDF relations (exact FK guard).
+  const reportReference = await mediaReferenceForIds([id]);
+  if (reportReference) {
+    return {
+      error: `${existing.title ?? "This asset"} is used as the cover or PDF of the report "${reportReference.label}". Remove the reference before deleting.`,
     };
   }
 

@@ -20,6 +20,8 @@ export type ReportListItem = {
   updatedAt: Date;
   publishedAt: Date | null;
   hasPdf: boolean;
+  /** Phase 8 — premium gated-download edition. */
+  isPremium: boolean;
 };
 
 export type ReportAdmin = ReportListItem & {
@@ -30,6 +32,12 @@ export type ReportAdmin = ReportListItem & {
   pdfLabel: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Phase 8 — byline / edition identity / media relations. */
+  authorId: string | null;
+  issueDate: Date | null;
+  issueNumber: number | null;
+  coverMediaId: string | null;
+  pdfMediaId: string | null;
 };
 
 export type ReportSort =
@@ -92,6 +100,8 @@ const listSelect = {
   updatedAt: true,
   publishedAt: true,
   pdfUrl: true,
+  pdfMediaId: true,
+  isPremium: true,
 } as const;
 
 const detailSelect = {
@@ -102,6 +112,10 @@ const detailSelect = {
   pdfLabel: true,
   seoTitle: true,
   seoDescription: true,
+  authorId: true,
+  issueDate: true,
+  issueNumber: true,
+  coverMediaId: true,
 } as const;
 
 function toListItem(row: {
@@ -114,6 +128,8 @@ function toListItem(row: {
   updatedAt: Date;
   publishedAt: Date | null;
   pdfUrl: string | null;
+  pdfMediaId: string | null;
+  isPremium: boolean;
 }): ReportListItem {
   return {
     id: row.id,
@@ -124,7 +140,8 @@ function toListItem(row: {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     publishedAt: row.publishedAt,
-    hasPdf: Boolean(row.pdfUrl),
+    hasPdf: Boolean(row.pdfUrl || row.pdfMediaId),
+    isPremium: row.isPremium,
   };
 }
 
@@ -156,7 +173,21 @@ export async function getReportAdmin(id: string): Promise<ReportAdmin | null> {
     select: detailSelect,
   });
   if (!row) return null;
-  return { ...toListItem(row), summary: row.summary, body: row.body, coverUrl: row.coverUrl, pdfUrl: row.pdfUrl, pdfLabel: row.pdfLabel, seoTitle: row.seoTitle, seoDescription: row.seoDescription };
+  return {
+    ...toListItem(row),
+    summary: row.summary,
+    body: row.body,
+    coverUrl: row.coverUrl,
+    pdfUrl: row.pdfUrl,
+    pdfLabel: row.pdfLabel,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    authorId: row.authorId,
+    issueDate: row.issueDate,
+    issueNumber: row.issueNumber,
+    coverMediaId: row.coverMediaId,
+    pdfMediaId: row.pdfMediaId,
+  };
 }
 
 /** Any-status report by slug, for the guarded admin preview. */
@@ -166,5 +197,19 @@ export async function getReportBySlugForPreview(slug: string): Promise<ReportAdm
     select: detailSelect,
   });
   if (!row) return null;
-  return { ...toListItem(row), summary: row.summary, body: row.body, coverUrl: row.coverUrl, pdfUrl: row.pdfUrl, pdfLabel: row.pdfLabel, seoTitle: row.seoTitle, seoDescription: row.seoDescription };
+  return {
+    ...toListItem(row),
+    summary: row.summary,
+    body: row.body,
+    coverUrl: row.coverUrl,
+    pdfUrl: row.pdfUrl,
+    pdfLabel: row.pdfLabel,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    authorId: row.authorId,
+    issueDate: row.issueDate,
+    issueNumber: row.issueNumber,
+    coverMediaId: row.coverMediaId,
+    pdfMediaId: row.pdfMediaId,
+  };
 }

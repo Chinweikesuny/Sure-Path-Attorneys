@@ -9,6 +9,8 @@ type SeoArgs = {
   noSuffix?: boolean;
   type?: "website" | "article";
   publishedTime?: string;
+  /** Phase 8 — article `dateModified` (article Open Graph). */
+  modifiedTime?: string;
   authors?: string[];
   /** Image URL for Open Graph / summary social cards. */
   ogImage?: string | null;
@@ -25,6 +27,7 @@ export function buildMetadata({
   noSuffix = false,
   type = "website",
   publishedTime,
+  modifiedTime,
   authors,
   ogImage,
 }: SeoArgs = {}): Metadata {
@@ -46,6 +49,7 @@ export function buildMetadata({
       type,
       ...(ogImage ? { images: [{ url: ogImage, width: 1200, height: 630, alt: title ?? siteConfig.name }] } : {}),
       ...(publishedTime ? { publishedTime } : {}),
+      ...(modifiedTime ? { modifiedTime } : {}),
       ...(authors?.length ? { authors } : {}),
     },
     twitter: {

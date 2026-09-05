@@ -14,6 +14,18 @@ export const metadata = buildMetadata({
   path: "/reports",
 });
 
+function formatIssueLabel(report: { issueLabel: string; issueNumber: number | null; issueDate: Date | null }): string {
+  const parts: string[] = [];
+  if (report.issueNumber) parts.push(`Issue ${report.issueNumber}`);
+  parts.push(report.issueLabel);
+  if (report.issueDate) {
+    parts.push(
+      new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(report.issueDate),
+    );
+  }
+  return parts.join(" · ");
+}
+
 export default async function ReportsPage() {
   const [current, published] = await Promise.all([
     getCurrentReport(),
@@ -42,7 +54,7 @@ export default async function ReportsPage() {
             <div className="lg:col-span-7">
               <Overline>Current edition</Overline>
               <p className="mt-3 text-[0.8125rem] uppercase tracking-[0.18em] text-ink-faint">
-                {current.issueLabel}
+                {formatIssueLabel(current)}
               </p>
               <h2 className="h1 mt-3 text-navy-900">{current.title}</h2>
               <p className="mt-6 max-w-xl text-ink-soft">{current.summary}</p>

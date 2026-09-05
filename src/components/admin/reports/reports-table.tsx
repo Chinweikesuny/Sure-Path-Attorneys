@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { PublishStatus } from "@prisma/client";
 import type { ReportListItem } from "@/lib/admin/reports";
 import type { ReportFormState } from "@/lib/admin/report-form";
-import { deleteReport } from "@/lib/admin/report-actions";
+import { deleteReport, publishReport } from "@/lib/admin/report-actions";
 import { AdminTable, AdminTableRow, AdminTableCell } from "@/components/admin/ui/admin-table";
 import { AdminBadge } from "@/components/admin/ui/admin-badge";
 import { AdminButton } from "@/components/admin/ui/admin-button";
@@ -51,6 +51,20 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
     }
   }
 
+  async function handlePublish(report: ReportListItem) {
+    setBusy(true);
+    setError(null);
+    const formData = new FormData();
+    formData.set("id", report.id);
+    const result: ReportFormState = await publishReport(formData);
+    setBusy(false);
+    if (result.ok) {
+      router.refresh();
+    } else {
+      setError(result.error ?? "The report could not be published.");
+    }
+  }
+
   return (
     <>
       <AdminTable
@@ -63,7 +77,12 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
               <a href={`/admin/reports/${report.id}`} className="font-medium text-navy-800 hover:underline">
                 {report.title}
               </a>
-              <div className="text-xs text-ink-faint">{report.slug}</div>
+              <div className="flex items-center gap-2 text-xs text-ink-faint">
+                <span>{report.slug}</span>
+                {report.isPremium && (
+                  <AdminBadge tone="warning">Premium</AdminBadge>
+                )}
+              </div>
             </AdminTableCell>
             <AdminTableCell>
               <span className="text-xs text-ink-soft">{report.issueLabel}</span>
@@ -78,7 +97,9 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
               </AdminBadge>
             </AdminTableCell>
             <AdminTableCell>
-              <span className="text-xs text-ink-soft">{report.hasPdf ? "Available" : "—"}</span>
+              <span className="text-xs text-ink-soft">
+                {report.hasPdf ? (report.isPremium ? "Gated" : "Available") : "—"}
+              </span>
             </AdminTableCell>
             <AdminTableCell>
               <span className="text-xs text-ink-soft">{formatDate(report.publishedAt)}</span>
@@ -92,7 +113,7 @@ export function ReportsTable({ reports, canDelete, canPublish }: ReportsTablePro
                   Edit
                 </AdminButton>
                 {canPublish && report.status !== PublishStatus.PUBLISHED && (
-                  <AdminButton size="sm" variant="ghost" href={`/admin/reports/${report.id}?action=publish`}>
+                  <AdminButton size="sm" variant="ghost" onClick={() => void handlePublish(report)}>
                     Publish
                   </AdminButton>
                 )}

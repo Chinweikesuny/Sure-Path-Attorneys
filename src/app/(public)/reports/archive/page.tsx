@@ -13,8 +13,16 @@ export const metadata = buildMetadata({
   path: "/reports/archive",
 });
 
-function formatIssue(report: { issueLabel: string; publishedAt: Date | null }): string {
-  return report.issueLabel;
+function formatIssue(report: { issueLabel: string; issueNumber: number | null; issueDate: Date | null }): string {
+  const parts: string[] = [];
+  if (report.issueNumber) parts.push(`Issue ${report.issueNumber}`);
+  parts.push(report.issueLabel);
+  if (report.issueDate) {
+    parts.push(
+      new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(report.issueDate),
+    );
+  }
+  return parts.join(" · ");
 }
 
 export default async function ArchivePage() {

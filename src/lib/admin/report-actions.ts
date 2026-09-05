@@ -2,12 +2,19 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { PublishStatus, Prisma, type AdminRole } from "@prisma/client";
+import {
+  MediaKind,
+  MediaVisibility,
+  PublishStatus,
+  Prisma,
+  type AdminRole,
+} from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
+import { publicObjectUrl } from "@/lib/storage";
 import type { ReportFormState, ReportDraft } from "@/lib/admin/report-form";
 
 /**
@@ -19,13 +26,20 @@ import type { ReportFormState, ReportDraft } from "@/lib/admin/report-form";
  * the <form> is a progressive-enhancement shell around these Server Actions.
  *
  * Report bodies are stored as Markdown source and sanitized at render time on
- * the public site. The PDF is a manual, validated reference to an object-storage
- * URL (never a binary/blob/media-library entry) — the shape is abstracted here
- * so a future Media Library can back the same field.
+ * the public site.
+ *
+ * Phase 8 — the primary media workflow is the Media Library: the editor picks
+ * `MONTHLY_REPORT` Media rows (`coverMediaId`/`pdfMediaId`) and the server
+ * re-validates kind + visibility against the DB before persisting. Raw `pdfUrl`
+ * / `coverUrl` strings remain a supported legacy path so existing reports keep
+ * working. Premium reports REQUIRED a PRIVATE MONTHLY_REPORT object for the
+ * PDF; their `pdfUrl` is always null (the PDF is only ever reached through a
+ * short-lived signed URL issued by the lead-capture action).
  */
 
 const SUMMARY_LIMIT = 1000;
 const BODY_LIMIT = 100_000;
+const MAX_ISSUE_NUMBER = 9999;
 
 function nonEmpty(formData: FormData, key: string): string {
   return (formData.get(key)?.toString() ?? "").trim();
@@ -48,6 +62,16 @@ function isValidPdfUrl(value: string | null): boolean {
   return (parsed.protocol === "https:" || parsed.protocol === "http:") && !/[\s"'<>]/.test(value);
 }
 
+/** `yyyy-mm-dd` → Date at UTC midnight, or null when blank/invalid. */
+function parseIssueDate(value: string | null): Date | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  if (Number.isNaN(date.getTime())) return null;
+  return date;
+}
+
 function parseDraft(formData: FormData): ReportDraft {
   const rawStatus = formData.get("status")?.toString() ?? "DRAFT";
   const status: PublishStatus = [
@@ -66,8 +90,14 @@ function parseDraft(formData: FormData): ReportDraft {
     summary: nonEmpty(formData, "summary"),
     body: formData.get("body")?.toString() ?? "",
     status,
+    authorId: nullable(formData, "authorId"),
+    issueDate: nullable(formData, "issueDate"),
+    issueNumber: nullable(formData, "issueNumber"),
+    isPremium: formData.get("isPremium")?.toString() === "true",
     coverUrl: nullable(formData, "coverUrl"),
+    coverMediaId: nullable(formData, "coverMediaId"),
     pdfUrl: nullable(formData, "pdfUrl"),
+    pdfMediaId: nullable(formData, "pdfMediaId"),
     pdfLabel: nullable(formData, "pdfLabel"),
     seoTitle: nullable(formData, "seoTitle"),
     seoDescription: nullable(formData, "seoDescription"),
@@ -97,12 +127,25 @@ function validateDraft(draft: ReportDraft): ReportFormState | null {
   else if (draft.body.length > BODY_LIMIT)
     fieldErrors.body = `Content must be ${BODY_LIMIT.toLocaleString()} characters or fewer.`;
 
+  if (draft.issueDate && !parseIssueDate(draft.issueDate))
+    fieldErrors.issueDate = "Issue date must be a valid date (YYYY-MM-DD) or blank.";
+
+  if (draft.issueNumber) {
+    const number = Number(draft.issueNumber);
+    if (!Number.isInteger(number) || number < 1 || number > MAX_ISSUE_NUMBER)
+      fieldErrors.issueNumber = `Issue number must be a whole number between 1 and ${MAX_ISSUE_NUMBER}.`;
+  }
+
   if (!isValidPdfUrl(draft.pdfUrl)) fieldErrors.pdfUrl = "Enter a valid object-storage URL, or leave it blank.";
 
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Please correct the highlighted fields.", fieldErrors };
   }
   return null;
+}
+
+function isFirstPublishError(error: unknown): boolean {
+  return isUniqueTarget(error, "slug");
 }
 
 function isUniqueTarget(error: unknown, target: "slug"): boolean {
@@ -151,6 +194,79 @@ async function logCtx(admin: { adminId: string }) {
   return { actorId: admin.adminId, ipAddress, userAgent };
 }
 
+/** Public render URL for a media-backed asset (kind-agnostic local/S3). */
+function renderUrlFor(media: { url: string; objectKey: string | null }): string {
+  if (media.objectKey) {
+    try {
+      return publicObjectUrl(media.objectKey);
+    } catch {
+      // S3 without a public base URL: fall back to the stored URL.
+    }
+  }
+  return media.url;
+}
+
+/**
+ * Phase 8 — resolve and validate the Media Library selections against the DB.
+ * Returns field errors (kind/visibility mismatch) or the derived URLs. The raw
+ * legacy URL fields are only preserved when no media is selected, so old rows
+ * (and manually hosted assets) keep working.
+ */
+async function resolveMediaForDraft(
+  draft: ReportDraft,
+): Promise<{ state?: ReportFormState; coverUrl: string | null; pdfUrl: string | null }> {
+  let coverUrl = draft.coverUrl;
+  let pdfUrl = draft.pdfUrl;
+
+  if (draft.coverMediaId) {
+    const media = await db.media.findUnique({
+      where: { id: draft.coverMediaId },
+      select: { kind: true, visibility: true, url: true, objectKey: true },
+    });
+    if (!media) return { state: { fieldErrors: { coverMediaId: "The selected cover asset no longer exists." } }, coverUrl, pdfUrl };
+    if (media.kind !== MediaKind.MONTHLY_REPORT)
+      return { state: { fieldErrors: { coverMediaId: "Cover media must be a Monthly Report asset." } }, coverUrl, pdfUrl };
+    if (media.visibility !== MediaVisibility.PUBLIC)
+      return { state: { fieldErrors: { coverMediaId: "Cover media must be public — covers render on the public site." } }, coverUrl, pdfUrl };
+    coverUrl = renderUrlFor(media);
+  }
+
+  if (draft.pdfMediaId) {
+    const media = await db.media.findUnique({
+      where: { id: draft.pdfMediaId },
+      select: { kind: true, visibility: true, url: true, objectKey: true },
+    });
+    if (!media) return { state: { fieldErrors: { pdfMediaId: "The selected PDF asset no longer exists." } }, coverUrl, pdfUrl };
+    if (media.kind !== MediaKind.MONTHLY_REPORT)
+      return { state: { fieldErrors: { pdfMediaId: "PDF media must be a Monthly Report asset." } }, coverUrl, pdfUrl };
+
+    if (draft.isPremium) {
+      // Premium: private object only, delivered via signed URL. Never a public URL.
+      if (media.visibility !== MediaVisibility.PRIVATE)
+        return { state: { fieldErrors: { pdfMediaId: "Premium PDF media must be private." } }, coverUrl, pdfUrl };
+      if (!media.objectKey)
+        return { state: { fieldErrors: { pdfMediaId: "Premium PDF media must be an uploaded private object." } }, coverUrl, pdfUrl };
+      pdfUrl = null;
+    } else {
+      if (media.visibility !== MediaVisibility.PUBLIC)
+        return { state: { fieldErrors: { pdfMediaId: "Non-premium PDF media must be public so the download link works." } }, coverUrl, pdfUrl };
+      pdfUrl = renderUrlFor(media);
+    }
+  }
+
+  if (draft.isPremium) {
+    // A premium edition must never carry a directly-accessible public PDF URL.
+    pdfUrl = null;
+  }
+
+  return { coverUrl, pdfUrl };
+}
+
+const saveSelect = {
+  id: true,
+  slug: true,
+} as const;
+
 /** Create a report (REPORT_CREATE; publish/archive need extra grants). */
 export async function createReport(
   _prev: ReportFormState,
@@ -168,6 +284,12 @@ export async function createReport(
   const statusGate = statusPermission(admin.role, draft.status);
   if (!statusGate.allowed) return { error: statusGate.reason };
 
+  const media = await resolveMediaForDraft(draft);
+  if (media.state) return media.state;
+
+  const issueDate = draft.issueDate ? parseIssueDate(draft.issueDate) : null;
+  const issueNumber = draft.issueNumber ? Number(draft.issueNumber) : null;
+
   const ctx = await logCtx(admin);
 
   let createdId: string;
@@ -178,17 +300,23 @@ export async function createReport(
           title: draft.title,
           slug: draft.slug,
           issueLabel: draft.issueLabel,
+          issueDate,
+          issueNumber,
+          authorId: draft.authorId,
+          isPremium: draft.isPremium,
           summary: draft.summary,
           body: draft.body,
           status: draft.status,
           publishedAt: draft.status === PublishStatus.PUBLISHED ? new Date() : null,
-          coverUrl: draft.coverUrl,
-          pdfUrl: draft.pdfUrl,
+          coverUrl: media.coverUrl,
+          coverMediaId: draft.coverMediaId,
+          pdfUrl: media.pdfUrl,
+          pdfMediaId: draft.pdfMediaId,
           pdfLabel: draft.pdfLabel,
           seoTitle: draft.seoTitle,
           seoDescription: draft.seoDescription,
         },
-        select: { id: true },
+        select: saveSelect,
       });
       return row;
     });
@@ -201,7 +329,7 @@ export async function createReport(
       entityId: created.id,
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
-      metadata: { title: draft.title, slug: draft.slug, issueLabel: draft.issueLabel, status: draft.status },
+      metadata: { title: draft.title, slug: draft.slug, issueLabel: draft.issueLabel, status: draft.status, isPremium: draft.isPremium },
     });
     if (draft.status === PublishStatus.PUBLISHED) {
       await logAudit({
@@ -215,7 +343,7 @@ export async function createReport(
       });
     }
   } catch (error) {
-    if (isUniqueTarget(error, "slug")) {
+    if (isFirstPublishError(error)) {
       return { fieldErrors: { slug: "This slug is already in use by another report." } };
     }
     return { error: "The report could not be saved. Please try again." };
@@ -246,11 +374,17 @@ export async function updateReport(
   const statusGate = statusPermission(admin.role, draft.status);
   if (!statusGate.allowed) return { error: statusGate.reason };
 
+  const media = await resolveMediaForDraft(draft);
+  if (media.state) return media.state;
+
   const existing = await db.monthlyReport.findUnique({
     where: { id },
     select: { id: true, status: true, title: true, slug: true, publishedAt: true },
   });
   if (!existing) return { error: "This report no longer exists." };
+
+  const issueDate = draft.issueDate ? parseIssueDate(draft.issueDate) : null;
+  const issueNumber = draft.issueNumber ? Number(draft.issueNumber) : null;
 
   const ctx = await logCtx(admin);
 
@@ -269,17 +403,23 @@ export async function updateReport(
           title: draft.title,
           slug: draft.slug,
           issueLabel: draft.issueLabel,
+          issueDate,
+          issueNumber,
+          authorId: draft.authorId,
+          isPremium: draft.isPremium,
           summary: draft.summary,
           body: draft.body,
           status: draft.status,
           publishedAt,
-          coverUrl: draft.coverUrl,
-          pdfUrl: draft.pdfUrl,
+          coverUrl: media.coverUrl,
+          coverMediaId: draft.coverMediaId,
+          pdfUrl: media.pdfUrl,
+          pdfMediaId: draft.pdfMediaId,
           pdfLabel: draft.pdfLabel,
           seoTitle: draft.seoTitle,
           seoDescription: draft.seoDescription,
         },
-        select: { id: true },
+        select: saveSelect,
       });
     });
 
@@ -290,7 +430,7 @@ export async function updateReport(
       entityId: id,
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
-      metadata: { title: draft.title, slug: draft.slug, issueLabel: draft.issueLabel, status: draft.status },
+      metadata: { title: draft.title, slug: draft.slug, issueLabel: draft.issueLabel, status: draft.status, isPremium: draft.isPremium },
     });
 
     const from = existing.status;
@@ -350,6 +490,58 @@ export async function saveReport(
   if (mode === "create") return createReport(_prev, formData);
   if (mode === "edit") return updateReport(_prev, formData);
   return { error: "Unknown form mode." };
+}
+
+/**
+ * Publish a report straight from the admin list (REPORT_PUBLISH). Wires the
+ * previously-dead `?action=publish` control: an explicit, audited action
+ * instead of a misleading query parameter.
+ */
+export async function publishReport(formData: FormData): Promise<ReportFormState> {
+  const admin = await currentAdminFor("REPORT_PUBLISH");
+  if (!admin) return { error: "You are not authorised to publish reports." };
+
+  const id = nonEmpty(formData, "id");
+  if (!id) return { error: "Missing report id." };
+
+  const existing = await db.monthlyReport.findUnique({
+    where: { id },
+    select: { id: true, status: true, title: true, slug: true, publishedAt: true },
+  });
+  if (!existing) return { error: "This report no longer exists." };
+  if (existing.status === PublishStatus.PUBLISHED) return { ok: true };
+
+  const ctx = await logCtx(admin);
+
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.monthlyReport.update({
+        where: { id },
+        data: {
+          status: PublishStatus.PUBLISHED,
+          publishedAt: existing.publishedAt ?? new Date(),
+        },
+        select: saveSelect,
+      });
+    });
+
+    await logAudit({
+      actorId: admin.adminId,
+      action: "REPORT_PUBLISHED",
+      entityType: "MonthlyReport",
+      entityId: id,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      metadata: { title: existing.title, slug: existing.slug },
+    });
+
+    return { ok: true };
+  } catch (error) {
+    if (isMissingRecord(error)) {
+      return { error: "This report no longer exists." };
+    }
+    return { error: "The report could not be published. Please try again." };
+  }
 }
 
 /** Hard-delete a report (REPORT_DELETE). Archive is preferred for published content. */

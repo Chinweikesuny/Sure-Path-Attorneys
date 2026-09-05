@@ -27,6 +27,15 @@ export type ReportPublic = {
   publishedAt: Date | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Phase 8 — premium gated-download edition. */
+  isPremium: boolean;
+  /** Phase 8 — whether a Media-backed private PDF exists (drives the gated CTA). */
+  hasPdfMedia: boolean;
+  /** Phase 8 — byline (nullable; older reports have no author). */
+  author: { name: string; position: string } | null;
+  issueDate: Date | null;
+  issueNumber: number | null;
+  updatedAt: Date;
 };
 
 type ReportRow = {
@@ -42,6 +51,12 @@ type ReportRow = {
   publishedAt: Date | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  isPremium: boolean;
+  pdfMediaId: string | null;
+  author: { name: string; position: string } | null;
+  issueDate: Date | null;
+  issueNumber: number | null;
+  updatedAt: Date;
 };
 
 function toPublic(report: ReportRow): ReportPublic {
@@ -58,6 +73,12 @@ function toPublic(report: ReportRow): ReportPublic {
     publishedAt: report.publishedAt,
     seoTitle: report.seoTitle,
     seoDescription: report.seoDescription,
+    isPremium: report.isPremium,
+    hasPdfMedia: Boolean(report.pdfMediaId),
+    author: report.author,
+    issueDate: report.issueDate,
+    issueNumber: report.issueNumber,
+    updatedAt: report.updatedAt,
   };
 }
 
@@ -88,6 +109,12 @@ const reportSelect = {
   publishedAt: true,
   seoTitle: true,
   seoDescription: true,
+  isPremium: true,
+  pdfMediaId: true,
+  author: { select: { name: true, position: true } },
+  issueDate: true,
+  issueNumber: true,
+  updatedAt: true,
 } as const;
 
 /**
@@ -124,7 +151,7 @@ export async function getPreviousReports(): Promise<ReportPublic[]> {
     }),
   ]);
   if (!current) return [];
-  return reports.filter((report) => report.id !== current.id);
+  return reports.map(toPublic).filter((report) => report.id !== current.id);
 }
 
 /** A single published report by slug, or null. */
