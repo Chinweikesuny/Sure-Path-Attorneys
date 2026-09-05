@@ -10,6 +10,7 @@ import {
   AdminBreadcrumbs,
 } from "@/components/admin/ui";
 import { ApplicationsTable } from "@/components/admin/careers/applications-table";
+import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -86,39 +87,32 @@ export default async function AdminJobApplicationsPage({
       />
 
       {/* Filter */}
-      <form method="get" className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="sr-only" htmlFor="status">Filter by status</label>
-        <select
-          name="status"
-          defaultValue={status ?? ""}
-          onChange={(e) => (e.target.form as HTMLFormElement).requestSubmit()}
-          className="rounded-[var(--radius-blob)] border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-500"
-        >
-          <option value="">All statuses</option>
-          <option value="SUBMITTED">Submitted</option>
-          <option value="UNDER_REVIEW">Under Review</option>
-          <option value="SHORTLISTED">Shortlisted</option>
-          <option value="INTERVIEW">Interview</option>
-          <option value="OFFERED">Offered</option>
-          <option value="REJECTED">Rejected</option>
-          <option value="WITHDRAWN">Withdrawn</option>
-        </select>
-        <select
-          name="sort"
-          defaultValue={sort}
-          onChange={(e) => (e.target.form as HTMLFormElement).requestSubmit()}
-          className="rounded-[var(--radius-blob)] border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-500"
-        >
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-        {status && (
-          <a href={`/admin/careers/${id}/applications`} className="text-sm text-ink-soft underline underline-offset-2 hover:text-navy-800">
-            Clear
-          </a>
-        )}
-      </form>
+      <AdminFilterBar
+        searchPlaceholder=""
+        selects={[
+          {
+            name: "status",
+            label: "Status",
+            defaultValue: status ?? "",
+            options: [
+              { value: "", label: "All statuses" },
+              { value: "SUBMITTED", label: "Submitted" },
+              { value: "UNDER_REVIEW", label: "Under Review" },
+              { value: "SHORTLISTED", label: "Shortlisted" },
+              { value: "INTERVIEW", label: "Interview" },
+              { value: "OFFERED", label: "Offered" },
+              { value: "REJECTED", label: "Rejected" },
+              { value: "WITHDRAWN", label: "Withdrawn" },
+            ],
+          },
+          {
+            name: "sort",
+            label: "Sort",
+            defaultValue: sort ?? "date-desc",
+            options: SORTS.map((s) => ({ value: s.value, label: s.label })),
+          },
+        ]}
+      />
 
       <p className="text-xs text-ink-faint">
         {total} {total === 1 ? "application" : "applications"}
