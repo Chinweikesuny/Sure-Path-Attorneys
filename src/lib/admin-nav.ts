@@ -91,6 +91,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permission: "MEDIA_VIEW",
         breadcrumb: "Media Library",
       },
+      {
+        href: "/admin/enquiries",
+        label: "Enquiries",
+        description: "Website contact submissions",
+        permission: "ENQUIRY_VIEW",
+        breadcrumb: "Enquiries",
+      },
     ],
   },
   {

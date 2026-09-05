@@ -51,6 +51,10 @@ export const PERMISSIONS = [
   "MEDIA_UPLOAD",
   "MEDIA_EDIT",
   "MEDIA_DELETE",
+  // Enquiries (Phase 7 — Contact / Enquiries CMS)
+  "ENQUIRY_VIEW",
+  "ENQUIRY_MANAGE",
+  "ENQUIRY_DELETE",
   // Site
   "SITE_SETTINGS_VIEW",
   "SITE_SETTINGS_EDIT",
@@ -145,12 +149,15 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "MEDIA_UPLOAD",
     "MEDIA_EDIT",
     "MEDIA_DELETE",
+    "ENQUIRY_VIEW",
+    "ENQUIRY_MANAGE",
+    "ENQUIRY_DELETE",
     "SITE_SETTINGS_VIEW",
     "ADMIN_VIEW",
     "ADMIN_INVITE",
     "AUDIT_VIEW",
   ],
-  EDITOR: [...CONTENT_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "SITE_SETTINGS_VIEW"],
+  EDITOR: [...CONTENT_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW"],
 };
 
 /** Rank used for hierarchy checks (higher outranks lower). */

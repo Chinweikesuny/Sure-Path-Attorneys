@@ -54,7 +54,12 @@ export type AuditAction =
   | "MEDIA_UPDATED"
   | "MEDIA_VISIBILITY_CHANGED"
   | "MEDIA_SIGNED_URL_GENERATED"
-  | "MEDIA_DELETED";
+  | "MEDIA_DELETED"
+  // Enquiries (Phase 7 — Contact / Enquiries CMS)
+  | "ENQUIRY_STATUS_CHANGED"
+  | "ENQUIRY_ASSIGNED"
+  | "ENQUIRY_NOTE_ADDED"
+  | "ENQUIRY_DELETED";
 
 export type AuditEntityType =
   | "AdminUser"
@@ -66,7 +71,9 @@ export type AuditEntityType =
   | "MonthlyReport"
   | "Job"
   | "JobApplication"
-  | "Media";
+  | "Media"
+  | "Enquiry"
+  | "EnquiryNote";
 
 export type LogAuditInput = {
   actorId?: string | null;

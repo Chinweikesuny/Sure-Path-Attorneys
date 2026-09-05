@@ -32,8 +32,8 @@ export default function ContactPage() {
               <ContactForm />
             </div>
             <p className="mt-6 max-w-xl text-small text-ink-faint">
-              Please do not include sensitive or confidential information in
-              this form. It is not yet connected to a secure channel.
+              Please do not include sensitive or confidential information in this
+              form.
             </p>
           </div>
 

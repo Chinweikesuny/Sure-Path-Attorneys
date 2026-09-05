@@ -58,6 +58,15 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 
+/// Lifecycle state of a public contact/enquiry submission (Phase 7).
+enum EnquiryStatus {
+  NEW
+  IN_REVIEW
+  RESPONDED
+  CLOSED
+  SPAM
+}
+
 enum MediaKind {
   IMAGE
   VIDEO
@@ -308,6 +317,52 @@ model JobApplication {
   @@index([status])
   @@map("job_applications")
 }
+
+// ---- Contact / Enquiries (Phase 7) -----------------------------------------
+
+/// A public contact/enquiry submission. Contains only the data the enquiry form
+/// collects plus workflow state. Internal notes live on `EnquiryNote`, never
+/// in the message field and never in any public response.
+model Enquiry {
+  id          String        @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  subject     String?
+  message     String
+  status      EnquiryStatus @default(NEW)
+  // Describes where the enquiry came from (e.g. "website"), captured at ingest.
+  source      String?
+  assignedToId String?
+  assignedTo  AdminUser?    @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  respondedAt DateTime?
+  closedAt    DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  notes EnquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([assignedToId])
+  @@map("enquiries")
+}
+
+/// Internal, admin-only note attached to an enquiry. Never exposed publicly and
+/// never returned from any public or list API.
+model EnquiryNote {
+  id        String   @id @default(cuid())
+  enquiryId String
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    AdminUser @relation("EnquiryNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([enquiryId])
+  @@map("enquiry_notes")
+}
+
 // ---- Media library ---------------------------------------------------------
 
 model Media {
@@ -441,6 +496,8 @@ model AdminUser {
   invitationsSent AdministratorInvitation[] @relation("InvitationsSent")
   auditEvents     AuditLog[]
   mediaUploads    Media[]                @relation("MediaUploads")
+  assignedEnquiries Enquiry[]            @relation("EnquiryAssignee")
+  enquiryNotes    EnquiryNote[]          @relation("EnquiryNoteAuthor")
 
   @@index([status, role])
   @@map("admin_users")
