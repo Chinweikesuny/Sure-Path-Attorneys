@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/container";
 import { buildMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { getPublishedTeamMember } from "@/lib/queries/team";
-import { getPracticeArea } from "@/content/practice-areas";
+import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
 import { PersonProfileContent } from "@/components/content/person-profile-content";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-function personJsonLd(member: NonNullable<Awaited<ReturnType<typeof getPublishedTeamMember>>>, url: string) {
+function personJsonLd(
+  member: NonNullable<Awaited<ReturnType<typeof getPublishedTeamMember>>>,
+  url: string,
+  areaNameBySlug: Map<string, string>,
+) {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -38,9 +42,8 @@ function personJsonLd(member: NonNullable<Awaited<ReturnType<typeof getPublished
     ...(member.practiceAreas.length > 0
       ? {
           knowsAbout: member.practiceAreas
-            .map((slug) => getPracticeArea(slug))
-            .filter((a): a is NonNullable<typeof a> => Boolean(a))
-            .map((a) => a.name),
+            .map((slug) => areaNameBySlug.get(slug))
+            .filter((name): name is string => Boolean(name)),
         }
       : {}),
     ...(member.languages.length > 0 ? { knowsLanguage: member.languages } : {}),
@@ -50,14 +53,21 @@ function personJsonLd(member: NonNullable<Awaited<ReturnType<typeof getPublished
 
 export default async function MemberPage({ params }: Props) {
   const { slug } = await params;
-  const member = await getPublishedTeamMember(slug);
+  const [member, practiceAreas] = await Promise.all([
+    getPublishedTeamMember(slug),
+    getPublishedPracticeAreas(),
+  ]);
   if (!member) notFound();
 
-  const practiceAreas = member.practiceAreas
-    .map((s) => getPracticeArea(s))
-    .filter((a): a is NonNullable<typeof a> => Boolean(a));
+  // Only published practice areas resolve on the public profile — a member may
+  // reference an area the firm later withdraws (draft/archived), which should
+  // not surface a link to a page that no longer renders.
+  const areaNameBySlug = new Map(practiceAreas.map((area) => [area.slug, area.name]));
+  const profileAreas = member.practiceAreas
+    .filter((memberSlug) => areaNameBySlug.has(memberSlug))
+    .map((memberSlug) => ({ slug: memberSlug, name: areaNameBySlug.get(memberSlug) as string }));
 
-  const jsonLd = personJsonLd(member, `${siteConfig.url}/our-people/${member.slug}`);
+  const jsonLd = personJsonLd(member, `${siteConfig.url}/our-people/${member.slug}`, areaNameBySlug);
 
   return (
     <div>
@@ -102,7 +112,7 @@ export default async function MemberPage({ params }: Props) {
               publications={member.publications}
               barAdmissions={member.barAdmissions}
               languages={member.languages}
-              practiceAreas={practiceAreas.map((a) => ({ slug: a.slug, name: a.name }))}
+              practiceAreas={profileAreas}
             />
           </div>
         </div>

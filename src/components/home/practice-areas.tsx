@@ -2,14 +2,16 @@ import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
 import { PracticeAreaList } from "@/components/content/practice-area-list";
-import { practiceAreas } from "@/content/practice-areas";
+import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
 
 /**
  * Homepage practice-area index. Uses the shared editorial list (numbered,
  * large typographic names, fine dividers) rather than a grid of identical
  * cards.
  */
-export function PracticeAreas() {
+export async function PracticeAreas() {
+  const areas = await getPublishedPracticeAreas();
+
   return (
     <section>
       <Container className="py-[var(--spacing-section)]">
@@ -28,7 +30,7 @@ export function PracticeAreas() {
           </div>
         </div>
 
-        <PracticeAreaList areas={practiceAreas} />
+        <PracticeAreaList areas={areas} />
 
         <div className="mt-12">
           <Button href="/practice-areas" variant="ghost">

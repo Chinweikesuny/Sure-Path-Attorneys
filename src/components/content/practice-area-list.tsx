@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import type { PracticeArea } from "@/content/practice-areas";
 
 type Variant = "index" | "compact";
 
+/** The minimal practice-area shape the editorial list renders. */
+type PracticeAreaListArea = {
+  slug: string;
+  name: string;
+  summary: string;
+};
+
 type PracticeAreaListProps = {
-  areas: PracticeArea[];
+  areas: PracticeAreaListArea[];
   variant?: Variant;
   className?: string;
 };

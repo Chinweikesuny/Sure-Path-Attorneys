@@ -6,28 +6,26 @@ import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
 import type { Crumb } from "@/components/content/breadcrumb";
 import { buildMetadata } from "@/lib/seo";
-import { practiceAreas, getPracticeArea } from "@/content/practice-areas";
+import { getPublishedPracticeArea } from "@/lib/queries/practice-areas";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return practiceAreas.map((area) => ({ slug: area.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const area = getPracticeArea(slug);
+  const area = await getPublishedPracticeArea(slug);
   if (!area) return {};
   return buildMetadata({
-    title: area.name,
-    description: area.summary,
+    title: area.seoTitle ?? area.name,
+    description: area.seoDescription ?? area.summary,
     path: `/practice-areas/${area.slug}`,
   });
 }
 
 export default async function PracticeAreaPage({ params }: Props) {
   const { slug } = await params;
-  const area = getPracticeArea(slug);
+  const area = await getPublishedPracticeArea(slug);
   if (!area) notFound();
 
   const crumbs: Crumb[] = [

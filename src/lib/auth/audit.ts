@@ -34,6 +34,13 @@ export type AuditAction =
   | "ARTICLE_UNPUBLISHED"
   | "ARTICLE_ARCHIVED"
   | "ARTICLE_DELETED"
+  // Practice Areas (Phase 9 — Practice Areas CMS)
+  | "PRACTICE_AREA_CREATED"
+  | "PRACTICE_AREA_UPDATED"
+  | "PRACTICE_AREA_PUBLISHED"
+  | "PRACTICE_AREA_UNPUBLISHED"
+  | "PRACTICE_AREA_ARCHIVED"
+  | "PRACTICE_AREA_DELETED"
   // Reports (Phase 5D — Monthly Reports CMS)
   | "REPORT_CREATED"
   | "REPORT_UPDATED"

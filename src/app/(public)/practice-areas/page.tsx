@@ -3,7 +3,7 @@ import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { PracticeAreaList } from "@/components/content/practice-area-list";
 import { buildMetadata } from "@/lib/seo";
-import { practiceAreas } from "@/content/practice-areas";
+import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
 
 export const metadata = buildMetadata({
   title: "Practice Areas",
@@ -12,7 +12,11 @@ export const metadata = buildMetadata({
   path: "/practice-areas",
 });
 
-export default function PracticeAreasPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PracticeAreasPage() {
+  const areas = await getPublishedPracticeAreas();
+
   return (
     <div>
       <PageHeader
@@ -26,7 +30,7 @@ export default function PracticeAreasPage() {
       </PageHeader>
 
       <Container className="py-[var(--spacing-section)]">
-        <PracticeAreaList areas={practiceAreas} />
+        <PracticeAreaList areas={areas} />
 
         <div className="mt-16 rounded-[var(--radius-blob)] border border-line bg-sand p-8">
           <h2 className="h3 text-navy-900">Need to discuss a matter?</h2>

@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import type { TeamMemberPublic } from "@/lib/queries/team";
-import { getPracticeArea } from "@/content/practice-areas";
 
 type PersonCardProps = {
   person: TeamMemberPublic;
+  /**
+   * Resolved display names of the member's practice areas, precomputed by the
+   * calling (server) component from the DB-backed public query layer so cards
+   * only ever show published areas.
+   */
+  areas?: string[];
   className?: string;
 };
 
@@ -13,11 +18,7 @@ type PersonCardProps = {
  * rather than a stock photograph, so replacement with real photography is
  * straightforward and the composition does not depend on any one image.
  */
-export function PersonCard({ person, className }: PersonCardProps) {
-  const areas = person.practiceAreas
-    .map((slug) => getPracticeArea(slug)?.name)
-    .filter(Boolean) as string[];
-
+export function PersonCard({ person, areas = [], className }: PersonCardProps) {
   return (
     <Link
       href={`/our-people/${person.slug}`}

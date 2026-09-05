@@ -3,6 +3,7 @@ import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
 import { PersonCard } from "@/components/content/person-card";
 import { getPublishedTeam } from "@/lib/queries/team";
+import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
 
 /**
  * Homepage people preview. Uses an editorial composition — one prominent
@@ -10,7 +11,14 @@ import { getPublishedTeam } from "@/lib/queries/team";
  * with a clear "Meet our team" link.
  */
 export async function People() {
-  const team = await getPublishedTeam();
+  const [team, practiceAreas] = await Promise.all([
+    getPublishedTeam(),
+    getPublishedPracticeAreas(),
+  ]);
+  const areaNames = new Map(practiceAreas.map((area) => [area.slug, area.name]));
+  const resolveAreas = (slugs: string[]) =>
+    slugs.map((slug) => areaNames.get(slug)).filter((name): name is string => Boolean(name));
+
   const featured = team[0];
   const supporting = team.slice(1, 4);
 
@@ -36,13 +44,13 @@ export async function People() {
           {/* Prominent profile */}
           {featured && (
             <div className="lg:col-span-6">
-              <PersonCard person={featured} className="lg:[&>div:first-child]:aspect-square" />
+              <PersonCard person={featured} areas={resolveAreas(featured.practiceAreas)} className="lg:[&>div:first-child]:aspect-square" />
             </div>
           )}
           {/* Supporting profiles */}
           <div className="grid gap-12 pb-2 sm:grid-cols-2 lg:col-span-6 lg:content-end lg:gap-y-10">
             {supporting.map((person) => (
-              <PersonCard key={person.slug} person={person} />
+              <PersonCard key={person.slug} person={person} areas={resolveAreas(person.practiceAreas)} />
             ))}
           </div>
         </div>

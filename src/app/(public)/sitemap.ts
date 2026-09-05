@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/lib/site";
-import { practiceAreas } from "@/content/practice-areas";
 import { getPublishedTeam } from "@/lib/queries/team";
 import { getPublishedArticles, getPublishedCategories } from "@/lib/queries/insights";
 import { getPublishedReportSlugs } from "@/lib/queries/reports";
 import { getPublishedJobSlugs } from "@/lib/queries/careers";
+import { getPublishedPracticeAreaSlugs } from "@/lib/queries/practice-areas";
 
 /**
  * Data-driven sitemap built from the site's content collections and database
@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const categories = await getPublishedCategories();
   const reports = await getPublishedReportSlugs();
   const careers = await getPublishedJobSlugs();
+  const practiceAreas = await getPublishedPracticeAreaSlugs();
 
   const contentRoutes: { path: string; lastModified?: Date }[] = [
     ...practiceAreas.map((area) => ({ path: `/practice-areas/${area.slug}` })),

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getPracticeArea } from "@/content/practice-areas";
 
 /**
  * Shared rendering of a team member's editable profile. Used both by the
@@ -111,17 +110,4 @@ export function PersonProfileContent({
       )}
     </div>
   );
-}
-
-/** Resolve practice-area slugs to displayable names (best-effort). */
-export function resolvePracticeAreas(
-  slugs: string[] | undefined | null,
-): PersonProfileContentProps["practiceAreas"] {
-  if (!slugs) return [];
-  return slugs
-    .map((slug) => {
-      const area = getPracticeArea(slug);
-      return area ? { slug, name: area.name } : null;
-    })
-    .filter((a): a is { slug: string; name: string } => a !== null);
 }

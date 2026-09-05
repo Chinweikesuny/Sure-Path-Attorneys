@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/container";
 import { PersonCard } from "@/components/content/person-card";
 import { buildMetadata } from "@/lib/seo";
 import { getPublishedTeam } from "@/lib/queries/team";
+import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
 
 export const metadata = buildMetadata({
   title: "Our People",
@@ -15,7 +16,14 @@ export const metadata = buildMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function OurPeoplePage() {
-  const team = await getPublishedTeam();
+  const [team, practiceAreas] = await Promise.all([
+    getPublishedTeam(),
+    getPublishedPracticeAreas(),
+  ]);
+  const areaNames = new Map(practiceAreas.map((area) => [area.slug, area.name]));
+  const resolveAreas = (slugs: string[]) =>
+    slugs.map((slug) => areaNames.get(slug)).filter((name): name is string => Boolean(name));
+
   return (
     <div>
       <PageHeader
@@ -32,7 +40,7 @@ export default async function OurPeoplePage() {
       <Container className="py-[var(--spacing-section)]">
         <div className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
           {team.map((member) => (
-            <PersonCard key={member.slug} person={member} />
+            <PersonCard key={member.slug} person={member} areas={resolveAreas(member.practiceAreas)} />
           ))}
         </div>
 
