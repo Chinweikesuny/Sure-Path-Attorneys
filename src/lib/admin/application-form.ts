@@ -15,6 +15,8 @@ export type ApplicationDraft = {
   email: string;
   phone: string | null;
   coverLetter: string | null;
+  /** Optional CV: present on the public form as a File (server side only). */
+  cv?: File | null;
 };
 
 /** Per-field validation messages, keyed by the form input's `name`. */
@@ -24,6 +26,7 @@ export type ApplicationFormFieldErrors = {
   email?: string;
   phone?: string;
   coverLetter?: string;
+  cv?: string;
 };
 
 /** Result returned by the application server actions to the client form. */

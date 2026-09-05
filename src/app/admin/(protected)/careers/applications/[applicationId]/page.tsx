@@ -9,6 +9,7 @@ import {
   AdminCard,
 } from "@/components/admin/ui";
 import { ApplicationStatusEditor } from "@/components/admin/careers/application-status-editor";
+import { CvDownloadButton } from "@/components/admin/careers/cv-download-button";
 
 export const dynamic = "force-dynamic";
 
@@ -128,6 +129,26 @@ export default async function AdminApplicationDetailPage({ params }: Context) {
             {application.coverLetter.split("\n").map((paragraph, i) => (
               <p key={i}>{paragraph}</p>
             ))}
+          </div>
+        </AdminCard>
+      )}
+
+      {/* CV */}
+      {application.cv && (
+        <AdminCard
+          title="CV"
+          description="Stored privately and accessed via a short-lived signed URL."
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs text-ink-faint">
+              {application.cv.mimeType || "document"}
+              {application.cv.sizeBytes !== null &&
+                ` · ${(application.cv.sizeBytes / 1024).toFixed(1)} KB`}
+            </span>
+            <CvDownloadButton
+              mediaId={application.cv.id}
+              filename={application.cv.originalFilename}
+            />
           </div>
         </AdminCard>
       )}

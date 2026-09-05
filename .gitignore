@@ -45,6 +45,9 @@ s5a-*.log
 # vercel
 .vercel
 
+# local storage mock (Phase 6 — dev-only object storage fallback)
+/.local-storage/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

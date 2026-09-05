@@ -5,7 +5,14 @@ import { ApplicationStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
+import { ingestApplicationCv } from "@/lib/storage/cv";
+import { deleteObject } from "@/lib/storage";
 import type { ApplicationFormState, ApplicationDraft } from "@/lib/admin/application-form";
+
+/** Public CV ingestion guard: at most 5 CV uploads per 15 minutes per client. */
+const CV_SUBMISSION_LIMIT = 5;
+const CV_SUBMISSION_WINDOW_MS = 15 * 60 * 1000;
 
 /**
  * Application CMS mutations.
@@ -24,12 +31,15 @@ function nullable(formData: FormData, key: string): string | null {
 }
 
 function parseApplicationDraft(formData: FormData): ApplicationDraft {
+  const cvEntry = formData.get("cv");
+  const cv = cvEntry instanceof File && cvEntry.size > 0 ? cvEntry : null;
   return {
     jobId: nonEmpty(formData, "jobId"),
     fullName: nonEmpty(formData, "fullName"),
     email: nonEmpty(formData, "email"),
     phone: nullable(formData, "phone"),
     coverLetter: nullable(formData, "coverLetter"),
+    cv,
   };
 }
 
@@ -76,6 +86,33 @@ export async function submitApplication(
     return { fieldErrors: { jobId: "This position is no longer accepting applications." } };
   }
 
+  let cvMediaId: string | null = null;
+  let ingested: { mediaId: string; objectKey: string } | null = null;
+  if (draft.cv) {
+    const requestHeaders = await headers();
+    const ip = clientIp(requestHeaders);
+    const rateLimit = consumeRateLimit(`cv-submit:${ip}`, {
+      limit: CV_SUBMISSION_LIMIT,
+      windowMs: CV_SUBMISSION_WINDOW_MS,
+    });
+    if (!rateLimit.ok) {
+      return {
+        fieldErrors: {
+          cv: `Too many CV submissions. Please try again in ${Math.ceil(
+            rateLimit.retryAfterSeconds / 60,
+          )} minute${rateLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+        },
+      };
+    }
+
+    const result = await ingestApplicationCv(draft.cv);
+    if (!result.ok) {
+      return { fieldErrors: { cv: result.error } };
+    }
+    ingested = { mediaId: result.mediaId, objectKey: result.objectKey };
+    cvMediaId = ingested.mediaId;
+  }
+
   try {
     await db.jobApplication.create({
       data: {
@@ -84,13 +121,33 @@ export async function submitApplication(
         email: draft.email,
         phone: draft.phone,
         coverLetter: draft.coverLetter,
+        cvMediaId,
         status: "SUBMITTED",
       },
     });
 
     return { ok: true };
   } catch {
+    // Compensating cleanup: a CV object + Media row were stored before the
+    // application row. Never leave orphans behind.
+    if (ingested) {
+      await rollbackCvIngest(ingested);
+    }
     return { error: "Your application could not be submitted. Please try again." };
+  }
+}
+
+/** Compensating rollback for a CV stored ahead of the application row. */
+async function rollbackCvIngest(ingested: { mediaId: string; objectKey: string }): Promise<void> {
+  try {
+    await db.media.delete({ where: { id: ingested.mediaId } });
+  } catch (error) {
+    console.error("[applications] failed to remove CV media row during rollback", error);
+  }
+  try {
+    await deleteObject(ingested.objectKey);
+  } catch (error) {
+    console.error("[applications] failed to remove orphaned CV object during rollback", error);
   }
 }
 

@@ -48,7 +48,13 @@ export type AuditAction =
   | "JOB_CLOSED"
   | "JOB_ARCHIVED"
   | "JOB_DELETED"
-  | "APPLICATION_STATUS_CHANGED";
+  | "APPLICATION_STATUS_CHANGED"
+  // Media (Phase 6 — Object Storage & Media CMS)
+  | "MEDIA_UPLOADED"
+  | "MEDIA_UPDATED"
+  | "MEDIA_VISIBILITY_CHANGED"
+  | "MEDIA_SIGNED_URL_GENERATED"
+  | "MEDIA_DELETED";
 
 export type AuditEntityType =
   | "AdminUser"

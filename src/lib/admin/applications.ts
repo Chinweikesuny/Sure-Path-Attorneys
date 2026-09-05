@@ -18,10 +18,18 @@ export type ApplicationListItem = {
   jobTitle: string;
   status: ApplicationStatus;
   createdAt: Date;
+  hasCv: boolean;
 };
 
 export type ApplicationAdmin = ApplicationListItem & {
   coverLetter: string | null;
+  cv: {
+    id: string;
+    originalFilename: string | null;
+    mimeType: string | null;
+    sizeBytes: number | null;
+    url: string;
+  } | null;
 };
 
 export type ApplicationSort = "date-desc" | "date-asc" | "name-asc" | "name-desc";
@@ -64,12 +72,22 @@ const listSelect = {
   jobId: true,
   status: true,
   createdAt: true,
+  cvMediaId: true,
   job: { select: { title: true } },
 } as const;
 
 const detailSelect = {
   ...listSelect,
   coverLetter: true,
+  cv: {
+    select: {
+      id: true,
+      originalFilename: true,
+      mimeType: true,
+      sizeBytes: true,
+      url: true,
+    },
+  },
 } as const;
 
 function toListItem(row: {
@@ -80,6 +98,7 @@ function toListItem(row: {
   jobId: string;
   status: ApplicationStatus;
   createdAt: Date;
+  cvMediaId: string | null;
   job: { title: string };
 }): ApplicationListItem {
   return {
@@ -91,6 +110,7 @@ function toListItem(row: {
     jobTitle: row.job.title,
     status: row.status,
     createdAt: row.createdAt,
+    hasCv: Boolean(row.cvMediaId),
   };
 }
 
@@ -125,6 +145,15 @@ export async function getApplicationAdmin(id: string): Promise<ApplicationAdmin 
   return {
     ...toListItem(row),
     coverLetter: row.coverLetter,
+    cv: row.cv
+      ? {
+          id: row.cv.id,
+          originalFilename: row.cv.originalFilename,
+          mimeType: row.cv.mimeType,
+          sizeBytes: row.cv.sizeBytes === null ? null : Number(row.cv.sizeBytes),
+          url: row.cv.url,
+        }
+      : null,
   };
 }
 

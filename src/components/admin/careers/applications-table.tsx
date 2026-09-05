@@ -66,6 +66,9 @@ export function ApplicationsTable({ applications }: ApplicationsTableProps) {
             <a href={`/admin/careers/applications/${app.id}`} className="font-medium text-navy-800 hover:underline">
               {app.fullName}
             </a>
+            {app.hasCv && (
+              <div className="mt-0.5 text-xs text-gold-600">Has CV</div>
+            )}
           </AdminTableCell>
           <AdminTableCell>
             <span className="text-xs text-ink-soft">{app.email}</span>

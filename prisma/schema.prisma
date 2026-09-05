@@ -64,6 +64,18 @@ enum MediaKind {
   DOCUMENT
   AUDIO
   OTHER
+  TEAM_PHOTO
+  ARTICLE_COVER
+  GENERAL_IMAGE
+  MONTHLY_REPORT
+  CV
+  GENERAL_DOCUMENT
+}
+
+/// Access policy for a stored asset.
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
 }
 
 // ---- Administration (Phase 4) ---------------------------------------------
@@ -286,6 +298,9 @@ model JobApplication {
   email     String
   phone     String?
   coverLetter String?
+  // Phase 6 — private CV stored as a PRIVATE media object (never public).
+  cvMediaId String?
+  cv        Media?    @relation("ApplicationCv", fields: [cvMediaId], references: [id], onDelete: SetNull)
   status    ApplicationStatus @default(SUBMITTED)
   createdAt DateTime  @default(now())
 
@@ -293,12 +308,11 @@ model JobApplication {
   @@index([status])
   @@map("job_applications")
 }
-
 // ---- Media library ---------------------------------------------------------
 
 model Media {
-  id        String   @id @default(cuid())
-  kind      MediaKind @default(IMAGE)
+  id   String @id @default(cuid())
+  kind MediaKind @default(IMAGE)
   // Reference to the object-storage key / public URL. Never a binary blob.
   url       String
   alt       String?
@@ -307,9 +321,22 @@ model Media {
   height    Int?
   sizeBytes BigInt?
   mimeType  String?
+  // Phase 6 — object-storage backed asset metadata. `objectKey` is the
+  // provider-independent object key; legacy rows that only carry a raw URL
+  // leave it null. `visibility` governs public vs private (signed-URL) access.
+  objectKey String?
+  originalFilename String?
+  description String?
+  visibility MediaVisibility @default(PUBLIC)
+  uploadedById String?
+  uploadedBy AdminUser? @relation("MediaUploads", fields: [uploadedById], references: [id], onDelete: SetNull)
+  applicationCvs JobApplication[] @relation("ApplicationCv")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([kind])
+  @@index([visibility])
+  @@index([uploadedById])
   @@map("media")
 }
 
@@ -413,6 +440,7 @@ model AdminUser {
   user            User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
   invitationsSent AdministratorInvitation[] @relation("InvitationsSent")
   auditEvents     AuditLog[]
+  mediaUploads    Media[]                @relation("MediaUploads")
 
   @@index([status, role])
   @@map("admin_users")

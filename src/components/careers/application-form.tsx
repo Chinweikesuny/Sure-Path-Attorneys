@@ -17,6 +17,7 @@ function blankDraft(jobId: string): ApplicationDraft {
     email: "",
     phone: null,
     coverLetter: null,
+    cv: null,
   };
 }
 
@@ -95,6 +96,25 @@ export function PublicApplicationForm({ jobId, jobTitle }: PublicApplicationForm
           aria-invalid={!!fieldErrors.coverLetter}
           className={inputClass(!!fieldErrors.coverLetter)}
           placeholder="Tell us why you are interested in this position and what you would bring to the role…"
+        />
+      </Field>
+
+      <Field
+        label="CV (optional)"
+        htmlFor="cv"
+        error={fieldErrors.cv}
+        hint="PDF up to 15 MB. Your CV is stored privately and only seen by our recruitment team."
+      >
+        <input
+          id="cv"
+          name="cv"
+          type="file"
+          accept="application/pdf"
+          onChange={(e) =>
+            setDraft((prev) => ({ ...prev, cv: e.target.files?.[0] ?? null }))
+          }
+          aria-invalid={!!fieldErrors.cv}
+          className="block w-full text-sm text-ink file:mr-4 file:rounded-[var(--radius-blob)] file:border-0 file:bg-navy-800 file:px-4 file:py-2 file:text-sm file:font-medium file:text-paper hover:file:bg-navy-700"
         />
       </Field>
 

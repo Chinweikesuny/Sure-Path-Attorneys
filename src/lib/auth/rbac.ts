@@ -49,6 +49,7 @@ export const PERMISSIONS = [
   // Media
   "MEDIA_VIEW",
   "MEDIA_UPLOAD",
+  "MEDIA_EDIT",
   "MEDIA_DELETE",
   // Site
   "SITE_SETTINGS_VIEW",
@@ -142,6 +143,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     ...CONTENT_PERMISSIONS,
     "MEDIA_VIEW",
     "MEDIA_UPLOAD",
+    "MEDIA_EDIT",
     "MEDIA_DELETE",
     "SITE_SETTINGS_VIEW",
     "ADMIN_VIEW",
