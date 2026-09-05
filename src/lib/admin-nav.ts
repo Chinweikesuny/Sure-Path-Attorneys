@@ -112,6 +112,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permission: "ENQUIRY_VIEW",
         breadcrumb: "Enquiries",
       },
+      {
+        href: "/admin/newsletter",
+        label: "Newsletter",
+        description: "Subscribers & mailing list",
+        permission: "NEWSLETTER_VIEW",
+        breadcrumb: "Newsletter",
+      },
     ],
   },
   {

@@ -365,6 +365,43 @@ model JobApplication {
   @@map("job_applications")
 }
 
+// ---- Newsletter subscriptions (Phase 15) ------------------------------------
+
+/// Lifecycle of a newsletter subscriber under double opt-in.
+enum SubscriberStatus {
+  PENDING
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+/// A newsletter subscriber (Phase 15). Only SHA-256 token hashes are persisted
+/// (never plaintext); the plaintext confirmation/unsubscribe tokens are
+/// delivered out-of-band by email. Consent is captured at subscription time via
+/// `consentAt`; `confirmedAt` records the point of double opt-in. Re-subscribing
+/// after an unsubscribe begins a fresh PENDING lifecycle.
+model Subscriber {
+  id                  String            @id @default(cuid())
+  email               String            @unique
+  status              SubscriberStatus  @default(PENDING)
+  /// Where the subscription originated (e.g. "footer").
+  source              String?
+  /// When the person requested the subscription (fresh public consent).
+  consentAt           DateTime          @default(now())
+  confirmedAt         DateTime?
+  unsubscribedAt      DateTime?
+  /// SHA-256 of the single-use confirmation token, plus its expiry.
+  confirmTokenHash     String?
+  confirmTokenExpiresAt DateTime?
+  /// SHA-256 of the tokenized unsubscribe link, plus its expiry.
+  unsubscribeTokenHash String?
+  unsubscribeTokenExpiresAt DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([status, createdAt])
+  @@map("subscribers")
+}
+
 // ---- Contact / Enquiries (Phase 7) -----------------------------------------
 
 /// A public contact/enquiry submission. Contains only the data the enquiry form

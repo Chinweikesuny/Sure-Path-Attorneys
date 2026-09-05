@@ -65,6 +65,11 @@ export const PERMISSIONS = [
   "ENQUIRY_VIEW",
   "ENQUIRY_MANAGE",
   "ENQUIRY_DELETE",
+  // Newsletter (Phase 15 — subscribers / double opt-in). View requires the
+  // administrator tier; manage covers unsubscribe, reactivate, delete and
+  // CSV export — subscriber emails are personal data, so EDITOR is excluded.
+  "NEWSLETTER_VIEW",
+  "NEWSLETTER_MANAGE",
   // Site
   "SITE_SETTINGS_VIEW",
   "SITE_SETTINGS_EDIT",
@@ -191,6 +196,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ENQUIRY_VIEW",
     "ENQUIRY_MANAGE",
     "ENQUIRY_DELETE",
+    "NEWSLETTER_VIEW",
+    "NEWSLETTER_MANAGE",
     "SITE_SETTINGS_VIEW",
     "ADMIN_VIEW",
     "ADMIN_INVITE",

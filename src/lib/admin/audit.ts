@@ -73,6 +73,10 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   "ENQUIRY_ASSIGNED",
   "ENQUIRY_NOTE_ADDED",
   "ENQUIRY_DELETED",
+  "SUBSCRIBER_UNSUBSCRIBED",
+  "SUBSCRIBER_REACTIVATED",
+  "SUBSCRIBER_DELETED",
+  "NEWSLETTER_EXPORTED",
 ];
 
 /** All audit entity types in display order. Mirrors the AuditEntityType union. */
@@ -91,6 +95,7 @@ export const AUDIT_ENTITY_TYPES: readonly AuditEntityType[] = [
   "Media",
   "Enquiry",
   "EnquiryNote",
+  "Subscriber",
 ];
 
 export type AuditLogFilter = {

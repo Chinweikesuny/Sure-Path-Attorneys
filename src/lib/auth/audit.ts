@@ -75,7 +75,14 @@ export type AuditAction =
   | "ENQUIRY_STATUS_CHANGED"
   | "ENQUIRY_ASSIGNED"
   | "ENQUIRY_NOTE_ADDED"
-  | "ENQUIRY_DELETED";
+  | "ENQUIRY_DELETED"
+  // Newsletter (Phase 15 — subscribers). Public subscribe/confirm/unsubscribe
+  // flows deliberately write NO admin audit events; these cover only
+  // administrator actions on the subscribers table.
+  | "SUBSCRIBER_UNSUBSCRIBED"
+  | "SUBSCRIBER_REACTIVATED"
+  | "SUBSCRIBER_DELETED"
+  | "NEWSLETTER_EXPORTED";
 
 export type AuditEntityType =
   | "AdminUser"
@@ -91,7 +98,8 @@ export type AuditEntityType =
   | "JobApplication"
   | "Media"
   | "Enquiry"
-  | "EnquiryNote";
+  | "EnquiryNote"
+  | "Subscriber";
 
 export type LogAuditInput = {
   actorId?: string | null;

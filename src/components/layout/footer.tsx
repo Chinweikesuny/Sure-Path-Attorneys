@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getSiteSettings } from "@/lib/site-settings";
 import { Brand } from "./brand";
 import { Container } from "@/components/ui/container";
+import { NewsletterForm } from "@/components/ui/newsletter-form";
 
 const quickLinks = [
   { label: "About", href: "/about" },
@@ -107,6 +108,26 @@ export async function Footer() {
                 {settings.contact.email}
               </a>
             </address>
+          </div>
+        </div>
+
+        {/* Newsletter — the primary subscription surface */}
+        <div className="mt-14 border-t border-[var(--color-line-on-dark)] pt-10">
+          <p className="overline text-gold-300">Newsletter</p>
+          <h2 className="mt-3 max-w-md font-serif text-xl text-paper">
+            Insight from the firm, in your inbox.
+          </h2>
+          <p className="mt-2 max-w-md text-small leading-relaxed text-paper/60">
+            A short monthly briefing on legal developments affecting businesses
+            in Nigeria. No spam — unsubscribe at any time.
+          </p>
+          <div className="mt-6 max-w-md">
+            <NewsletterForm onDark />
+            <p className="mt-3 text-small text-paper/50">
+              By subscribing, you agree to receive the Sure Path newsletter by
+              email. Confirmation is required before you are added, and you can
+              unsubscribe at any time.
+            </p>
           </div>
         </div>
 
