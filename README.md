@@ -68,26 +68,63 @@ nothing unpublished goes live).
 
 ## Commands
 
-| Command            | Purpose                                              |
-| ------------------ | ---------------------------------------------------- |
-| `npm run dev`      | Local development server                             |
-| `npm run build`    | Production build (static + type-check via Next)      |
-| `npm run start`    | Serve the production build                           |
-| `npm run lint`     | ESLint                                               |
-| `npm test`         | node:test suite (DB-backed search tests + unit tests) |
+| Command              | Purpose                                              |
+| -------------------- | ---------------------------------------------------- |
+| `npm run dev`        | Local development server                             |
+| `npm run build`      | Production build (static + type-check via Next)      |
+| `npm run start`      | Serve the production build                           |
+| `npm run lint`       | ESLint                                               |
+| `npm run typecheck`  | TypeScript type-check (`tsc --noEmit`)               |
+| `npm test`           | Full node:test suite (DB-backed + unit tests)        |
+| `npm run test:unit`  | Framework-free unit tests only (no database)         |
+| `npm run test:db`    | DB-backed tests (need a local PostgreSQL + DATABASE_URL) |
 
 ## Tests
 
-Unit tests cover modules that are framework-free by design (environment
-validation, JSON-LD emission, rate limiting, form limits, legal page
-definitions) and run with plain Node:
+Unit tests (`npm run test:unit`) cover modules that are framework-free by
+design (environment validation, search query rules, JSON-LD emission, rate
+limiting, form limits, analytics helpers, CSV export hardening) and run with
+plain Node without a database:
 
 ```bash
-npm test
+npm run test:unit
+```
+
+DB-backed tests (`npm run test:db`) connect to the local database and only ever
+touch rows they create themselves, asserted as deltas:
+
+```bash
+npm run test:db
 ```
 
 The search integration tests connect to the local database and only ever touch
 rows they create themselves.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs three jobs on every push to `main` and on pull
+requests:
+
+- **check** — install, Prisma client generation, lint, typecheck, schema
+  validation, migration/schema drift check, then a clean production build.
+  Configurations are never weakened to make the build pass.
+- **unit** — `npm run test:unit` (no database).
+- **db** — disposable PostgreSQL 17 service, `prisma migrate deploy`, migration
+  status check, then `npm run test:db`.
+
+## Production deployment
+
+- Node.js 22, PostgreSQL, and the build output from `npm run build`.
+- Apply pending migrations with `npx prisma migrate deploy` before starting.
+- Object storage must be an S3-compatible provider (R2); the local-disk
+  fallback is refused in production.
+- Email requires a configured provider (Resend); outbound mail is disabled
+  otherwise.
+- Runtime environment is validated on boot (`/api/health`); production rejects
+  placeholder origins and missing secret configuration.
+- Single-instance assumption: database-backed sessions are multi-instance safe,
+  but request rate limiting is a per-process in-memory limiter (limits are
+  enforced per instance).
 
 ## Security hardening
 

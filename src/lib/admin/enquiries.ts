@@ -1,31 +1,23 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { EnquiryStatus, type Prisma } from "@prisma/client";
-import { elapsedDays } from "@/lib/admin/analytics-helpers";
+import type { EnquiryStatus, Prisma } from "@prisma/client";
+import {
+  ENQUIRY_LIST_SELECT,
+  toEnquiryListItem,
+  type EnquiryListItem,
+} from "@/lib/admin/enquiry-list-common";
 
 /**
  * Admin enquiries query layer.
  *
  * Read paths for the Enquiries management surface. Mutations live in
  * `enquiries-actions.ts`. Internal notes are only ever fetched through this
- * admin-only query — never from any public reader.
+ * admin-only query — never from any public reader. The list/detail projection
+ * and the `noteCount` mapping live in the pure `enquiry-list-common` module so
+ * the node:test suite can pin the note-count behaviour.
  */
 
-export type EnquiryListItem = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  subject: string | null;
-  status: EnquiryStatus;
-  assignedTo: { id: string; name: string } | null;
-  createdAt: Date;
-  noteCount: number;
-  followUpAt: Date | null;
-  lastContactedAt: Date | null;
-  /** Whole days since submission (derived, never stored). */
-  ageDays: number;
-};
+export type { EnquiryListItem } from "@/lib/admin/enquiry-list-common";
 
 export type EnquiryAdmin = EnquiryListItem & {
   message: string;
@@ -88,56 +80,13 @@ function buildOrderBy(sort: EnquirySort | undefined): Prisma.EnquiryOrderByWithR
   }
 }
 
-const listSelect = {
-  id: true,
-  name: true,
-  email: true,
-  phone: true,
-  subject: true,
-  status: true,
-  assignedTo: { select: { id: true, name: true } },
-  createdAt: true,
-  followUpAt: true,
-  lastContactedAt: true,
-  notes: { select: { id: true }, take: 1 },
-} as const;
-
 const detailSelect = {
-  ...listSelect,
+  ...ENQUIRY_LIST_SELECT,
   message: true,
   source: true,
   respondedAt: true,
   closedAt: true,
-} as const;
-
-function toListItem(row: {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  subject: string | null;
-  status: EnquiryStatus;
-  assignedTo: { id: string; name: string } | null;
-  createdAt: Date;
-  followUpAt: Date | null;
-  lastContactedAt: Date | null;
-  notes: { id: string }[];
-}): EnquiryListItem {
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    subject: row.subject,
-    status: row.status,
-    assignedTo: row.assignedTo,
-    createdAt: row.createdAt,
-    noteCount: row.notes.length,
-    followUpAt: row.followUpAt,
-    lastContactedAt: row.lastContactedAt,
-    ageDays: Math.max(0, elapsedDays(row.createdAt)),
-  };
-}
+} as const satisfies Prisma.EnquirySelect;
 
 /** Paginated, filterable enquiry listing for the admin table. */
 export async function listEnquiries(filter: EnquiryListFilter): Promise<{
@@ -155,12 +104,12 @@ export async function listEnquiries(filter: EnquiryListFilter): Promise<{
       orderBy: buildOrderBy(filter.sort),
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      select: listSelect,
+      select: ENQUIRY_LIST_SELECT,
     }),
     db.enquiry.count({ where }),
   ]);
 
-  return { items: rows.map(toListItem), total, page, pageSize: PAGE_SIZE };
+  return { items: rows.map(toEnquiryListItem), total, page, pageSize: PAGE_SIZE };
 }
 
 /** Full record for the admin detail view, including internal notes. */
@@ -183,7 +132,7 @@ export async function getEnquiryAdmin(id: string): Promise<EnquiryDetail | null>
   if (!row) return null;
   const { notes, ...rest } = row;
   return {
-    ...toListItem({ ...rest, notes: [] }),
+    ...toEnquiryListItem(rest),
     message: rest.message,
     source: rest.source,
     respondedAt: rest.respondedAt,

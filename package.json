@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/*.test.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/*.test.ts",
+    "test:unit": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/validate.test.ts tests/phase18.test.ts tests/phase20-pure.test.ts tests/phase21-pure.test.ts",
+    "test:db": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/notifications.test.ts tests/search.test.ts tests/phase20.test.ts tests/phase21.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1126.0",

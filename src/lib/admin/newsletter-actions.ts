@@ -6,6 +6,7 @@ import { Prisma, SubscriberStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
+import { buildCsv } from "@/lib/admin/csv";
 
 /**
  * Admin newsletter mutations + CSV export (Phase 15).
@@ -194,13 +195,6 @@ export async function deleteNewsletterSubscriber(
   }
 }
 
-/** Escape a CSV field and neutralise spreadsheet formula injection (= + - @). */
-function escapeCsvValue(value: string): string {
-  let safe = value;
-  if (/^[=+\-@]/.test(safe)) safe = `'${safe}`;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 function iso(value: Date | null | undefined): string {
   return value ? value.toISOString() : "";
 }
@@ -247,21 +241,17 @@ export async function exportNewsletterSubscribers(
   const statuses = [...new Set(rows.map((row) => row.status))].sort();
 
   const header = ["email", "status", "source", "confirmedAt", "createdAt", "unsubscribedAt"];
-  const csvLines = [
-    header.map(escapeCsvValue).join(","),
-    ...rows.map((row) =>
-      [
-        row.email,
-        row.status,
-        row.source ?? "",
-        iso(row.confirmedAt),
-        iso(row.createdAt),
-        iso(row.unsubscribedAt),
-      ]
-        .map(escapeCsvValue)
-        .join(","),
-    ),
-  ];
+  const csv = buildCsv([
+    header,
+    ...rows.map((row) => [
+      row.email,
+      row.status,
+      row.source ?? "",
+      iso(row.confirmedAt),
+      iso(row.createdAt),
+      iso(row.unsubscribedAt),
+    ]),
+  ]);
 
   const { ipAddress, userAgent } = await requestContext();
   await logAudit({
@@ -283,7 +273,7 @@ export async function exportNewsletterSubscribers(
 
   return {
     ok: true,
-    csv: csvLines.join("\n"),
+    csv,
     filename: `newsletter-subscribers-${utcDateStamp()}.csv`,
   };
 }

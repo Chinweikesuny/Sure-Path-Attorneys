@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
+import { buildCsv } from "@/lib/admin/csv";
 
 /**
  * Report download-lead export (Phase 20).
@@ -11,21 +12,14 @@ import { describeRequest, logAudit } from "@/lib/auth/audit";
  * Admin-only CSV export of a report's download leads, scoped to a single
  * report id (mirroring the per-report viewer) and gated by REPORT_VIEW — the
  * same permission needed to view the leads page. Lead rows are personal data,
- * so every exported field is escaped against spreadsheet formula injection
- * exactly like the newsletter export, and the action is audited with a count
- * only (never the contents).
+ * so every exported cell is neutralised against spreadsheet formula injection
+ * (shared `src/lib/admin/csv.ts`, same hardening as the newsletter export), and
+ * the action is audited with a count only (never the contents).
  */
 
 export type ReportLeadsExportState =
   | { ok: true; csv: string; filename: string }
   | { ok: false; error: string };
-
-/** Escape a CSV field and neutralise spreadsheet formula injection (= + - @). */
-function escapeCsvValue(value: string): string {
-  let safe = value;
-  if (/^[=+\-@]/.test(safe)) safe = `'${safe}`;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
 
 function iso(value: Date | null | undefined): string {
   return value ? value.toISOString() : "";
@@ -59,14 +53,10 @@ export async function exportReportLeads(
   });
 
   const header = ["name", "email", "organisation", "downloadedAt"];
-  const csvLines = [
-    header.map(escapeCsvValue).join(","),
-    ...rows.map((row) =>
-      [row.name, row.email, row.organisation ?? "", iso(row.createdAt)]
-        .map(escapeCsvValue)
-        .join(","),
-    ),
-  ];
+  const csv = buildCsv([
+    header,
+    ...rows.map((row) => [row.name, row.email, row.organisation ?? "", iso(row.createdAt)]),
+  ]);
 
   const requestHeaders = await headers();
   const { ipAddress, userAgent } = describeRequest(requestHeaders);
@@ -89,7 +79,7 @@ export async function exportReportLeads(
 
   return {
     ok: true,
-    csv: csvLines.join("\n"),
+    csv,
     filename: `report-${reportId}-leads-${utcDateStamp()}.csv`,
   };
 }
