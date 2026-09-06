@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/session";
 import { navGroupsForRole } from "@/lib/admin-nav";
+import { countUnreadNotifications } from "@/lib/notifications/service";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminTopbar } from "@/components/admin/admin-topbar";
 import { SignOutButton } from "@/components/admin/sign-out-button";
+import { NotificationsBell } from "@/components/admin/notifications/notifications-bell";
 
 /**
  * Authenticated CMS shell.
@@ -23,6 +25,7 @@ export default async function ProtectedAdminLayout({
 }) {
   const current = await requireAdmin();
   const groups = navGroupsForRole(current.admin.role);
+  const unreadCount = await countUnreadNotifications(current.admin.id);
 
   return (
     <div className="min-h-dvh bg-sand text-ink">
@@ -33,6 +36,7 @@ export default async function ProtectedAdminLayout({
           avatarUrl={current.user.image}
           actions={
             <>
+              <NotificationsBell unreadCount={unreadCount} />
               <Link
                 href="/"
                 className="hidden items-center gap-1.5 rounded-[var(--radius-blob)] border border-line px-3.5 py-2 text-sm text-ink-soft transition-colors hover:border-navy-800 hover:text-navy-800 md:inline-flex"

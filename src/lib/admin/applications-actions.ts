@@ -9,6 +9,10 @@ import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { APP_LIMITS } from "@/lib/app-limits";
 import { ingestApplicationCv } from "@/lib/storage/cv";
 import { deleteObject } from "@/lib/storage";
+import { createAdminNotifications, activeAdminIdsWithPermission } from "@/lib/notifications/service";
+import { truncateLabel } from "@/lib/notifications/types";
+import { sendApplicationNotifications } from "@/lib/email/applications";
+import { AdminNotificationType } from "@prisma/client";
 import type { ApplicationFormState, ApplicationDraft } from "@/lib/admin/application-form";
 
 /** Public CV ingestion guard: at most 5 CV uploads per 15 minutes per client. */
@@ -153,7 +157,7 @@ export async function submitApplication(
   }
 
   try {
-    await db.jobApplication.create({
+    const created = await db.jobApplication.create({
       data: {
         jobId: draft.jobId,
         fullName: draft.fullName,
@@ -163,7 +167,41 @@ export async function submitApplication(
         cvMediaId,
         status: "SUBMITTED",
       },
+      select: { id: true },
     });
+
+    // Best-effort attention layer: notification + email pass run AFTER the
+    // application is safely persisted. A failure here must never fail the
+    // application or surface provider details to the applicant.
+    try {
+      await createAdminNotifications({
+        type: AdminNotificationType.APPLICATION_SUBMITTED,
+        entityType: "JobApplication",
+        entityId: created.id,
+        toAdminIds: await activeAdminIdsWithPermission("CAREER_EDIT"),
+        payload: {
+          type: AdminNotificationType.APPLICATION_SUBMITTED,
+          applicationId: created.id,
+          jobTitle: truncateLabel(job.title, 100),
+          applicantName: truncateLabel(draft.fullName, 80),
+        },
+        eventKey: `application:${created.id}`,
+      });
+    } catch (error) {
+      console.error("[applications] notification pass failed", error);
+    }
+
+    try {
+      await sendApplicationNotifications({
+        applicationId: created.id,
+        jobTitle: job.title,
+        applicantName: draft.fullName,
+        applicantEmail: draft.email,
+        submittedAt: new Date(),
+      });
+    } catch (error) {
+      console.error("[applications] notification email pass failed unexpectedly", error);
+    }
 
     return { ok: true };
   } catch {

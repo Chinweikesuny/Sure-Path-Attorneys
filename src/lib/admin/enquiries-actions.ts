@@ -8,6 +8,10 @@ import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { sendEnquiryNotifications } from "@/lib/email/enquiry-notifications";
 import { ENQUIRY_STATUS_LABEL, ENQUIRY_LIMITS, canTransitionEnquiryStatus } from "@/lib/admin/enquiry-form";
+import { createAdminNotifications } from "@/lib/notifications/service";
+import { truncateLabel } from "@/lib/notifications/types";
+import { sendEnquiryAssignmentEmail } from "@/lib/email/assignment";
+import { AdminNotificationType } from "@prisma/client";
 import type { EnquiryFormState, PublicEnquiryDraft } from "@/lib/admin/enquiry-form";
 
 /**
@@ -258,19 +262,22 @@ export async function assignEnquiry(
 
   const existing = await db.enquiry.findUnique({
     where: { id: enquiryId },
-    select: { id: true, assignedToId: true },
+    select: { id: true, assignedToId: true, name: true },
   });
   if (!existing) return { error: "This enquiry no longer exists." };
 
-  if (adminId) {
-    const target = await db.adminUser.findFirst({
-      where: { id: adminId, status: "ACTIVE" },
-      select: { id: true },
-    });
-    if (!target) return { error: "That administrator is not available for assignment." };
+  const target = adminId
+    ? await db.adminUser.findFirst({
+        where: { id: adminId, status: "ACTIVE" },
+        select: { id: true, name: true, role: true, email: true },
+      })
+    : null;
+  if (adminId && !target) {
+    return { error: "That administrator is not available for assignment." };
   }
 
   const ctx = await logCtx(current.admin.id);
+  const assignedChanged = existing.assignedToId !== adminId;
 
   try {
     await db.enquiry.update({
@@ -288,6 +295,43 @@ export async function assignEnquiry(
         to: adminId || null,
       },
     });
+
+    // Attention layer: only when the assignment actually changed, and only to
+    // the newly assigned administrator. Best-effort — never able to roll the
+    // assignment back.
+    if (assignedChanged && target) {
+      try {
+        await createAdminNotifications({
+          type: AdminNotificationType.ENQUIRY_ASSIGNED,
+          entityType: "Enquiry",
+          entityId: enquiryId,
+          toAdminIds: [target.id],
+          payload: {
+            type: AdminNotificationType.ENQUIRY_ASSIGNED,
+            enquiryId,
+            name: truncateLabel(existing.name, 80),
+            assignedByName: current.admin.name,
+            assignedToName: truncateLabel(target.name, 80),
+          },
+          eventKey: `enquiry-assignment:${enquiryId}`,
+        });
+      } catch (error) {
+        console.error("[enquiries] assignment notification failed", error);
+      }
+
+      try {
+        await sendEnquiryAssignmentEmail({
+          to: target.email,
+          enquiryId,
+          name: truncateLabel(existing.name, 80),
+          assignedByName: current.admin.name,
+          assignedToName: truncateLabel(target.name, 80),
+          assignedAt: new Date(),
+        });
+      } catch (error) {
+        console.error("[enquiries] assignment email failed unexpectedly", error);
+      }
+    }
 
     return { ok: true };
   } catch (error) {

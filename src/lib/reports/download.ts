@@ -13,6 +13,9 @@ import {
   isValidLeadEmail,
   normalizeLeadEmail,
 } from "@/lib/leads/limits";
+import { createAdminNotifications, activeAdminIdsWithPermission } from "@/lib/notifications/service";
+import { truncateLabel } from "@/lib/notifications/types";
+import { AdminNotificationType } from "@prisma/client";
 
 /**
  * Premium PDF gated download (Phase 8).
@@ -170,13 +173,39 @@ export async function requestPremiumPdfDownload(
   });
 
   if (!existingLead) {
+    let leadId: string;
     try {
-      await db.reportDownloadLead.create({
+      const lead = await db.reportDownloadLead.create({
         data: { reportId: report.id, name, email: normalizedEmail, organisation },
+        select: { id: true },
       });
+      leadId = lead.id;
     } catch (error) {
       console.error("[reports] failed to record premium download lead", error);
       return { error: "The download could not be started. Please try again." };
+    }
+
+    // Attention layer for NEW leads only. A re-download within the dedup
+    // window is an honest re-read and must NOT create another notification.
+    // Best-effort: never able to fail or re-run the download.
+    if (leadId) {
+      try {
+        await createAdminNotifications({
+          type: AdminNotificationType.REPORT_LEAD_CAPTURED,
+          entityType: "MonthlyReport",
+          entityId: report.id,
+          toAdminIds: await activeAdminIdsWithPermission("REPORT_VIEW"),
+          payload: {
+            type: AdminNotificationType.REPORT_LEAD_CAPTURED,
+            reportId: report.id,
+            reportTitle: truncateLabel(report.title, 100),
+            leadName: truncateLabel(name, 80),
+          },
+          eventKey: `report-lead:${leadId}`,
+        });
+      } catch (error) {
+        console.error("[reports] lead notification failed", error);
+      }
     }
   }
 

@@ -44,6 +44,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permission: "TEAM_VIEW",
         breadcrumb: "Dashboard",
       },
+      {
+        href: "/admin/notifications",
+        label: "Notifications",
+        description: "Attention items for you",
+        permission: "TEAM_VIEW",
+        breadcrumb: "Notifications",
+      },
     ],
   },
   {

@@ -88,7 +88,11 @@ export type AuditAction =
   // avoid leaking account existence into the audit trail.
   | "PASSWORD_SET"
   | "PASSWORD_CHANGED"
-  | "PASSWORD_RESET_COMPLETED";
+  | "PASSWORD_RESET_COMPLETED"
+  // Admin notifications (Phase 19 — attention layer). Only administrator-driven
+  // state changes are audited; automatic notification creation is not.
+  | "NOTIFICATION_READ"
+  | "NOTIFICATION_DISMISSED";
 
 export type AuditEntityType =
   | "AdminUser"
@@ -105,7 +109,8 @@ export type AuditEntityType =
   | "Media"
   | "Enquiry"
   | "EnquiryNote"
-  | "Subscriber";
+  | "Subscriber"
+  | "AdminNotification";
 
 export type LogAuditInput = {
   actorId?: string | null;

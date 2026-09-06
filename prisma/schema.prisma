@@ -87,6 +87,17 @@ enum MediaVisibility {
   PRIVATE
 }
 
+// ---- Admin notifications (Phase 19) ----------------------------------------
+
+/// Kinds of attention record the firm's administrators can receive. Each value
+/// maps 1:1 to an implemented lead/assignment event in this phase — future
+/// notification types are added only when their events actually ship.
+enum AdminNotificationType {
+  ENQUIRY_ASSIGNED
+  APPLICATION_SUBMITTED
+  REPORT_LEAD_CAPTURED
+}
+
 // ---- Administration (Phase 4) ---------------------------------------------
 
 enum AdminRole {
@@ -589,6 +600,7 @@ model AdminUser {
   mediaUploads    Media[]                @relation("MediaUploads")
   assignedEnquiries Enquiry[]            @relation("EnquiryAssignee")
   enquiryNotes    EnquiryNote[]          @relation("EnquiryNoteAuthor")
+  adminNotifications AdminNotification[] @relation("AdminNotifications")
 
   @@index([status, role])
   @@map("admin_users")
@@ -612,6 +624,31 @@ model AdministratorInvitation {
 
   @@index([expiresAt])
   @@map("admin_invitations")
+}
+
+/// Admin attention record (Phase 19). A notification is an attention record,
+/// NOT an audit record and never a copy of the underlying lead: only entity
+/// references and a safe, minimal display label are stored (no enquiry body,
+/// cover letter, CV, or unnecessary PII). `readAt` clears the unread badge;
+/// `dismissedAt` removes the row from the active feed. `eventKey` (optional,
+/// unique per recipient) anchors idempotency so retries never double-notify.
+model AdminNotification {
+  id          String                @id @default(cuid())
+  toAdminId   String
+  toAdmin     AdminUser             @relation("AdminNotifications", fields: [toAdminId], references: [id], onDelete: Cascade)
+  type        AdminNotificationType
+  entityType  String
+  entityId    String
+  payload     Json?
+  eventKey    String?               @unique
+  readAt      DateTime?
+  dismissedAt DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([toAdminId, createdAt])
+  @@index([toAdminId, readAt, dismissedAt])
+  @@map("admin_notifications")
 }
 
 /// Append-only audit trail foundation. Never logs credentials — only actor,
