@@ -4,8 +4,15 @@ import { headers } from "next/headers";
 import { MediaKind, MediaVisibility, PublishStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { storageConfigError } from "@/lib/storage/config";
 import { signedObjectUrl } from "@/lib/storage";
+import {
+  PREMIUM_LEAD_FIELD_LIMITS,
+  PREMIUM_LEAD_LIMITS,
+  isValidLeadEmail,
+  normalizeLeadEmail,
+} from "@/lib/leads/limits";
 
 /**
  * Premium PDF gated download (Phase 8).
@@ -29,9 +36,6 @@ import { signedObjectUrl } from "@/lib/storage";
  * valid, unexpired signature.
  */
 
-const NAME_MAX = 200;
-const EMAIL_MAX = 320;
-const ORGANISATION_MAX = 200;
 const SIGNED_URL_TTL_SECONDS = 300;
 
 export type PremiumDownloadFieldErrors = {
@@ -55,8 +59,7 @@ function trim(formData: FormData, key: string): string {
 }
 
 function isValidEmail(value: string): boolean {
-  if (value.length > EMAIL_MAX) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+  return isValidLeadEmail(value);
 }
 
 /**
@@ -83,13 +86,35 @@ export async function requestPremiumPdfDownload(
 
   const fieldErrors: PremiumDownloadFieldErrors = {};
   if (!name) fieldErrors.name = "Your name is required.";
-  else if (name.length > NAME_MAX) fieldErrors.name = `Name must be ${NAME_MAX} characters or fewer.`;
+  else if (name.length > PREMIUM_LEAD_FIELD_LIMITS.name)
+    fieldErrors.name = `Name must be ${PREMIUM_LEAD_FIELD_LIMITS.name} characters or fewer.`;
   if (!email) fieldErrors.email = "Your email is required.";
   else if (!isValidEmail(email)) fieldErrors.email = "Enter a valid email address.";
-  if (organisation && organisation.length > ORGANISATION_MAX)
-    fieldErrors.organisation = `Organisation must be ${ORGANISATION_MAX} characters or fewer.`;
+  if (organisation && organisation.length > PREMIUM_LEAD_FIELD_LIMITS.organisation)
+    fieldErrors.organisation = `Organisation must be ${PREMIUM_LEAD_FIELD_LIMITS.organisation} characters or fewer.`;
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Please correct the highlighted fields.", fieldErrors };
+  }
+
+  const requestHeaders = await headers();
+  const { ipAddress, userAgent } = describeRequest(requestHeaders);
+  const ip = clientIp(requestHeaders);
+
+  const ipLimit = consumeRateLimit(`premium-lead:ip:${ip}`, PREMIUM_LEAD_LIMITS.perIp);
+  if (!ipLimit.ok) {
+    return {
+      error: `Too many download requests from your network. Please try again in ${Math.ceil(
+        ipLimit.retryAfterSeconds / 60,
+      )} minute${ipLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+    };
+  }
+
+  const normalizedEmail = normalizeLeadEmail(email);
+  const emailLimit = consumeRateLimit(`premium-lead:email:${normalizedEmail}`, PREMIUM_LEAD_LIMITS.perEmail);
+  if (!emailLimit.ok) {
+    return {
+      error: "Too many download requests from this email address. Please try again later.",
+    };
   }
 
   const report = await db.monthlyReport.findUnique({
@@ -131,17 +156,28 @@ export async function requestPremiumPdfDownload(
     return { fieldErrors: { report: "This report's PDF is not yet available." } };
   }
 
-  const { ipAddress, userAgent } = describeRequest(await headers());
+  // Durable lead/entitlement record. A re-download by the same email within the
+  // dedup window is honoured without writing a duplicate lead row (an honest
+  // re-read never inflates the leads table); otherwise every issued URL gets a
+  // matching record and the download proceeds only after the row persists.
+  const existingLead = await db.reportDownloadLead.findFirst({
+    where: {
+      reportId: report.id,
+      email: { equals: normalizedEmail, mode: "insensitive" },
+      createdAt: { gte: new Date(Date.now() - PREMIUM_LEAD_LIMITS.dedupWindowMs) },
+    },
+    select: { id: true },
+  });
 
-  // Durable lead/entitlement record. Written first so every issued URL has a
-  // matching record; the download proceeds only when the row is persisted.
-  try {
-    await db.reportDownloadLead.create({
-      data: { reportId: report.id, name, email, organisation },
-    });
-  } catch (error) {
-    console.error("[reports] failed to record premium download lead", error);
-    return { error: "The download could not be started. Please try again." };
+  if (!existingLead) {
+    try {
+      await db.reportDownloadLead.create({
+        data: { reportId: report.id, name, email: normalizedEmail, organisation },
+      });
+    } catch (error) {
+      console.error("[reports] failed to record premium download lead", error);
+      return { error: "The download could not be started. Please try again." };
+    }
   }
 
   try {

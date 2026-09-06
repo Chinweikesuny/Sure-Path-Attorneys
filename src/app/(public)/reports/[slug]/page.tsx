@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { Breadcrumb, type Crumb } from "@/components/content/breadcrumb";
 import { buildMetadata } from "@/lib/seo";
+import { reportJsonLd } from "@/lib/seo/json-ld";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { ArticleMarkdown } from "@/components/content/article-markdown";
+import { MediaImage } from "@/components/content/media-image";
 import { getPublishedReport, getPublishedReports } from "@/lib/queries/reports";
 import { ReportDownloadForm } from "@/components/public/report-download-form";
 
@@ -50,26 +53,14 @@ export default async function ReportPage({ params }: Props) {
     { label: report.issueLabel },
   ];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: report.title,
+  const jsonLd = reportJsonLd(report.slug, {
+    title: report.title,
     description: report.summary,
+    image: report.coverUrl,
+    authorName: report.author?.name ?? "",
     datePublished: report.publishedAt ? report.publishedAt.toISOString() : undefined,
     dateModified: report.updatedAt ? report.updatedAt.toISOString() : undefined,
-    ...(report.author
-      ? { author: { "@type": "Person", name: report.author.name, jobTitle: report.author.position } }
-      : {}),
-    ...(report.coverUrl ? { image: report.coverUrl } : {}),
-    publisher: {
-      "@type": "Organization",
-      name: "Sure Path Attorneys",
-    },
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": `/reports/${report.slug}`,
-    },
-  };
+  });
 
   const editionHeading = [
     report.issueNumber ? `Issue ${report.issueNumber}` : null,
@@ -114,12 +105,9 @@ export default async function ReportPage({ params }: Props) {
           </header>
 
           {report.coverUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={report.coverUrl}
-              alt={report.title}
-              className="mt-8 aspect-[4/5] w-full rounded-[var(--radius-blob)] object-cover sm:aspect-[16/9]"
-            />
+            <div className="relative mt-8 aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-blob)] sm:aspect-[16/9]">
+              <MediaImage src={report.coverUrl} alt={report.title} className="object-cover" />
+            </div>
           )}
 
           <div className="mt-12">
@@ -173,10 +161,7 @@ export default async function ReportPage({ params }: Props) {
         )}
       </Container>
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLdScript data={jsonLd} />
     </div>
   );
 }

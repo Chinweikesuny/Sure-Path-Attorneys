@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "@/lib/db";
-import { authorizeUserCreation, onSessionCreated } from "@/lib/auth/hooks";
+import { authorizeUserCreation, onSessionCreated, onSessionDeleted } from "@/lib/auth/hooks";
 
 export const appName = "Sure Path Attorneys";
 
@@ -91,6 +91,9 @@ export const auth = betterAuth({
     session: {
       create: {
         after: onSessionCreated,
+      },
+      delete: {
+        after: onSessionDeleted,
       },
     },
   },

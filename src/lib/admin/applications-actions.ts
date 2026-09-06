@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
+import { APP_LIMITS } from "@/lib/app-limits";
 import { ingestApplicationCv } from "@/lib/storage/cv";
 import { deleteObject } from "@/lib/storage";
 import type { ApplicationFormState, ApplicationDraft } from "@/lib/admin/application-form";
@@ -13,6 +14,12 @@ import type { ApplicationFormState, ApplicationDraft } from "@/lib/admin/applica
 /** Public CV ingestion guard: at most 5 CV uploads per 15 minutes per client. */
 const CV_SUBMISSION_LIMIT = 5;
 const CV_SUBMISSION_WINDOW_MS = 15 * 60 * 1000;
+
+/** Whole-application submission guards: per-IP and per-email. */
+const APPLICATION_PER_IP_LIMIT = 10;
+const APPLICATION_PER_IP_WINDOW_MS = 60 * 60 * 1000;
+const APPLICATION_PER_EMAIL_LIMIT = 5;
+const APPLICATION_PER_EMAIL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Application CMS mutations.
@@ -45,12 +52,21 @@ function parseApplicationDraft(formData: FormData): ApplicationDraft {
 
 function validateApplicationDraft(draft: ApplicationDraft): ApplicationFormState | null {
   const fieldErrors: NonNullable<ApplicationFormState["fieldErrors"]> = {};
+  const limits = APP_LIMITS.application;
 
   if (!draft.jobId) fieldErrors.jobId = "A job must be selected.";
   if (!draft.fullName) fieldErrors.fullName = "Full name is required.";
+  else if (draft.fullName.length > limits.fullName)
+    fieldErrors.fullName = `Full name must be ${limits.fullName} characters or fewer.`;
   if (!draft.email) fieldErrors.email = "Email is required.";
+  else if (draft.email.length > limits.email)
+    fieldErrors.email = `Email must be ${limits.email} characters or fewer.`;
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email))
     fieldErrors.email = "Please enter a valid email address.";
+  if (draft.phone && draft.phone.length > limits.phone)
+    fieldErrors.phone = `Phone must be ${limits.phone} characters or fewer.`;
+  if (draft.coverLetter && draft.coverLetter.length > limits.coverLetter)
+    fieldErrors.coverLetter = `Cover letter must be ${limits.coverLetter.toLocaleString()} characters or fewer.`;
 
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Please correct the highlighted fields.", fieldErrors };
@@ -76,6 +92,31 @@ export async function submitApplication(
   const validation = validateApplicationDraft(draft);
   if (validation) return validation;
 
+  const requestHeaders = await headers();
+  const ip = clientIp(requestHeaders);
+
+  const ipLimit = consumeRateLimit(`application:ip:${ip}`, {
+    limit: APPLICATION_PER_IP_LIMIT,
+    windowMs: APPLICATION_PER_IP_WINDOW_MS,
+  });
+  if (!ipLimit.ok) {
+    return {
+      error: `Too many applications from your network. Please try again in ${Math.ceil(
+        ipLimit.retryAfterSeconds / 60,
+      )} minute${ipLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+    };
+  }
+
+  const emailLimit = consumeRateLimit(`application:email:${draft.email.toLowerCase()}`, {
+    limit: APPLICATION_PER_EMAIL_LIMIT,
+    windowMs: APPLICATION_PER_EMAIL_WINDOW_MS,
+  });
+  if (!emailLimit.ok) {
+    return {
+      error: "Too many applications from this email address. Please try again later.",
+    };
+  }
+
   // Verify the job exists and is published
   const job = await db.job.findUnique({
     where: { id: draft.jobId },
@@ -89,18 +130,16 @@ export async function submitApplication(
   let cvMediaId: string | null = null;
   let ingested: { mediaId: string; objectKey: string } | null = null;
   if (draft.cv) {
-    const requestHeaders = await headers();
-    const ip = clientIp(requestHeaders);
-    const rateLimit = consumeRateLimit(`cv-submit:${ip}`, {
+    const cvRateLimit = consumeRateLimit(`cv-submit:${ip}`, {
       limit: CV_SUBMISSION_LIMIT,
       windowMs: CV_SUBMISSION_WINDOW_MS,
     });
-    if (!rateLimit.ok) {
+    if (!cvRateLimit.ok) {
       return {
         fieldErrors: {
           cv: `Too many CV submissions. Please try again in ${Math.ceil(
-            rateLimit.retryAfterSeconds / 60,
-          )} minute${rateLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+            cvRateLimit.retryAfterSeconds / 60,
+          )} minute${cvRateLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
         },
       };
     }

@@ -59,9 +59,9 @@ export default async function AdminDashboardPage() {
           {greeting()}, {firstName}.
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          This is the administrative console for Sure Path Attorneys. Content
-          management modules are being built in the CMS phases; the shell and
-          live database overview below are operational now.
+          Manage content, media, careers, enquiries and site administration from
+          this console. Changes to published content go live on the public
+          website immediately.
         </p>
       </div>
 
@@ -141,7 +141,7 @@ export default async function AdminDashboardPage() {
               )}
             </ul>
             <p className="mt-3 text-xs text-ink-soft">
-              These open the module which arrives in the next CMS phase.
+              Shortcuts to the most common content actions.
             </p>
           </AdminCard>
 

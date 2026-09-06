@@ -7,6 +7,8 @@ import { siteConfig } from "@/lib/site";
 import { getPublishedTeamMember } from "@/lib/queries/team";
 import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
 import { PersonProfileContent } from "@/components/content/person-profile-content";
+import { MediaImage } from "@/components/content/media-image";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 
 export const dynamic = "force-dynamic";
 
@@ -71,10 +73,7 @@ export default async function MemberPage({ params }: Props) {
 
   return (
     <div>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLdScript data={jsonLd} />
       <PageHeader
         overline={member.position}
         title={member.name}
@@ -87,8 +86,7 @@ export default async function MemberPage({ params }: Props) {
           <div className="lg:col-span-4">
             <div className="relative aspect-[3/4] overflow-hidden bg-navy-800">
               {member.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <MediaImage
                   src={member.photoUrl}
                   alt={member.photoAlt ?? member.name}
                   className="h-full w-full object-cover"

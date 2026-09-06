@@ -39,6 +39,7 @@ export type ApplicationListFilter = {
   status?: ApplicationStatus;
   sort?: ApplicationSort;
   page?: number;
+  q?: string;
 };
 
 const PAGE_SIZE = 50;
@@ -47,6 +48,13 @@ function buildWhere(filter: ApplicationListFilter): Prisma.JobApplicationWhereIn
   const where: Prisma.JobApplicationWhereInput = {};
   if (filter.jobId) where.jobId = filter.jobId;
   if (filter.status) where.status = filter.status;
+  const q = filter.q?.trim();
+  if (q) {
+    where.OR = [
+      { fullName: { contains: q, mode: "insensitive" } },
+      { email: { contains: q, mode: "insensitive" } },
+    ];
+  }
   return where;
 }
 

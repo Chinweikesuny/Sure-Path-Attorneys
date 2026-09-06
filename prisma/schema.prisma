@@ -362,6 +362,7 @@ model JobApplication {
 
   @@index([jobId])
   @@index([status])
+  @@index([createdAt])
   @@map("job_applications")
 }
 
@@ -478,6 +479,9 @@ model Media {
   @@index([kind])
   @@index([visibility])
   @@index([uploadedById])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([objectKey])
   @@map("media")
 }
 
@@ -558,6 +562,7 @@ model Verification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  @@index([identifier])
   @@map("auth_verifications")
 }
 
@@ -605,7 +610,6 @@ model AdministratorInvitation {
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
-  @@index([email])
   @@index([expiresAt])
   @@map("admin_invitations")
 }
@@ -626,6 +630,7 @@ model AuditLog {
 
   @@index([actorId])
   @@index([entityType, entityId])
+  @@index([entityType, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
 }

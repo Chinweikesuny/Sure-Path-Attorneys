@@ -1,4 +1,5 @@
 import { JobStatus } from "@prisma/client";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -80,23 +81,23 @@ const jobSelect = {
 } as const;
 
 /** All published jobs, most-recent first. */
-export async function getPublishedJobs(): Promise<JobPublic[]> {
+export const getPublishedJobs = cache(async (): Promise<JobPublic[]> => {
   const jobs = await db.job.findMany({
     where: { status: JobStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED,
     select: jobSelect,
   });
   return jobs.map(toPublic);
-}
+});
 
 /** A single published job by slug, or null. */
-export async function getPublishedJob(slug: string): Promise<JobPublic | null> {
+export const getPublishedJob = cache(async (slug: string): Promise<JobPublic | null> => {
   const job = await db.job.findFirst({
     where: { slug, status: JobStatus.PUBLISHED },
     select: jobSelect,
   });
   return job ? toPublic(job) : null;
-}
+});
 
 /** Used by the sitemap — only PUBLISHED jobs. */
 export async function getPublishedJobSlugs(): Promise<

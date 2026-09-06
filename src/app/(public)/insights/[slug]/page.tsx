@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { Breadcrumb, type Crumb } from "@/components/content/breadcrumb";
 import { buildMetadata } from "@/lib/seo";
+import { articleJsonLd } from "@/lib/seo/json-ld";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { ArticleMarkdown } from "@/components/content/article-markdown";
 import { InsightCard } from "@/components/content/insight-card";
+import { MediaImage } from "@/components/content/media-image";
 import {
   getPublishedArticle,
   getPublishedCategories,
@@ -57,23 +60,13 @@ export default async function ArticlePage({ params }: Props) {
     { label: "Article" },
   ];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: article.title,
+  const jsonLd = articleJsonLd(article.slug, {
+    title: article.title,
     description: article.excerpt,
-    ...(article.coverUrl ? { image: article.coverUrl } : {}),
+    image: article.coverUrl,
+    authorName: article.author.name,
     datePublished: article.publishedAt ? article.publishedAt.toISOString() : undefined,
-    author: { "@type": "Person", name: article.author.name, jobTitle: article.author.position },
-    publisher: {
-      "@type": "Organization",
-      name: "Sure Path Attorneys",
-    },
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": `/insights/${article.slug}`,
-    },
-  };
+  });
 
   return (
     <div>
@@ -106,12 +99,13 @@ export default async function ArticlePage({ params }: Props) {
           </header>
 
           {article.coverUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={article.coverUrl}
-              alt={article.coverAlt ?? article.title}
-              className="mt-8 aspect-[16/9] w-full rounded-[var(--radius-blob)] object-cover"
-            />
+            <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-blob)]">
+              <MediaImage
+                src={article.coverUrl}
+                alt={article.coverAlt ?? article.title}
+                className="object-cover"
+              />
+            </div>
           )}
 
           <div className="mt-12">
@@ -163,10 +157,7 @@ export default async function ArticlePage({ params }: Props) {
         )}
       </Container>
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLdScript data={jsonLd} />
     </div>
   );
 }

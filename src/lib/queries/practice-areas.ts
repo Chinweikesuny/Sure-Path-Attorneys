@@ -1,4 +1,5 @@
 import { PublishStatus } from "@prisma/client";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -75,25 +76,25 @@ function toPublic(row: {
 }
 
 /** All published practice areas, in the editorial display order. */
-export async function getPublishedPracticeAreas(): Promise<PracticeAreaPublic[]> {
+export const getPublishedPracticeAreas = cache(async (): Promise<PracticeAreaPublic[]> => {
   const rows = await db.practiceArea.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: [{ order: "asc" }, { name: "asc" }],
     select: practiceAreaSelect,
   });
   return rows.map(toPublic);
-}
+});
 
 /** A single published practice area by slug, or null. */
-export async function getPublishedPracticeArea(
-  slug: string,
-): Promise<PracticeAreaPublic | null> {
-  const row = await db.practiceArea.findFirst({
-    where: { slug, status: PublishStatus.PUBLISHED },
-    select: practiceAreaSelect,
-  });
-  return row ? toPublic(row) : null;
-}
+export const getPublishedPracticeArea = cache(
+  async (slug: string): Promise<PracticeAreaPublic | null> => {
+    const row = await db.practiceArea.findFirst({
+      where: { slug, status: PublishStatus.PUBLISHED },
+      select: practiceAreaSelect,
+    });
+    return row ? toPublic(row) : null;
+  },
+);
 
 /** Used by the sitemap — only ever PUBLISHED practice areas. */
 export async function getPublishedPracticeAreaSlugs(): Promise<

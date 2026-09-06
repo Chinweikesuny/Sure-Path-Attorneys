@@ -1,4 +1,6 @@
 import { buildMetadata } from "@/lib/seo";
+import { organizationJsonLd } from "@/lib/seo/json-ld";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { Hero } from "@/components/home/hero";
 import { Positioning } from "@/components/home/positioning";
 import { PracticeAreas } from "@/components/home/practice-areas";
@@ -26,6 +28,7 @@ export const metadata = buildMetadata({
 export default async function Home() {
   return (
     <div>
+      <JsonLdScript data={organizationJsonLd()} />
       <Hero />
       <Positioning />
       <PracticeAreas />

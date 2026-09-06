@@ -160,7 +160,7 @@ async function seedTeam(practiceAreas: { id: string; slug: string }[]) {
       update: {},
       create: {
         ...memberData,
-        status: PublishStatus.PUBLISHED,
+        status: PublishStatus.DRAFT,
         practiceAreas: {
           connect: areaSlugs
             .map((s) => areaBySlug.get(s))
@@ -248,7 +248,7 @@ async function seedInsights() {
       authorId: author.id,
       categoryId: category.id,
       publishedAt: new Date("2026-08-01T09:00:00.000Z"),
-      status: PublishStatus.PUBLISHED,
+      status: PublishStatus.DRAFT,
       tags: { connect: tags },
     },
   });
@@ -266,7 +266,7 @@ async function seedReports() {
         "Placeholder monthly report used to exercise the report data model. Replace with a genuine firm issue before launch.",
       body: PLACEHOLDER_REPORT_BODY,
       publishedAt: new Date("2026-08-20T09:00:00.000Z"),
-      status: PublishStatus.PUBLISHED,
+      status: PublishStatus.DRAFT,
     },
   });
 }
@@ -293,7 +293,7 @@ async function seedJobs() {
         "Call to the Nigerian Bar — to be confirmed",
       ],
       publishedAt: new Date("2026-08-25T09:00:00.000Z"),
-      status: JobStatus.PUBLISHED,
+      status: JobStatus.DRAFT,
     },
   });
 }

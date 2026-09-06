@@ -1,4 +1,5 @@
 import { PublishStatus } from "@prisma/client";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -98,32 +99,35 @@ const articleSelect = {
 } as const;
 
 /** All published articles, most-recent first. */
-export async function getPublishedArticles(): Promise<ArticlePublic[]> {
+export const getPublishedArticles = cache(async (): Promise<ArticlePublic[]> => {
   const articles = await db.article.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED,
     select: articleSelect,
   });
   return articles.map(toPublic);
-}
+});
 
 /** A single published article by slug, or null. */
-export async function getPublishedArticle(slug: string): Promise<ArticlePublic | null> {
-  const article = await db.article.findFirst({
-    where: { slug, status: PublishStatus.PUBLISHED },
-    select: articleSelect,
-  });
-  return article ? toPublic(article) : null;
-}
+export const getPublishedArticle = cache(
+  async (slug: string): Promise<ArticlePublic | null> => {
+    const article = await db.article.findFirst({
+      where: { slug, status: PublishStatus.PUBLISHED },
+      select: articleSelect,
+    });
+    return article ? toPublic(article) : null;
+  },
+);
 
 /**
  * Related articles — same category first, then shared tags, then recency.
  * Never returns the current article and never returns unpublished content.
  */
-export async function getRelatedArticles(
-  current: Pick<ArticlePublic, "id" | "category" | "tags">,
-  limit = 3,
-): Promise<ArticlePublic[]> {
+export const getRelatedArticles = cache(
+  async (
+    current: Pick<ArticlePublic, "id" | "category" | "tags">,
+    limit = 3,
+  ): Promise<ArticlePublic[]> => {
   const categoryMatches = await db.article.findMany({
     where: {
       status: PublishStatus.PUBLISHED,
@@ -174,12 +178,13 @@ export async function getRelatedArticles(
   }
 
   return combined.slice(0, limit).map(toPublic);
-}
+  },
+);
 
 /** All categories that have at least one published article, ordered. */
-export async function getPublishedCategories(): Promise<
+export const getPublishedCategories = cache(async (): Promise<
   { id: string; name: string; slug: string; count: number }[]
-> {
+> => {
   const rows = await db.category.findMany({
     orderBy: [{ order: "asc" }, { name: "asc" }],
     select: {
@@ -192,25 +197,27 @@ export async function getPublishedCategories(): Promise<
   return rows
     .filter((row) => row._count.articles > 0)
     .map(({ _count, ...rest }) => ({ ...rest, count: _count.articles }));
-}
+});
 
 /** Published articles in a category. Returns null when the category is unknown. */
-export async function getArticlesByCategory(
-  categorySlug: string,
-): Promise<{ category: { id: string; name: string; slug: string } | null; articles: ArticlePublic[] }> {
-  const category = await db.category.findUnique({
-    where: { slug: categorySlug },
-    select: { id: true, name: true, slug: true },
-  });
-  if (!category) return { category: null, articles: [] };
+export const getArticlesByCategory = cache(
+  async (
+    categorySlug: string,
+  ): Promise<{ category: { id: string; name: string; slug: string } | null; articles: ArticlePublic[] }> => {
+    const category = await db.category.findUnique({
+      where: { slug: categorySlug },
+      select: { id: true, name: true, slug: true },
+    });
+    if (!category) return { category: null, articles: [] };
 
-  const articles = await db.article.findMany({
-    where: { status: PublishStatus.PUBLISHED, categoryId: category.id },
-    orderBy: ORDER_PUBLISHED,
-    select: articleSelect,
-  });
-  return { category, articles: articles.map(toPublic) };
-}
+    const articles = await db.article.findMany({
+      where: { status: PublishStatus.PUBLISHED, categoryId: category.id },
+      orderBy: ORDER_PUBLISHED,
+      select: articleSelect,
+    });
+    return { category, articles: articles.map(toPublic) };
+  },
+);
 
 /** Used by the sitemap — only ever PUBLISHED articles. */
 export async function getPublishedArticleSlugs(): Promise<{ slug: string; publishedAt: Date | null }[]> {

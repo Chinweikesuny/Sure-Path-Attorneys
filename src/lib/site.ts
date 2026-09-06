@@ -73,4 +73,5 @@ export const nav: NavItem[] = [
   },
   { label: "Careers", href: "/careers" },
   { label: "Contact", href: "/contact" },
+  { label: "Search", href: "/search" },
 ] as const;

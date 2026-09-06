@@ -14,6 +14,12 @@ type SeoArgs = {
   authors?: string[];
   /** Image URL for Open Graph / summary social cards. */
   ogImage?: string | null;
+  /**
+   * Set true for utility pages that must not be indexed (legal statements,
+   * search results, confirmation/unsubscribe flows). Emits noindex with
+   * follow, keeping canonical links intact.
+   */
+  noindex?: boolean;
 };
 
 /**
@@ -35,6 +41,7 @@ export function buildMetadata({
   modifiedTime,
   authors,
   ogImage,
+  noindex = false,
 }: SeoArgs = {}): Metadata {
   const composed = noSuffix || !title ? title : `${title} | ${siteConfig.name}`;
   const url = new URL(path, siteConfig.url);
@@ -64,7 +71,7 @@ export function buildMetadata({
       ...(ogImage ? { images: [ogImage] } : {}),
     },
     robots: {
-      index: true,
+      index: noindex ? false : true,
       follow: true,
     },
   };

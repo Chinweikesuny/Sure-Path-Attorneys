@@ -93,6 +93,7 @@ export function PublicApplicationForm({ jobId, jobTitle }: PublicApplicationForm
           value={draft.coverLetter ?? ""}
           onChange={(e) => setDraft((prev) => ({ ...prev, coverLetter: e.target.value || null }))}
           rows={6}
+          maxLength={5000}
           aria-invalid={!!fieldErrors.coverLetter}
           className={inputClass(!!fieldErrors.coverLetter)}
           placeholder="Tell us why you are interested in this position and what you would bring to the role…"

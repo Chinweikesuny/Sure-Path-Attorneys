@@ -22,6 +22,7 @@ export function Header({ name, businessHours }: { name: string; businessHours: s
   const [openItem, setOpenItem] = useState<number | null>(null);
   const pathname = usePathname();
   const mobileRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -42,6 +43,39 @@ export function Header({ name, businessHours }: { name: string; businessHours: s
     return () => {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  // Move focus into the mobile panel when it opens and restore it to the
+  // toggle when it closes, so keyboard and screen-reader users always know
+  // where they are. Tabbing is trapped within the panel while it is open.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const panel = mobileRef.current;
+    const focusables = panel?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+    const first = focusables?.[0];
+    if (first) first.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !panel) return;
+      const items = Array.from(
+        panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+      );
+      if (items.length === 0) return;
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const toggle = toggleRef.current;
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (menuOpen) toggle?.focus();
     };
   }, [menuOpen]);
 
@@ -73,6 +107,8 @@ export function Header({ name, businessHours }: { name: string; businessHours: s
                 >
                   <a
                     href={item.href}
+                    aria-haspopup={item.children ? "true" : undefined}
+                    aria-expanded={item.children ? openItem === index : undefined}
                     onFocus={() => item.children && setOpenItem(index)}
                     onBlur={(e) => {
                       if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpenItem(null);
@@ -135,6 +171,7 @@ export function Header({ name, businessHours }: { name: string; businessHours: s
         {/* Mobile toggle */}
         <button
           type="button"
+          ref={toggleRef}
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"

@@ -84,3 +84,25 @@ export async function onSessionCreated(session: {
     console.error("[auth] session-created bookkeeping failed", error);
   }
 }
+
+/** Records an audit entry when a session is destroyed (sign-out / rotation). */
+export async function onSessionDeleted(session: { userId: string }): Promise<void> {
+  try {
+    // Resolve the actor from the persistent user identity, never from the
+    // (now-deleted) session row, so the audit trail stays truthful.
+    const admin = await db.adminUser.findFirst({
+      where: { userId: session.userId },
+      select: { id: true },
+    });
+    if (!admin) return;
+
+    await logAudit({
+      actorId: admin.id,
+      action: "ADMIN_SIGN_OUT",
+      entityType: "AdminUser",
+      entityId: admin.id,
+    });
+  } catch (error) {
+    console.error("[auth] session-deleted bookkeeping failed", error);
+  }
+}

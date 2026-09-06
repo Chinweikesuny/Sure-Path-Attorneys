@@ -1,4 +1,5 @@
 import { PublishStatus } from "@prisma/client";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -121,27 +122,27 @@ const reportSelect = {
  * The current published edition — the PUBLISHED report with the greatest
  * publishedAt (determinate tie-breaks). Returns null when nothing is published.
  */
-export async function getCurrentReport(): Promise<ReportPublic | null> {
+export const getCurrentReport = cache(async (): Promise<ReportPublic | null> => {
   const report = await db.monthlyReport.findFirst({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED_DESC,
     select: reportSelect,
   });
   return report ? toPublic(report) : null;
-}
+});
 
 /** All published reports, current-first, for the landing + archive surfaces. */
-export async function getPublishedReports(): Promise<ReportPublic[]> {
+export const getPublishedReports = cache(async (): Promise<ReportPublic[]> => {
   const reports = await db.monthlyReport.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED_DESC,
     select: reportSelect,
   });
   return reports.map(toPublic);
-}
+});
 
 /** All published reports except the current edition, oldest-first (archive). */
-export async function getPreviousReports(): Promise<ReportPublic[]> {
+export const getPreviousReports = cache(async (): Promise<ReportPublic[]> => {
   const [current, reports] = await Promise.all([
     getCurrentReport(),
     db.monthlyReport.findMany({
@@ -152,16 +153,18 @@ export async function getPreviousReports(): Promise<ReportPublic[]> {
   ]);
   if (!current) return [];
   return reports.map(toPublic).filter((report) => report.id !== current.id);
-}
+});
 
 /** A single published report by slug, or null. */
-export async function getPublishedReport(slug: string): Promise<ReportPublic | null> {
-  const report = await db.monthlyReport.findFirst({
-    where: { slug, status: PublishStatus.PUBLISHED },
-    select: reportSelect,
-  });
-  return report ? toPublic(report) : null;
-}
+export const getPublishedReport = cache(
+  async (slug: string): Promise<ReportPublic | null> => {
+    const report = await db.monthlyReport.findFirst({
+      where: { slug, status: PublishStatus.PUBLISHED },
+      select: reportSelect,
+    });
+    return report ? toPublic(report) : null;
+  },
+);
 
 /** Used by the sitemap — only ever PUBLISHED reports. */
 export async function getPublishedReportSlugs(): Promise<

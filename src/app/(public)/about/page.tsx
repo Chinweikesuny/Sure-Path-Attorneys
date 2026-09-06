@@ -3,6 +3,8 @@ import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
 import { buildMetadata } from "@/lib/seo";
+import { organizationJsonLd } from "@/lib/seo/json-ld";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 
 export const metadata = buildMetadata({
   title: "About the Firm",
@@ -33,6 +35,7 @@ const values = [
 export default function AboutPage() {
   return (
     <div>
+      <JsonLdScript data={organizationJsonLd()} />
       <PageHeader
         overline="About"
         title="A legal practice built for clear, confident progress."

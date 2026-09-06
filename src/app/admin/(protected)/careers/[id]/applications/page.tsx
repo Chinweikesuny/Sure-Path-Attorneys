@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
-import { listApplications, getJobsForFilter } from "@/lib/admin/applications";
+import { listApplications } from "@/lib/admin/applications";
 import { getJobAdmin } from "@/lib/admin/careers";
 import {
   AdminPageHeader,
@@ -23,6 +23,7 @@ type SearchParams = Promise<{
   status?: string | string[];
   sort?: string;
   page?: string | string[];
+  q?: string;
 } | undefined>;
 
 const SORTS = [
@@ -55,12 +56,14 @@ export default async function AdminJobApplicationsPage({
     1,
     Number.parseInt((Array.isArray(sp?.page) ? sp.page![0] : sp?.page) ?? "1", 10) || 1,
   );
+  const q = (Array.isArray(sp?.q) ? sp.q[0] : sp?.q ?? "").trim();
 
   const { applications, total, page: currentPage, pageSize } = await listApplications({
     jobId: id,
     status: status as "SUBMITTED" | "UNDER_REVIEW" | "SHORTLISTED" | "INTERVIEW" | "OFFERED" | "REJECTED" | "WITHDRAWN" | undefined,
     sort: sort as "date-desc",
     page,
+    q: q || undefined,
   });
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -88,7 +91,8 @@ export default async function AdminJobApplicationsPage({
 
       {/* Filter */}
       <AdminFilterBar
-        searchPlaceholder=""
+        searchPlaceholder="Search name or email"
+        searchDefaultValue={q}
         selects={[
           {
             name: "status",
@@ -120,11 +124,13 @@ export default async function AdminJobApplicationsPage({
 
       {applications.length === 0 ? (
         <AdminEmptyState
-          title={status ? "No applications match" : "No applications yet"}
+          title={q ? "No applications match" : status ? "No applications match" : "No applications yet"}
           description={
-            status
-              ? "Try adjusting your status filter."
-              : "Applications will appear here once candidates apply for this position."
+            q
+              ? "Try adjusting your search term or clearing the filters."
+              : status
+                ? "Try adjusting your status filter."
+                : "Applications will appear here once candidates apply for this position."
           }
         />
       ) : (
@@ -142,7 +148,7 @@ export default async function AdminJobApplicationsPage({
           <div className="flex gap-2">
             {currentPage > 1 && (
               <a
-                href={`/admin/careers/${id}/applications?${qs({ status, sort, page: currentPage - 1 })}`}
+                href={`/admin/careers/${id}/applications?${qs({ q, status, sort, page: currentPage - 1 })}`}
                 className="rounded-[var(--radius-blob)] border border-line bg-paper px-3 py-1.5 text-sm text-ink-soft transition-colors hover:border-navy-800 hover:text-navy-800"
               >
                 ← Previous
@@ -150,7 +156,7 @@ export default async function AdminJobApplicationsPage({
             )}
             {currentPage < totalPages && (
               <a
-                href={`/admin/careers/${id}/applications?${qs({ status, sort, page: currentPage + 1 })}`}
+                href={`/admin/careers/${id}/applications?${qs({ q, status, sort, page: currentPage + 1 })}`}
                 className="rounded-[var(--radius-blob)] border border-line bg-paper px-3 py-1.5 text-sm text-ink-soft transition-colors hover:border-navy-800 hover:text-navy-800"
               >
                 Next →

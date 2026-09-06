@@ -3,6 +3,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { Brand } from "./brand";
 import { Container } from "@/components/ui/container";
 import { NewsletterForm } from "@/components/ui/newsletter-form";
+import { LEGAL_PAGES, legalPageHref } from "@/lib/legal/definitions";
 
 const quickLinks = [
   { label: "About", href: "/about" },
@@ -12,6 +13,7 @@ const quickLinks = [
   { label: "Monthly Insight Report", href: "/reports" },
   { label: "Careers", href: "/careers" },
   { label: "Contact", href: "/contact" },
+  { label: "Search the site", href: "/search" },
 ];
 
 // [[PLACEHOLDER]] — representative practice links; final list defined by the firm.
@@ -48,7 +50,7 @@ export async function Footer() {
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand + description */}
           <div className="lg:col-span-4">
-            <Brand onDark name={settings.name} />
+            <Brand name={settings.name} />
             <p className="mt-6 max-w-sm text-small leading-relaxed text-paper/60">
               {settings.tagline}. {settings.description}
             </p>
@@ -154,8 +156,11 @@ export async function Footer() {
             © {new Date().getFullYear()} {settings.legalName}. All rights reserved.
           </p>
           <div className="flex gap-6">
-            <a href="/legal/privacy" className="hover:text-paper/80">Privacy</a>
-            <a href="/legal/terms" className="hover:text-paper/80">Terms</a>
+            {Object.values(LEGAL_PAGES).map((page) => (
+              <Link key={page.slug} href={legalPageHref(page.slug)} className="hover:text-paper/80">
+                {page.slug === "privacy" ? "Privacy" : "Terms"}
+              </Link>
+            ))}
           </div>
         </Container>
       </div>

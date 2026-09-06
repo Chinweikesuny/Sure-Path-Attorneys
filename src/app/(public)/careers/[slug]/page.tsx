@@ -5,6 +5,8 @@ import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import type { Crumb } from "@/components/content/breadcrumb";
 import { buildMetadata } from "@/lib/seo";
+import { jobPostingJsonLd } from "@/lib/seo/json-ld";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { getPublishedJob } from "@/lib/queries/careers";
 import { ArticleMarkdown } from "@/components/content/article-markdown";
 import { PublicApplicationForm } from "@/components/careers/application-form";
@@ -41,8 +43,17 @@ export default async function JobPage({ params }: Props) {
     { label: job.title },
   ];
 
+  const jobJsonLd = jobPostingJsonLd(job.slug, {
+      title: job.title,
+      description: job.summary || job.description,
+      datePosted: job.publishedAt ? job.publishedAt.toISOString() : undefined,
+      identifiers: { department: job.department, location: job.location },
+      employmentType: job.type,
+    });
+
   return (
     <div>
+      <JsonLdScript data={jobJsonLd} />
       <PageHeader
         overline={job.department || "Careers"}
         title={job.title}

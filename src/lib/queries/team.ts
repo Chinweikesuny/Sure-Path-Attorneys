@@ -1,4 +1,5 @@
 import { PublishStatus } from "@prisma/client";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -78,7 +79,7 @@ function toPublic(member: {
 }
 
 /** Published team members ordered by the firm's preferred ordering. */
-export async function getPublishedTeam(): Promise<TeamMemberPublic[]> {
+export const getPublishedTeam = cache(async (): Promise<TeamMemberPublic[]> => {
   const members = await db.teamMember.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: [{ order: "asc" }, { name: "asc" }],
@@ -105,35 +106,35 @@ export async function getPublishedTeam(): Promise<TeamMemberPublic[]> {
     },
   });
   return members.map(toPublic);
-}
+});
 
 /** Published team member by slug, or null. */
-export async function getPublishedTeamMember(
-  slug: string,
-): Promise<TeamMemberPublic | null> {
-  const member = await db.teamMember.findFirst({
-    where: { slug, status: PublishStatus.PUBLISHED },
-    select: {
-      slug: true,
-      name: true,
-      title: true,
-      position: true,
-      shortBio: true,
-      bio: true,
-      education: true,
-      qualifications: true,
-      memberships: true,
-      publications: true,
-      barAdmissions: true,
-      languages: true,
-      email: true,
-      featured: true,
-      photoUrl: true,
-      photoAlt: true,
-      seoTitle: true,
-      seoDescription: true,
-      practiceAreas: { select: { slug: true } },
-    },
-  });
-  return member ? toPublic(member) : null;
-}
+export const getPublishedTeamMember = cache(
+  async (slug: string): Promise<TeamMemberPublic | null> => {
+    const member = await db.teamMember.findFirst({
+      where: { slug, status: PublishStatus.PUBLISHED },
+      select: {
+        slug: true,
+        name: true,
+        title: true,
+        position: true,
+        shortBio: true,
+        bio: true,
+        education: true,
+        qualifications: true,
+        memberships: true,
+        publications: true,
+        barAdmissions: true,
+        languages: true,
+        email: true,
+        featured: true,
+        photoUrl: true,
+        photoAlt: true,
+        seoTitle: true,
+        seoDescription: true,
+        practiceAreas: { select: { slug: true } },
+      },
+    });
+    return member ? toPublic(member) : null;
+  },
+);
