@@ -16,6 +16,9 @@ export type DashboardStats = {
   openCareers: number;
   totalApplications: number;
   pendingApplications: number;
+  openEnquiries: number;
+  unassignedEnquiries: number;
+  followUpDue: number;
 };
 
 export type RecentActivity = {
@@ -28,9 +31,9 @@ export type RecentActivity = {
 
 const ACTIVE_ADMIN_SELECT = { id: true, name: true } as const;
 
-/** Database-backed content counts for the dashboard. */
+/** Database-backed content + lead-operation counts for the dashboard. */
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [insightsPublished, insightsDraft, teamMembers, practiceAreas, monthlyReports, openCareers, totalApplications, pendingApplications] =
+  const [insightsPublished, insightsDraft, teamMembers, practiceAreas, monthlyReports, openCareers, totalApplications, pendingApplications, openEnquiries, unassignedEnquiries, followUpDue] =
     await db.$transaction([
       db.article.count({ where: { status: "PUBLISHED" } }),
       db.article.count({ where: { status: "DRAFT" } }),
@@ -40,6 +43,16 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       db.job.count({ where: { status: "PUBLISHED" } }),
       db.jobApplication.count(),
       db.jobApplication.count({ where: { status: "SUBMITTED" } }),
+      db.enquiry.count({ where: { status: { in: ["NEW", "IN_REVIEW"] } } }),
+      db.enquiry.count({
+        where: { status: { in: ["NEW", "IN_REVIEW"] }, assignedToId: null },
+      }),
+      db.enquiry.count({
+        where: {
+          status: { in: ["NEW", "IN_REVIEW"] },
+          followUpAt: { lte: endOfTodayUtc() },
+        },
+      }),
     ]);
 
   return {
@@ -51,7 +64,18 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     openCareers,
     totalApplications,
     pendingApplications,
+    openEnquiries,
+    unassignedEnquiries,
+    followUpDue,
   };
+}
+
+/** 23:59:59.999 UTC of today — the inclusive upper bound for "due by today". */
+function endOfTodayUtc(): Date {
+  const now = new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999),
+  );
 }
 
 /**

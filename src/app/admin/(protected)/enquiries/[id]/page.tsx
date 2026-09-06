@@ -7,6 +7,7 @@ import {
   getAssignableAdmins,
 } from "@/lib/admin/enquiries";
 import { ENQUIRY_STATUS_LABEL, ENQUIRY_STATUS_TONE } from "@/lib/admin/enquiry-form";
+import { followUpOutcome } from "@/lib/admin/analytics-helpers";
 import { auditActionLabel } from "@/lib/admin/format";
 import {
   AdminPageHeader,
@@ -18,6 +19,7 @@ import {
 import { EnquiryStatusEditor } from "@/components/admin/enquiries/enquiry-status-editor";
 import { EnquiryAssignment } from "@/components/admin/enquiries/enquiry-assignment";
 import { EnquiryNotes } from "@/components/admin/enquiries/enquiry-notes";
+import { EnquiryFollowUp } from "@/components/admin/enquiries/enquiry-follow-up";
 import { DeleteEnquiryButton } from "@/components/admin/enquiries/delete-enquiry-button";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +79,30 @@ export default async function AdminEnquiryDetailPage({ params }: Context) {
           </div>
         }
       />
+
+      {/* Sub-line: age + follow-up status */}
+      <div className="-mt-4 flex flex-wrap items-center gap-2">
+        <AdminBadge tone="navy">
+          {enquiry.ageDays === 0 ? "Received today" : `${enquiry.ageDays}d old`}
+        </AdminBadge>
+        {enquiry.followUpAt ? (
+          <AdminBadge
+            tone={
+              followUpOutcome(enquiry.followUpAt) === "overdue"
+                ? "danger"
+                : followUpOutcome(enquiry.followUpAt) === "due-today"
+                  ? "warning"
+                  : "gold"
+            }
+          >
+            {followUpOutcome(enquiry.followUpAt) === "overdue"
+              ? "Follow-up overdue"
+              : followUpOutcome(enquiry.followUpAt) === "due-today"
+                ? "Follow-up due today"
+                : `Follow-up ${formatDate(enquiry.followUpAt)}`}
+          </AdminBadge>
+        ) : null}
+      </div>
 
       {/* Enquiry */}
       <AdminCard title="Enquiry">
@@ -143,6 +169,23 @@ export default async function AdminEnquiryDetailPage({ params }: Context) {
               />
             ) : (
               <p className="text-sm text-ink-soft">{enquiry.assignedTo?.name ?? "Unassigned"}</p>
+            )}
+          </div>
+          <div>
+            <p className="mb-2 text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">
+              Follow-up & contact
+            </p>
+            {canManage ? (
+              <EnquiryFollowUp
+                enquiryId={enquiry.id}
+                followUpAt={enquiry.followUpAt}
+                lastContactedAt={enquiry.lastContactedAt}
+              />
+            ) : (
+              <p className="text-sm text-ink-soft">
+                Follow-up: {enquiry.followUpAt ? formatDate(enquiry.followUpAt) : "—"} · Last
+                contacted: {enquiry.lastContactedAt ? formatDate(enquiry.lastContactedAt) : "—"}
+              </p>
             )}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

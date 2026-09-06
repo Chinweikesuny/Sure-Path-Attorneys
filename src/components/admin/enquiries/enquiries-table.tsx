@@ -6,6 +6,7 @@ import { EnquiryStatus } from "@prisma/client";
 import type { EnquiryListItem } from "@/lib/admin/enquiries";
 import { ENQUIRY_STATUS_LABEL, ENQUIRY_STATUS_OPTIONS, ENQUIRY_STATUS_TONE } from "@/lib/admin/enquiry-form";
 import { updateEnquiryStatus } from "@/lib/admin/enquiries-actions";
+import { followUpOutcome } from "@/lib/admin/analytics-helpers";
 import { AdminTable, AdminTableRow, AdminTableCell } from "@/components/admin/ui/admin-table";
 import { AdminBadge } from "@/components/admin/ui/admin-badge";
 import { AdminButton } from "@/components/admin/ui/admin-button";
@@ -52,7 +53,7 @@ export function EnquiriesTable({ enquiries }: EnquiriesTableProps) {
         </p>
       )}
       <AdminTable
-        headers={["From", "Contact", "Subject", "Status", "Assigned", "Date", "Actions"]}
+        headers={["From", "Contact", "Subject", "Status", "Assigned", "Date", "Age", "Actions"]}
         caption="Website enquiries"
       >
         {enquiries.map((enquiry) => (
@@ -98,6 +99,19 @@ export function EnquiriesTable({ enquiries }: EnquiriesTableProps) {
             </AdminTableCell>
             <AdminTableCell>
               <span className="text-xs text-ink-soft">{formatDate(enquiry.createdAt)}</span>
+            </AdminTableCell>
+            <AdminTableCell>
+              <div className="flex flex-col items-start gap-1">
+                <span className="text-xs text-ink-soft">
+                  {enquiry.ageDays === 0 ? "today" : `${enquiry.ageDays}d`}
+                </span>
+                {enquiry.followUpAt &&
+                  (followUpOutcome(enquiry.followUpAt) === "overdue" ? (
+                    <AdminBadge tone="danger">Overdue</AdminBadge>
+                  ) : followUpOutcome(enquiry.followUpAt) === "due-today" ? (
+                    <AdminBadge tone="warning">Due today</AdminBadge>
+                  ) : null)}
+              </div>
             </AdminTableCell>
             <AdminTableCell>
               <AdminButton size="sm" variant="ghost" href={`/admin/enquiries/${enquiry.id}`}>

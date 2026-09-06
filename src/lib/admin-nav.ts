@@ -45,6 +45,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         breadcrumb: "Dashboard",
       },
       {
+        href: "/admin/analytics",
+        label: "Analytics",
+        description: "Lead-operations figures",
+        permission: "ENQUIRY_VIEW",
+        breadcrumb: "Analytics",
+      },
+      {
         href: "/admin/notifications",
         label: "Notifications",
         description: "Attention items for you",

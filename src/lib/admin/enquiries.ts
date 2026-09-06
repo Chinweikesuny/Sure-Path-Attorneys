@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { EnquiryStatus, type Prisma } from "@prisma/client";
+import { elapsedDays } from "@/lib/admin/analytics-helpers";
 
 /**
  * Admin enquiries query layer.
@@ -20,6 +21,10 @@ export type EnquiryListItem = {
   assignedTo: { id: string; name: string } | null;
   createdAt: Date;
   noteCount: number;
+  followUpAt: Date | null;
+  lastContactedAt: Date | null;
+  /** Whole days since submission (derived, never stored). */
+  ageDays: number;
 };
 
 export type EnquiryAdmin = EnquiryListItem & {
@@ -92,6 +97,8 @@ const listSelect = {
   status: true,
   assignedTo: { select: { id: true, name: true } },
   createdAt: true,
+  followUpAt: true,
+  lastContactedAt: true,
   notes: { select: { id: true }, take: 1 },
 } as const;
 
@@ -112,6 +119,8 @@ function toListItem(row: {
   status: EnquiryStatus;
   assignedTo: { id: string; name: string } | null;
   createdAt: Date;
+  followUpAt: Date | null;
+  lastContactedAt: Date | null;
   notes: { id: string }[];
 }): EnquiryListItem {
   return {
@@ -124,6 +133,9 @@ function toListItem(row: {
     assignedTo: row.assignedTo,
     createdAt: row.createdAt,
     noteCount: row.notes.length,
+    followUpAt: row.followUpAt,
+    lastContactedAt: row.lastContactedAt,
+    ageDays: Math.max(0, elapsedDays(row.createdAt)),
   };
 }
 

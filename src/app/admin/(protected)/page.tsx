@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/rbac";
 import { getDashboardStats, getRecentActivity } from "@/lib/admin/dashboard";
+import { countUnreadNotifications } from "@/lib/notifications/service";
 import {
   auditActionLabel,
   auditEntityLabel,
@@ -39,9 +40,10 @@ export default async function AdminDashboardPage() {
   const role = current.admin.role;
   const firstName = current.admin.name.split(/\s+/)[0] || "Administrator";
 
-  const [stats, activity] = await Promise.all([
+  const [stats, activity, unreadCount] = await Promise.all([
     getDashboardStats(),
     getRecentActivity(6),
+    countUnreadNotifications(current.admin.id),
   ]);
 
   const visibleActions = QUICK_ACTIONS.filter((action) =>
@@ -76,6 +78,43 @@ export default async function AdminDashboardPage() {
           <AdminStat label="Open careers" value={stats.openCareers} />
           <AdminStat label="Total applications" value={stats.totalApplications} />
           <AdminStat label="Pending review" value={stats.pendingApplications} />
+        </div>
+      </section>
+
+      {/* Lead operations */}
+      <section aria-label="Lead operations">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-serif text-lg text-navy-900">Lead operations</h2>
+          <a
+            href="/admin/analytics"
+            className="text-sm text-gold-600 underline underline-offset-2 hover:text-navy-800"
+          >
+            View analytics →
+          </a>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <AdminStat
+            label="Open enquiries"
+            value={stats.openEnquiries}
+            hint={`${stats.unassignedEnquiries} unassigned`}
+          />
+          <AdminStat
+            label="Follow-ups due"
+            value={stats.followUpDue}
+            hint="By today, open enquiries"
+          />
+          <a href="/admin/notifications" className="block">
+            <AdminStat
+              label="Unread notifications"
+              value={unreadCount}
+              hint={unreadCount > 0 ? "Needs your attention" : "All caught up"}
+            />
+          </a>
+          <AdminStat
+            label="Pending applications"
+            value={stats.pendingApplications}
+            hint="Submitted, not yet actioned"
+          />
         </div>
       </section>
 

@@ -76,6 +76,9 @@ export type AuditAction =
   | "ENQUIRY_ASSIGNED"
   | "ENQUIRY_NOTE_ADDED"
   | "ENQUIRY_DELETED"
+  // Enquiries (Phase 20 — operational scheduling + report-lead export)
+  | "ENQUIRY_FOLLOW_UP_SET"
+  | "ENQUIRY_LAST_CONTACTED_SET"
   // Newsletter (Phase 15 — subscribers). Public subscribe/confirm/unsubscribe
   // flows deliberately write NO admin audit events; these cover only
   // administrator actions on the subscribers table.
@@ -83,6 +86,8 @@ export type AuditAction =
   | "SUBSCRIBER_REACTIVATED"
   | "SUBSCRIBER_DELETED"
   | "NEWSLETTER_EXPORTED"
+  // Reports (Phase 20 — administrator export of report download leads)
+  | "REPORT_LEADS_EXPORTED"
   // Administrator passwords (Phase 16 — self-service + reset). There is no
   // PASSWORD_RESET_REQUESTED: requesting a reset is deliberately unaudited to
   // avoid leaking account existence into the audit trail.

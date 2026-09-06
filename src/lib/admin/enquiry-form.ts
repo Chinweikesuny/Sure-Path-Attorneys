@@ -96,3 +96,21 @@ export function canTransitionEnquiryStatus(
   if (from === to) return false;
   return (TRANSITIONS[from] ?? []).includes(to);
 }
+
+/**
+ * Very conservative automatic spam heuristic (moved here from
+ * `enquiries-actions` so the unit suite can pin the behaviour without loading
+ * Next runtime modules). A submission is only auto-marked SPAM (still
+ * persisted, recoverable, never destroyed) when it BOTH contains an
+ * unsolicited URL AND a classic spam keyword. Genuine legal enquiries that
+ * merely mention a link or a common word are not affected, and the result is
+ * always overridable by an administrator.
+ */
+export function looksLikeSpam(draft: PublicEnquiryDraft): boolean {
+  const combined = `${draft.name} ${draft.email} ${draft.subject ?? ""} ${draft.message}`.toLowerCase();
+  const hasURL = /https?:\/\/|www\./.test(combined) || /\[url\s*=/i.test(combined);
+  if (!hasURL) return false;
+  return /\b(viagra|casino|lottery|porn|payday\s*loan|bitcoin|crypto|forex|penis|whatsapp\s*group|click\s*here\s*to\s*claim)\b/.test(
+    combined,
+  );
+}

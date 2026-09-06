@@ -7,7 +7,7 @@ import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { sendEnquiryNotifications } from "@/lib/email/enquiry-notifications";
-import { ENQUIRY_STATUS_LABEL, ENQUIRY_LIMITS, canTransitionEnquiryStatus } from "@/lib/admin/enquiry-form";
+import { ENQUIRY_STATUS_LABEL, ENQUIRY_LIMITS, canTransitionEnquiryStatus, looksLikeSpam } from "@/lib/admin/enquiry-form";
 import { createAdminNotifications } from "@/lib/notifications/service";
 import { truncateLabel } from "@/lib/notifications/types";
 import { sendEnquiryAssignmentEmail } from "@/lib/email/assignment";
@@ -85,22 +85,12 @@ function validateDraft(draft: PublicEnquiryDraft): EnquiryFormState | null {
 }
 
 /**
- * Very conservative automatic spam heuristic. A submission is only auto-marked
- * SPAM (still persisted, recoverable, never destroyed) when it BOTH contains an
- * unsolicited URL AND a classic spam keyword. Genuine legal enquiries that
- * merely mention a link or a common word are not affected, and the result is
- * always overridable by an administrator.
+ * Very conservative automatic spam heuristic — see `enquiry-form.ts`. A
+ * submission is only auto-marked SPAM (still persisted, recoverable, never
+ * destroyed) when it BOTH contains an unsolicited URL AND a classic spam
+ * keyword. Genuine legal enquiries that merely mention a link or a common word
+ * are not affected, and the result is always overridable by an administrator.
  */
-function looksLikeSpam(draft: PublicEnquiryDraft): boolean {
-  const combined = `${draft.name} ${draft.email} ${draft.subject ?? ""} ${draft.message}`.toLowerCase();
-  const hasUrl = /https?:\/\/|www\./.test(combined) || /\[url\s*=/i.test(combined);
-  if (!hasUrl) return false;
-  const spamToken =
-    /\b(viagra|casino|lottery|porn|payday\s*loan|bitcoin|crypto|forex|penis|whatsapp\s*group|click\s*here\s*to\s*claim)\b/.test(
-      combined,
-    );
-  return spamToken;
-}
 
 function isMissingRecord(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
@@ -384,6 +374,107 @@ export async function addEnquiryNote(
       return { error: "This enquiry no longer exists." };
     }
     return { error: "The note could not be saved." };
+  }
+}
+
+/** Set (or clear) an enquiry's follow-up reminder date (ENQUIRY_MANAGE).
+ *  Informational only — nothing is scheduled or emailed from here. */
+export async function setEnquiryFollowUp(
+  enquiryId: string,
+  followUpAt: string,
+): Promise<{ ok?: boolean; error?: string }> {
+  const current = await assertPermission("ENQUIRY_MANAGE");
+  if (!current) return { error: "You are not authorised to manage enquiries." };
+
+  const existing = await db.enquiry.findUnique({
+    where: { id: enquiryId },
+    select: { id: true, followUpAt: true },
+  });
+  if (!existing) return { error: "This enquiry no longer exists." };
+
+  const trimmed = (followUpAt ?? "").trim();
+  let next: Date | null = null;
+  if (trimmed) {
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      return { error: "Please choose a valid follow-up date." };
+    }
+    next = parsed;
+  }
+
+  const ctx = await logCtx(current.admin.id);
+
+  try {
+    await db.enquiry.update({
+      where: { id: enquiryId },
+      data: { followUpAt: next },
+    });
+
+    await logAudit({
+      ...ctx,
+      action: "ENQUIRY_FOLLOW_UP_SET",
+      entityType: "Enquiry",
+      entityId: enquiryId,
+      metadata: {
+        from: existing.followUpAt ? existing.followUpAt.toISOString() : null,
+        to: next ? next.toISOString() : null,
+      },
+    });
+
+    return { ok: true };
+  } catch (error) {
+    if (isMissingRecord(error)) {
+      return { error: "This enquiry no longer exists." };
+    }
+    return { error: "The follow-up date could not be saved." };
+  }
+}
+
+/** Record when an enquiry was last contacted (ENQUIRY_MANAGE). */
+export async function setEnquiryLastContacted(
+  enquiryId: string,
+  at: string,
+): Promise<{ ok?: boolean; error?: string }> {
+  const current = await assertPermission("ENQUIRY_MANAGE");
+  if (!current) return { error: "You are not authorised to manage enquiries." };
+
+  const existing = await db.enquiry.findUnique({
+    where: { id: enquiryId },
+    select: { id: true, lastContactedAt: true },
+  });
+  if (!existing) return { error: "This enquiry no longer exists." };
+
+  const trimmed = (at ?? "").trim();
+  const next = new Date(trimmed);
+  if (!trimmed || Number.isNaN(next.getTime())) {
+    return { error: "Please provide a valid contact timestamp." };
+  }
+
+  const ctx = await logCtx(current.admin.id);
+
+  try {
+    await db.enquiry.update({
+      where: { id: enquiryId },
+      data: { lastContactedAt: next },
+    });
+
+    await logAudit({
+      ...ctx,
+      action: "ENQUIRY_LAST_CONTACTED_SET",
+      entityType: "Enquiry",
+      entityId: enquiryId,
+      metadata: {
+        from: existing.lastContactedAt ? existing.lastContactedAt.toISOString() : null,
+        to: next.toISOString(),
+      },
+    });
+
+    return { ok: true };
+  } catch (error) {
+    if (isMissingRecord(error)) {
+      return { error: "This enquiry no longer exists." };
+    }
+    return { error: "The contact timestamp could not be saved." };
   }
 }
 

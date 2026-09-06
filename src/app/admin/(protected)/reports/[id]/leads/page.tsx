@@ -13,6 +13,7 @@ import {
   AdminBreadcrumbs,
 } from "@/components/admin/ui";
 import { ReportLeadsTable } from "@/components/admin/reports/report-leads-table";
+import { ReportLeadsExport } from "@/components/admin/reports/report-leads-export";
 import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
 
 export const dynamic = "force-dynamic";
@@ -87,9 +88,12 @@ export default async function AdminReportLeadsPage({
         title={`Leads — ${report.title}`}
         description={`${total} download lead${total === 1 ? "" : "s"} recorded for this report.`}
         action={
-          <AdminButton href={`/admin/reports/${report.id}`} variant="secondary" size="sm">
-            Back to editor
-          </AdminButton>
+          <div className="flex items-center gap-2">
+            <ReportLeadsExport reportId={id} title={report.title} />
+            <AdminButton href={`/admin/reports/${report.id}`} variant="secondary" size="sm">
+              Back to editor
+            </AdminButton>
+          </div>
         }
       />
 

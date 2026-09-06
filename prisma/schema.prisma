@@ -433,6 +433,11 @@ model Enquiry {
   assignedTo  AdminUser?    @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
   respondedAt DateTime?
   closedAt    DateTime?
+  // Operational scheduling for the triage workflow (Phase 20). Follow-up is an
+  // informational reminder for administrators; nothing is ever emitted without
+  // a scheduler in place.
+  followUpAt      DateTime?
+  lastContactedAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -441,6 +446,7 @@ model Enquiry {
   @@index([status, createdAt])
   @@index([email])
   @@index([assignedToId])
+  @@index([status, followUpAt])
   @@map("enquiries")
 }
 
