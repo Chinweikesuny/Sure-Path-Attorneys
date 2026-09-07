@@ -161,6 +161,8 @@ model TeamMember {
   email       String?       @unique
   photoUrl    String?
   photoAlt    String?
+  photoMediaId String?
+  photoMedia    Media?       @relation("TeamPhoto", fields: [photoMediaId], references: [id], onDelete: SetNull)
   featured    Boolean       @default(false)
   order       Int           @default(0)
   status      PublishStatus @default(DRAFT)
@@ -176,6 +178,7 @@ model TeamMember {
 
   @@index([status, order])
   @@index([status, featured])
+  @@index([photoMediaId])
   @@map("team_members")
 }
 
@@ -241,6 +244,8 @@ model Article {
   body        String        // Markdown (rendered at request time)
   coverUrl    String?
   coverAlt    String?
+  coverMediaId String?
+  coverMedia    Media?       @relation("ArticleCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
   authorId    String
   author      TeamMember    @relation(fields: [authorId], references: [id])
   categoryId  String
@@ -257,6 +262,7 @@ model Article {
   @@index([status, publishedAt])
   @@index([authorId])
   @@index([categoryId])
+  @@index([coverMediaId])
   @@map("articles")
 }
 
@@ -490,6 +496,8 @@ model Media {
   applicationCvs JobApplication[] @relation("ApplicationCv")
   reportCovers MonthlyReport[] @relation("ReportCover")
   reportPdfs   MonthlyReport[] @relation("ReportPdf")
+  articleCovers Article[]    @relation("ArticleCover")
+  teamPhotos    TeamMember[] @relation("TeamPhoto")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
