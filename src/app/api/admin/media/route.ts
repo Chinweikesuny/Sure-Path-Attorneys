@@ -8,9 +8,46 @@ import { deleteObject, getStorageBackend, publicObjectUrl } from "@/lib/storage"
 import { buildObjectKey, assertValidObjectKey } from "@/lib/storage/keys";
 import { UPLOAD_POLICY, validateUpload } from "@/lib/storage/validate";
 import { sniffObject } from "@/lib/storage/sniff";
+import { isPlacementKind } from "@/lib/admin/media-placement";
+import { listPickableMedia } from "@/lib/admin/media-picker";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+/**
+ * GET /api/admin/media
+ *
+ * Media Picker read path. Requires MEDIA_VIEW. Returns PUBLIC image assets
+ * eligible for the requested `placement` (article-cover | team-photo),
+ * optionally narrowed by the `q` search term and paginated by `page` (24/page,
+ * newest first). The server is the sole authority over eligibility: the
+ * placement maps to the allowed Media kinds and PRIVATE assets are never
+ * returned. Selection is re-validated against the DB on every save.
+ */
+export async function GET(request: Request) {
+  const actor = await assertPermission("MEDIA_VIEW");
+  if (!actor) {
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  }
+
+  const url = new URL(request.url);
+  const placement = url.searchParams.get("placement") ?? "";
+  if (!isPlacementKind(placement)) {
+    return NextResponse.json({ error: "INVALID_PLACEMENT" }, { status: 400 });
+  }
+
+  const q = url.searchParams.get("q")?.trim().slice(0, 200) ?? undefined;
+  const rawPage = url.searchParams.get("page");
+  const page = rawPage ? Number.parseInt(rawPage, 10) : 1;
+
+  const result = await listPickableMedia({
+    placement,
+    q: q || undefined,
+    page: Number.isFinite(page) ? page : 1,
+  });
+
+  return NextResponse.json(result);
+}
 
 /**
  * POST /api/admin/media

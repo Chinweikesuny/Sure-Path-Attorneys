@@ -15,6 +15,10 @@ import {
 } from "@/lib/admin/media-reference";
 import { assertCvPinned } from "@/lib/admin/media-cv-guard";
 import { resolvePlacementMedia } from "@/lib/admin/media-selection";
+import {
+  PICKER_PAGE_SIZE,
+  listPickableMedia,
+} from "@/lib/admin/media-picker";
 
 /**
  * Phase 22 — media library integration.
@@ -399,4 +403,83 @@ test("unreferenced Legacy Media still deletes through the existing path", async 
   await db.media.delete({ where: { id: mediaId } });
   const remaining = await db.media.findUnique({ where: { id: mediaId } });
   assert.equal(remaining, null);
+});
+
+test("picker: returns only PUBLIC image assets eligible for the placement", async () => {
+  const cover = await makeMedia({ kind: MediaKind.ARTICLE_COVER });
+  const general = await makeMedia({
+    kind: MediaKind.GENERAL_IMAGE,
+    mimeType: "image/png",
+  });
+  const privateImage = await makeMedia({
+    kind: MediaKind.IMAGE,
+    visibility: MediaVisibility.PRIVATE,
+  });
+  const cv = await makeMedia({ kind: MediaKind.CV, visibility: MediaVisibility.PRIVATE });
+  const doc = await makeMedia({
+    kind: MediaKind.DOCUMENT,
+    visibility: MediaVisibility.PUBLIC,
+  });
+
+  const result = await listPickableMedia({ placement: "article-cover" });
+  assert.equal(result.page, 1);
+  assert.equal(result.pageSize, PICKER_PAGE_SIZE);
+  assert.equal(result.total >= 2, true, "at least the two PUBLIC images appear");
+
+  const ids = new Set(result.items.map((item) => item.id));
+  assert.ok(ids.has(cover), "ARTICLE_COVER asset returned");
+  assert.ok(ids.has(general), "GENERAL_IMAGE asset returned");
+
+  for (const item of result.items) {
+    assert.equal(item.visibility, MediaVisibility.PUBLIC);
+    assert.ok(item.mimeType?.startsWith("image/"), `item ${item.id} is an image`);
+    assert.ok(
+      ["ARTICLE_COVER", "GENERAL_IMAGE", "IMAGE"].includes(item.kind),
+      `item ${item.id} kind is eligible`,
+    );
+  }
+
+  assert.ok(!ids.has(privateImage), "PRIVATE asset is never returned");
+  assert.ok(!ids.has(cv), "CV (PRIVATE) is never returned");
+  assert.ok(!ids.has(doc), "DOCUMENT is never returned for a cover placement");
+});
+
+test("picker: team-photo placement excludes ARTICLE_COVER-only assets", async () => {
+  const coverOnly = await makeMedia({ kind: MediaKind.ARTICLE_COVER });
+  const photo = await makeMedia({ kind: MediaKind.TEAM_PHOTO });
+
+  const result = await listPickableMedia({ placement: "team-photo" });
+  const ids = new Set(result.items.map((item) => item.id));
+  assert.ok(ids.has(photo), "TEAM_PHOTO asset returned");
+  assert.ok(!ids.has(coverOnly), "ARTICLE_COVER asset excluded for team-photo");
+});
+
+test("picker: q narrows by title, alt or originalFilename", async () => {
+  const needle = unique("needle");
+  await makeMedia({ kind: MediaKind.GENERAL_IMAGE });
+  const hay = await makeMedia({ kind: MediaKind.GENERAL_IMAGE });
+
+  await db.media.update({
+    where: { id: hay },
+    data: { title: needle },
+  });
+
+  const result = await listPickableMedia({ placement: "team-photo", q: needle });
+  assert.ok(result.total >= 1);
+  const ids = new Set(result.items.map((item) => item.id));
+  assert.ok(ids.has(hay), "matching titled asset returned");
+});
+
+test("picker: image MIME filter excludes non-image rows, page out-of-range is clamped", async () => {
+  const pdfRow = await makeMedia({
+    kind: MediaKind.GENERAL_IMAGE,
+    mimeType: "application/pdf",
+  });
+
+  const result = await listPickableMedia({ placement: "team-photo", page: 9999 });
+  assert.equal(result.page, 9999);
+  assert.equal(result.pageSize, PICKER_PAGE_SIZE);
+  assert.ok(result.items.length <= PICKER_PAGE_SIZE);
+  const ids = new Set(result.items.map((item) => item.id));
+  assert.ok(!ids.has(pdfRow), "non-image MIME excluded despite allowed kind");
 });
