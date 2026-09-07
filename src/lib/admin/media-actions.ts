@@ -239,11 +239,12 @@ export async function deleteMedia(formData: FormData): Promise<MediaFormState> {
     };
   }
 
-  // Phase 8 — direct MonthlyReport cover/PDF relations (exact FK guard).
-  const reportReference = await mediaReferenceForIds([id]);
-  if (reportReference) {
+  // Direct Media relations (Phase 8 reports; Phase 22 article covers and team
+  // photos). Application-level block — `SET NULL` is only a DB safety net.
+  const mediaReference = await mediaReferenceForIds([id]);
+  if (mediaReference) {
     return {
-      error: `${existing.title ?? "This asset"} is used as the cover or PDF of the report "${reportReference.label}". Remove the reference before deleting.`,
+      error: `${existing.title ?? "This asset"} is used by the ${mediaReference.model} "${mediaReference.label}". Remove the reference before deleting.`,
     };
   }
 
