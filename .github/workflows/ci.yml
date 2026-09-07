@@ -32,6 +32,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/surepath_check
+      AUTH_SECRET: ci-only-test-secret-not-for-production-32-chars
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,7 +52,7 @@ jobs:
       - name: Apply migrations
         run: npx prisma migrate deploy
       - name: Verify migration status
-        run: npx prisma migrate status --exit-code
+        run: npx prisma migrate status
       - name: Check schema is in sync with the migrated database
         run: npx prisma migrate diff --from-schema prisma/schema.prisma --to-config-datasource --exit-code
       - name: Production build
@@ -108,6 +109,6 @@ jobs:
       - name: Apply migrations
         run: npx prisma migrate deploy
       - name: Verify migration status
-        run: npx prisma migrate status --exit-code
+        run: npx prisma migrate status
       - name: Database-backed tests
         run: npm run test:db
