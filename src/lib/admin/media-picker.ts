@@ -100,3 +100,21 @@ export async function listPickableMedia(
 
   return { items, total, page, pageSize: PICKER_PAGE_SIZE };
 }
+
+/**
+ * Resolve an existing FK into a picker item so editors can render the current
+ * selection (and its thumbnail) before the user makes any change. Unlike the
+ * list query this does not filter by eligibility: a row that has since become
+ * private or changed kind is still displayed, and the save path re-validates it.
+ */
+export async function getPickerItem(id: string): Promise<MediaPickerItem | null> {
+  const row = await db.media.findUnique({
+    where: { id },
+    select: pickerSelect,
+  });
+  if (!row) return null;
+  return {
+    ...row,
+    sizeBytes: row.sizeBytes === null ? null : Number(row.sizeBytes),
+  };
+}
