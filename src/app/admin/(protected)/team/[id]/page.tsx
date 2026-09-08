@@ -5,6 +5,7 @@ import {
   getPracticeAreasForSelect,
 } from "@/lib/admin/team";
 import type { TeamMemberDraft } from "@/lib/admin/team-form";
+import { getPickerItem } from "@/lib/admin/media-picker";
 import {
   AdminPageHeader,
   AdminButton,
@@ -40,6 +41,8 @@ function toDraft(member: NonNullable<Awaited<ReturnType<typeof getTeamMemberAdmi
     languages: member.languages,
     email: member.email,
     photoUrl: member.photoUrl,
+    photoMediaId: member.photoMediaId,
+    photoImageMode: "preserve",
     photoAlt: member.photoAlt,
     featured: member.featured,
     order: member.order,
@@ -65,6 +68,8 @@ export default async function AdminTeamEditPage({ params, searchParams }: {
   ]);
 
   if (!member) notFound();
+
+  const photo = member.photoMediaId ? await getPickerItem(member.photoMediaId) : null;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
@@ -104,6 +109,7 @@ export default async function AdminTeamEditPage({ params, searchParams }: {
         <TeamMemberForm
           mode="edit"
           initial={toDraft(member)}
+          initialPhoto={photo}
           practiceAreaOptions={practiceAreaOptions}
           role={current.admin.role}
         />

@@ -8,12 +8,14 @@ import type {
   TeamFormState,
   TeamMemberDraft,
 } from "@/lib/admin/team-form";
+import type { MediaPickerItem } from "@/lib/admin/media-picker";
 import { slugify } from "@/lib/slugify";
 import { hasPermission } from "@/lib/auth/rbac";
 import { saveTeamMember } from "@/lib/admin/team-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, ReversibleList, inputClass } from "@/components/admin/team/fields";
 import { PracticeAreaChecklist } from "@/components/admin/team/practice-area-checklist";
+import { MediaPickerField } from "@/components/admin/media/media-picker-field";
 
 const STATUS_LABEL: Record<PublishStatus, string> = {
   [PublishStatus.DRAFT]: "Draft",
@@ -24,6 +26,8 @@ const STATUS_LABEL: Record<PublishStatus, string> = {
 type TeamMemberFormProps = {
   mode: "create" | "edit";
   initial?: TeamMemberDraft;
+  /** Resolved from the row's existing photoMediaId for the picker preview. */
+  initialPhoto?: MediaPickerItem | null;
   practiceAreaOptions: PracticeAreaOption[];
   role: AdminRole;
 };
@@ -44,6 +48,8 @@ function blankDraft(): TeamMemberDraft {
     languages: [""],
     email: null,
     photoUrl: null,
+    photoMediaId: null,
+    photoImageMode: "preserve",
     photoAlt: null,
     featured: false,
     order: 0,
@@ -57,12 +63,14 @@ function blankDraft(): TeamMemberDraft {
 export function TeamMemberForm({
   mode,
   initial,
+  initialPhoto = null,
   practiceAreaOptions,
   role,
 }: TeamMemberFormProps) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(saveTeamMember, {} as TeamFormState);
   const [draft, setDraft] = useState<TeamMemberDraft>(initial ?? blankDraft());
+  const [photoItem, setPhotoItem] = useState<MediaPickerItem | null>(initialPhoto);
   const [slugTouched, setSlugTouched] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -70,6 +78,8 @@ export function TeamMemberForm({
   const canEdit = hasPermission(role, "TEAM_EDIT");
   const canPublish = hasPermission(role, "TEAM_PUBLISH");
   const canArchive = hasPermission(role, "TEAM_DELETE");
+  const canBrowseMedia = hasPermission(role, "MEDIA_VIEW");
+  const canUploadMedia = hasPermission(role, "MEDIA_UPLOAD");
 
   const fieldErrors = state.fieldErrors ?? {};
 
@@ -90,6 +100,42 @@ export function TeamMemberForm({
     setDraft((prev) => ({ ...prev, slug: value.trim() }));
   }
 
+  function handlePhotoSelect(item: MediaPickerItem) {
+    setPhotoItem(item);
+    setDraft((prev) => ({
+      ...prev,
+      photoMediaId: item.id,
+      photoImageMode: "select",
+      photoUrl: item.url,
+    }));
+  }
+
+  function handlePhotoRemove() {
+    setPhotoItem(null);
+    setDraft((prev) => {
+      const hadFk = Boolean(initial?.photoMediaId);
+      return {
+        ...prev,
+        photoMediaId: null,
+        // Removing a previously-saved library selection must clear it server-side;
+        // a legacy-only row just returns to "preserve" (nothing persisted).
+        photoImageMode: hadFk ? "clear" : "preserve",
+        photoUrl: initial?.photoUrl ?? null,
+      };
+    });
+  }
+
+  function handleLegacyPhotoUrl(value: string | null) {
+    // Legacy editing is only surfaced when the profile has no library FK, so
+    // "preserve" keeps exactly the text the editor submits.
+    setDraft((prev) => ({
+      ...prev,
+      photoMediaId: null,
+      photoImageMode: "preserve",
+      photoUrl: value,
+    }));
+  }
+
   /** Set the hidden status input to the workflow of the button that was pressed. */
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -108,6 +154,9 @@ export function TeamMemberForm({
       <input type="hidden" name="status" value={draft.status} />
       <input type="hidden" name="slug" value={draft.slug} />
       <input type="hidden" name="featured" value={draft.featured ? "on" : ""} />
+      <input type="hidden" name="photoUrl" value={draft.photoUrl ?? ""} />
+      <input type="hidden" name="photoMediaId" value={draft.photoMediaId ?? ""} />
+      <input type="hidden" name="photoImageMode" value={draft.photoImageMode} />
 
       {state.error && (
         <div
@@ -280,18 +329,19 @@ export function TeamMemberForm({
       {/* Presentation */}
       <FormSection title="Website presentation">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label="Profile photograph URL"
-            htmlFor="photoUrl"
-            hint="Reference to the object-storage public URL. Upload infrastructure is not configured yet."
-          >
-            <TextInput
-              name="photoUrl"
-              value={draft.photoUrl ?? ""}
-              onChange={(v) => setField("photoUrl", v || null)}
-              placeholder="https://assets.surepath.ng/team/adaeze.jpg"
-            />
-          </Field>
+          <MediaPickerField
+            label="Profile photograph"
+            placement="team-photo"
+            selected={photoItem}
+            onChange={(item) => (item ? handlePhotoSelect(item) : handlePhotoRemove())}
+            allowBrowse={canBrowseMedia}
+            allowUpload={canUploadMedia}
+            canUseLegacyUrl={!initial?.photoMediaId}
+            legacyUrl={draft.photoUrl}
+            onLegacyUrlChange={handleLegacyPhotoUrl}
+            error={fieldErrors.photoMediaId}
+            hint="Public images from the media library; selected images are re-validated before saving."
+          />
           <Field label="Photo alt text" htmlFor="photoAlt">
             <TextInput
               name="photoAlt"

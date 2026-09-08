@@ -41,6 +41,7 @@ export type TeamMemberAdmin = {
   languages: string[];
   email: string | null;
   photoUrl: string | null;
+  photoMediaId: string | null;
   photoAlt: string | null;
   featured: boolean;
   order: number;
@@ -168,6 +169,7 @@ export async function getTeamMemberAdmin(id: string): Promise<TeamMemberAdmin | 
       languages: true,
       email: true,
       photoUrl: true,
+      photoMediaId: true,
       photoAlt: true,
       featured: true,
       order: true,
@@ -202,6 +204,7 @@ export async function getTeamMemberBySlugForPreview(slug: string): Promise<TeamM
       languages: true,
       email: true,
       photoUrl: true,
+      photoMediaId: true,
       photoAlt: true,
       featured: true,
       order: true,

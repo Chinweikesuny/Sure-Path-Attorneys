@@ -1,4 +1,5 @@
 import type { PublishStatus } from "@prisma/client";
+import type { MediaIntentMode } from "@/lib/admin/media-resolution";
 
 /**
  * Shared team-editor contract between the client form and the server actions.
@@ -7,6 +8,8 @@ import type { PublishStatus } from "@prisma/client";
  * values through FormData and the server actions are the only writers to the
  * database. No Prisma model instances ever cross the client boundary.
  */
+
+export type { MediaIntentMode };
 
 /** The editable shape of a team member as presented by the editor. */
 export type TeamMemberDraft = {
@@ -25,7 +28,15 @@ export type TeamMemberDraft = {
   barAdmissions: string[];
   languages: string[];
   email: string | null;
+  /**
+   * Profile photograph state (Phase 22). `photoUrl` is the derived/legacy URL
+   * the public site renders; `photoMediaId` links the Media Library row when
+   * one is selected; `photoImageMode` carries the explicit preserve/select/
+   * clear intent. The server re-validates selection on every save.
+   */
   photoUrl: string | null;
+  photoMediaId: string | null;
+  photoImageMode: MediaIntentMode;
   photoAlt: string | null;
   featured: boolean;
   order: number;
@@ -46,6 +57,7 @@ export type TeamFormFieldErrors = {
   order?: string;
   practiceAreas?: string;
   bio?: string;
+  photoMediaId?: string;
   status?: string;
 };
 

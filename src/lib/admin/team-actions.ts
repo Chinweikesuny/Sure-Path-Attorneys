@@ -9,6 +9,11 @@ import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
 import type { TeamFormState, TeamMemberDraft } from "@/lib/admin/team-form";
+import {
+  isMediaIntentMode,
+  resolveMediaIntent,
+  type MediaResolution,
+} from "@/lib/admin/media-resolution";
 
 /**
  * Team CMS mutations.
@@ -66,6 +71,11 @@ function parseDraft(formData: FormData): TeamMemberDraft {
     ? (rawStatus as PublishStatus)
     : PublishStatus.DRAFT;
 
+  const rawMode = formData.get("photoImageMode")?.toString() ?? "preserve";
+  const photoImageMode: TeamMemberDraft["photoImageMode"] = isMediaIntentMode(rawMode)
+    ? rawMode
+    : "preserve";
+
   return {
     id: nullable(formData, "id") ?? undefined,
     name: nonEmpty(formData, "name"),
@@ -82,6 +92,8 @@ function parseDraft(formData: FormData): TeamMemberDraft {
     languages: lines(formData, "languages"),
     email: nullable(formData, "email"),
     photoUrl: nullable(formData, "photoUrl"),
+    photoMediaId: nullable(formData, "photoMediaId"),
+    photoImageMode,
     photoAlt: nullable(formData, "photoAlt"),
     featured: formData.get("featured") === "on",
     order: Number.parseInt(formData.get("order")?.toString() ?? "0", 10) || 0,
@@ -92,6 +104,33 @@ function parseDraft(formData: FormData): TeamMemberDraft {
       ...new Set(formData.getAll("practiceAreaIds").map((id) => id.toString().trim()).filter(Boolean)),
     ].slice(0, MAX_PRACTICE_AREAS),
   };
+}
+
+/**
+ * Resolve the profile-photo intent against the DB and fold the outcome into
+ * the payload. On failure, returns the field error for the picker.
+ */
+async function resolvePhotoForSave(
+  draft: TeamMemberDraft,
+  existingMediaId: string | null,
+): Promise<
+  { ok: true; photoUrl: string | null; photoMediaId: string | null } | { ok: false; state: TeamFormState }
+> {
+  const resolution: MediaResolution = await resolveMediaIntent(
+    "team-photo",
+    { mode: draft.photoImageMode, mediaId: draft.photoMediaId, legacyUrl: draft.photoUrl },
+    existingMediaId,
+  );
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      state: {
+        error: "Please correct the highlighted fields.",
+        fieldErrors: { photoMediaId: resolution.error },
+      },
+    };
+  }
+  return { ok: true, photoUrl: resolution.url, photoMediaId: resolution.mediaId };
 }
 
 /** Lightweight field validation; DB-backed checks (uniqueness, FKs) follow. */
@@ -182,7 +221,10 @@ function statusPermission(
   return { allowed: true };
 }
 
-function draftToData(draft: TeamMemberDraft) {
+function draftToData(
+  draft: TeamMemberDraft,
+  photo: { photoUrl: string | null; photoMediaId: string | null },
+) {
   return {
     name: draft.name,
     slug: draft.slug,
@@ -197,7 +239,8 @@ function draftToData(draft: TeamMemberDraft) {
     barAdmissions: draft.barAdmissions,
     languages: draft.languages,
     email: draft.email,
-    photoUrl: draft.photoUrl,
+    photoUrl: photo.photoUrl,
+    photoMediaId: photo.photoMediaId,
     photoAlt: draft.photoAlt,
     featured: draft.featured,
     order: draft.order,
@@ -231,6 +274,9 @@ export async function createTeamMember(
     return { fieldErrors: { practiceAreas: "One or more practice areas no longer exist." } };
   }
 
+  const photo = await resolvePhotoForSave(draft, null);
+  if (!photo.ok) return photo.state;
+
   const { ipAddress, userAgent } = await requestContext();
 
   let createdId: string;
@@ -238,7 +284,7 @@ export async function createTeamMember(
     const created = await db.$transaction(async (tx) => {
       return tx.teamMember.create({
         data: {
-          ...draftToData(draft),
+          ...draftToData(draft, photo),
           practiceAreas: {
             connect: draft.practiceAreaIds.map((id) => ({ id })),
           },
@@ -307,13 +353,19 @@ export async function updateTeamMember(
   if (!statusGate.allowed) return { error: statusGate.reason };
 
   const [existing, missing] = await Promise.all([
-    db.teamMember.findUnique({ where: { id }, select: { id: true, status: true, name: true, slug: true } }),
+    db.teamMember.findUnique({
+      where: { id },
+      select: { id: true, status: true, name: true, slug: true, photoMediaId: true },
+    }),
     missingPracticeAreaIds(draft.practiceAreaIds),
   ]);
   if (!existing) return { error: "This team member no longer exists." };
   if (missing.length > 0) {
     return { fieldErrors: { practiceAreas: "One or more practice areas no longer exist." } };
   }
+
+  const photo = await resolvePhotoForSave(draft, existing.photoMediaId);
+  if (!photo.ok) return photo.state;
 
   const { ipAddress, userAgent } = await requestContext();
 
@@ -322,7 +374,7 @@ export async function updateTeamMember(
       await tx.teamMember.update({
         where: { id },
         data: {
-          ...draftToData(draft),
+          ...draftToData(draft, photo),
           practiceAreas: { set: draft.practiceAreaIds.map((areaId) => ({ id: areaId })) },
         },
         select: { id: true },
