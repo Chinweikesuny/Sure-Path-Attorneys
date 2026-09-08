@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
-import { hashNewsletterToken, isTokenExpired } from "@/lib/newsletter/tokens";
+import { resolveUnsubscribeToken } from "@/lib/newsletter/unsubscribe";
 import { UnsubscribeNewsletterForm } from "@/components/newsletter/unsubscribe-newsletter-form";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
@@ -27,6 +26,9 @@ function info(title: string, message: string): Verdict {
  * read-only and renders the action page — no mutation. The unsubscribe
  * transition runs exclusively inside the Server Action (POST) so email clients
  * and link prefetchers can never unsubscribe anyone by loading the URL.
+ * Resolution uses the shared `resolveUnsubscribeToken` (which understands both
+ * subscriber-level and per-campaign recipient tokens), so a campaign email's
+ * unsubscribe link renders this form exactly like a subscriber-link does.
  */
 export default async function NewsletterUnsubscribePage({
   searchParams,
@@ -44,16 +46,13 @@ export default async function NewsletterUnsubscribePage({
       "This unsubscribe link could not be found. It may have expired or already been used. If you no longer wish to receive the newsletter, contact the firm and we will remove your address manually.",
     );
   } else {
-    const row = await db.subscriber.findFirst({
-      where: { unsubscribeTokenHash: hashNewsletterToken(token) },
-      select: { status: true, unsubscribeTokenExpiresAt: true },
-    });
-    if (!row || isTokenExpired(row.unsubscribeTokenExpiresAt)) {
+    const resolved = await resolveUnsubscribeToken(token);
+    if (!resolved) {
       verdict = info(
         "Checking your link",
         "This unsubscribe link is invalid or has expired. If you no longer wish to receive the newsletter, contact the firm and we will remove your address manually.",
       );
-    } else if (row.status === "UNSUBSCRIBED") {
+    } else if (resolved.status === "UNSUBSCRIBED") {
       verdict = info(
         "Already unsubscribed",
         "You're already unsubscribed from the newsletter. No further emails will be sent to you.",

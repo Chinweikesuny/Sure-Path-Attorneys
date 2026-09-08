@@ -17,6 +17,10 @@ import {
   newsletterBaseUrl,
   sendSubscriptionConfirmationEmail,
 } from "@/lib/newsletter/emails";
+import {
+  performSubscriberUnsubscribe,
+  resolveUnsubscribeToken,
+} from "@/lib/newsletter/unsubscribe";
 
 /**
  * Public newsletter flows (Phase 15 — double opt-in).
@@ -277,37 +281,20 @@ export async function unsubscribeNewsletter(
   const token = formData.get("token")?.toString()?.trim() ?? "";
   if (!token) return { error: INVALID_LINK_MESSAGE };
 
-  const row = await db.subscriber.findFirst({
-    where: { unsubscribeTokenHash: hashNewsletterToken(token) },
-    select: { id: true, status: true, unsubscribeTokenExpiresAt: true },
-  });
-
-  if (!row) return { ok: true, message: INVALID_LINK_MESSAGE };
-  if (isTokenExpired(row.unsubscribeTokenExpiresAt)) {
-    return { ok: true, message: INVALID_LINK_MESSAGE };
-  }
-  if (row.status === "UNSUBSCRIBED") {
+  // Shared resolver (Phase 23): understands BOTH the subscriber-level token and
+  // the per-campaign recipient token, and enforces each token's own expiry.
+  const resolved = await resolveUnsubscribeToken(token);
+  if (!resolved) return { ok: true, message: INVALID_LINK_MESSAGE };
+  if (resolved.status === "UNSUBSCRIBED") {
     return { ok: true, message: "You're already unsubscribed from the newsletter." };
   }
 
   try {
-    await db.$transaction(async (tx) => {
-      await tx.subscriber.update({
-        where: { id: row.id },
-        data: {
-          status: "UNSUBSCRIBED",
-          unsubscribedAt: new Date(),
-          // Invalidate the whole token pair: every public link dies with the
-          // opt-out and any future re-subscription restarts double opt-in.
-          confirmTokenHash: null,
-          confirmTokenExpiresAt: null,
-          unsubscribeTokenHash: null,
-          unsubscribeTokenExpiresAt: null,
-        },
-        select: { id: true },
-      });
-    });
-    console.info("[newsletter] subscriber unsubscribed via public link", { subscriberId: row.id });
+    // The transactional opt-out (subscriber → UNSUBSCRIBED + token pair cleared
+    // + every campaign-recipient token invalidated) lives in the shared,
+    // framework-free `unsubscribe` module so the DB-backed suite can pin it.
+    await performSubscriberUnsubscribe(resolved.subscriberId);
+    console.info("[newsletter] subscriber unsubscribed via public link", { subscriberId: resolved.subscriberId });
     return { ok: true, message: "You've been unsubscribed from the newsletter." };
   } catch {
     return { error: "We couldn't process your unsubscribe right now. Please try again." };

@@ -133,6 +133,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permission: "NEWSLETTER_VIEW",
         breadcrumb: "Newsletter",
       },
+      {
+        href: "/admin/newsletter/campaigns",
+        label: "Campaigns",
+        description: "Newsletter broadcasts",
+        permission: "NEWSLETTER_VIEW",
+        breadcrumb: "Campaigns",
+      },
     ],
   },
   {

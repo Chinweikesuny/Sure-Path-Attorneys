@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/*.test.ts",
     "test:unit": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/validate.test.ts tests/phase18.test.ts tests/phase20-pure.test.ts tests/phase21-pure.test.ts tests/media-placement-pure.test.ts",
-    "test:db": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/notifications.test.ts tests/search.test.ts tests/phase20.test.ts tests/phase21.test.ts tests/media.test.ts tests/media-resolution.test.ts"
+    "test:db": "node --env-file-if-exists=.env.local --import ./tests/hooks/register.mjs --test tests/notifications.test.ts tests/search.test.ts tests/phase20.test.ts tests/phase21.test.ts tests/media.test.ts tests/media-resolution.test.ts tests/transactional.test.ts tests/campaign.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1126.0",
@@ -26,6 +26,7 @@
     "react-dom": "19.2.8",
     "react-markdown": "^10.1.0",
     "rehype-sanitize": "^6.0.0",
+    "rehype-stringify": "^10.0.1",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {

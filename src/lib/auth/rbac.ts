@@ -70,6 +70,9 @@ export const PERMISSIONS = [
   // CSV export — subscriber emails are personal data, so EDITOR is excluded.
   "NEWSLETTER_VIEW",
   "NEWSLETTER_MANAGE",
+  // Phase 23: sending a broadcast is a high-impact, personal-data action, so
+  // only the administrator tier (SUPER_ADMIN/ADMIN) may send; EDITOR never does.
+  "NEWSLETTER_SEND",
   // Site
   "SITE_SETTINGS_VIEW",
   "SITE_SETTINGS_EDIT",
@@ -203,6 +206,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ENQUIRY_DELETE",
     "NEWSLETTER_VIEW",
     "NEWSLETTER_MANAGE",
+    "NEWSLETTER_SEND",
     "SITE_SETTINGS_VIEW",
     "ADMIN_VIEW",
     "ADMIN_INVITE",

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { buildCsv } from "@/lib/admin/csv";
+import { invalidateSubscriberCampaignTokens } from "@/lib/newsletter/unsubscribe";
 
 /**
  * Admin newsletter mutations + CSV export (Phase 15).
@@ -79,6 +80,11 @@ export async function adminUnsubscribeSubscriber(
         },
         select: { id: true },
       });
+      // Phase 23: an administrative opt-out must also kill every per-campaign
+      // unsubscribe token for this subscriber, mirroring the self-service path.
+      // The shared helper is framework-free and accepts the transaction client,
+      // so the invalidation is atomic with the status change.
+      await invalidateSubscriberCampaignTokens(id, tx);
     });
 
     await logAudit({

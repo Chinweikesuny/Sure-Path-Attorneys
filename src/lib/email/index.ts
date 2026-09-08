@@ -24,6 +24,12 @@ export type EmailMessage = {
   to: string[];
   subject: string;
   text: string;
+  /**
+   * Optional HTML body (Phase 23). When present it is sent alongside the text
+   * body so mail clients can render rich content. Existing text-only callers
+   * are unaffected. HTML is assumed to be pre-sanitized by the caller.
+   */
+  html?: string;
 };
 
 export type EmailSendResult =
@@ -79,6 +85,7 @@ async function sendViaResend(
         to: message.to,
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
       }),
       cache: "no-store",
     });

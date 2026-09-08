@@ -86,6 +86,11 @@ export type AuditAction =
   | "SUBSCRIBER_REACTIVATED"
   | "SUBSCRIBER_DELETED"
   | "NEWSLETTER_EXPORTED"
+  // Campaigns (Phase 23 — newsletter broadcast). Metadata must stay aggregate:
+  // never emails, unsubscribe tokens or the body markdown.
+  | "CAMPAIGN_CREATED"
+  | "CAMPAIGN_UPDATED"
+  | "CAMPAIGN_SENT"
   // Reports (Phase 20 — administrator export of report download leads)
   | "REPORT_LEADS_EXPORTED"
   // Administrator passwords (Phase 16 — self-service + reset). There is no
@@ -115,7 +120,8 @@ export type AuditEntityType =
   | "Enquiry"
   | "EnquiryNote"
   | "Subscriber"
-  | "AdminNotification";
+  | "AdminNotification"
+  | "Campaign";
 
 export type LogAuditInput = {
   actorId?: string | null;
