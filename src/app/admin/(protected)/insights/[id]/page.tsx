@@ -6,6 +6,7 @@ import {
   getCategoriesForSelect,
   getTagsForSelect,
 } from "@/lib/admin/insights";
+import { getPickerItem } from "@/lib/admin/media-picker";
 import type { ArticleDraft } from "@/lib/admin/article-form";
 import {
   AdminPageHeader,
@@ -37,6 +38,8 @@ function toDraft(article: NonNullable<Awaited<ReturnType<typeof getArticleAdmin>
     tagIds: article.tags.map((t) => t.id),
     status: article.status,
     coverUrl: article.coverUrl,
+    coverMediaId: article.coverMediaId,
+    coverImageMode: "preserve",
     coverAlt: article.coverAlt,
     seoTitle: article.seoTitle,
     seoDescription: article.seoDescription,
@@ -63,6 +66,8 @@ export default async function AdminInsightsEditPage({
   ]);
 
   if (!article) notFound();
+
+  const cover = article.coverMediaId ? await getPickerItem(article.coverMediaId) : null;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
@@ -111,6 +116,7 @@ export default async function AdminInsightsEditPage({
         <ArticleEditor
           mode="edit"
           initial={toDraft(article)}
+          initialCover={cover}
           authorOptions={authors}
           categoryOptions={categories}
           tagOptions={tags}

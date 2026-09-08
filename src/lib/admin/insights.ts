@@ -32,6 +32,7 @@ export type ArticleAdmin = ArticleListItem & {
   authorId: string;
   categoryId: string;
   coverUrl: string | null;
+  coverMediaId: string | null;
   coverAlt: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -114,6 +115,7 @@ const detailSelect = {
   authorId: true,
   categoryId: true,
   coverUrl: true,
+  coverMediaId: true,
   coverAlt: true,
   seoTitle: true,
   seoDescription: true,

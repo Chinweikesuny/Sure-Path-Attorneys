@@ -1,4 +1,5 @@
 import type { PublishStatus } from "@prisma/client";
+import type { MediaIntentMode } from "@/lib/admin/media-resolution";
 
 /**
  * Shared article-editor contract between the client form and the server
@@ -7,6 +8,8 @@ import type { PublishStatus } from "@prisma/client";
  * writers to the database. No Prisma model instances ever cross the client
  * boundary.
  */
+
+export type { MediaIntentMode };
 
 /** The editable shape of an article as presented by the editor. */
 export type ArticleDraft = {
@@ -22,7 +25,15 @@ export type ArticleDraft = {
   tagIds: string[];
   featured?: boolean;
   status: PublishStatus;
+  /**
+   * Cover image state (Phase 22). `coverUrl` is the derived/legacy URL the
+   * public site renders; `coverMediaId` links the Media Library row when one
+   * is selected; `coverImageMode` carries the explicit preserve/select/clear
+   * intent from the editor. The server re-validates selection on every save.
+   */
   coverUrl: string | null;
+  coverMediaId: string | null;
+  coverImageMode: MediaIntentMode;
   coverAlt: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -38,6 +49,7 @@ export type ArticleFormFieldErrors = {
   categoryId?: string;
   tagIds?: string;
   coverUrl?: string;
+  coverMediaId?: string;
   status?: string;
 };
 

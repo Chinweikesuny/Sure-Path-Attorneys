@@ -9,6 +9,11 @@ import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
 import type { ArticleFormState, ArticleDraft } from "@/lib/admin/article-form";
+import {
+  isMediaIntentMode,
+  resolveMediaIntent,
+  type MediaResolution,
+} from "@/lib/admin/media-resolution";
 
 /**
  * Insights CMS mutations.
@@ -46,6 +51,11 @@ function parseDraft(formData: FormData): ArticleDraft {
     ? (rawStatus as PublishStatus)
     : PublishStatus.DRAFT;
 
+  const rawMode = formData.get("coverImageMode")?.toString() ?? "preserve";
+  const coverImageMode: ArticleDraft["coverImageMode"] = isMediaIntentMode(rawMode)
+    ? rawMode
+    : "preserve";
+
   return {
     id: nullable(formData, "id") ?? undefined,
     title: nonEmpty(formData, "title"),
@@ -59,10 +69,39 @@ function parseDraft(formData: FormData): ArticleDraft {
     ].slice(0, MAX_TAGS),
     status,
     coverUrl: nullable(formData, "coverUrl"),
+    coverMediaId: nullable(formData, "coverMediaId"),
+    coverImageMode,
     coverAlt: nullable(formData, "coverAlt"),
     seoTitle: nullable(formData, "seoTitle"),
     seoDescription: nullable(formData, "seoDescription"),
   };
+}
+
+/**
+ * Resolve the cover image intent against the DB and fold the outcome into the
+ * article payload. On failure, returns the field error for the picker.
+ */
+async function resolveCoverForSave(
+  draft: ArticleDraft,
+  existingMediaId: string | null,
+): Promise<
+  { ok: true; coverUrl: string | null; coverMediaId: string | null } | { ok: false; state: ArticleFormState }
+> {
+  const resolution: MediaResolution | null = await resolveMediaIntent(
+    "article-cover",
+    { mode: draft.coverImageMode, mediaId: draft.coverMediaId, legacyUrl: draft.coverUrl },
+    existingMediaId,
+  );
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      state: {
+        error: "Please correct the highlighted fields.",
+        fieldErrors: { coverMediaId: resolution.error },
+      },
+    };
+  }
+  return { ok: true, coverUrl: resolution.url, coverMediaId: resolution.mediaId };
 }
 
 function validateDraft(draft: ArticleDraft): ArticleFormState | null {
@@ -180,6 +219,9 @@ export async function createArticle(
   const lookups = await requireLookups(draft);
   if (lookups) return { error: lookups };
 
+  const cover = await resolveCoverForSave(draft, null);
+  if (!cover.ok) return cover.state;
+
   const ctx = await logCtx(admin);
 
   let createdId: string;
@@ -195,7 +237,8 @@ export async function createArticle(
           categoryId: draft.categoryId,
           status: draft.status,
           publishedAt: draft.status === PublishStatus.PUBLISHED ? new Date() : null,
-          coverUrl: draft.coverUrl,
+          coverUrl: cover.coverUrl,
+          coverMediaId: cover.coverMediaId,
           coverAlt: draft.coverAlt,
           seoTitle: draft.seoTitle,
           seoDescription: draft.seoDescription,
@@ -264,9 +307,19 @@ export async function updateArticle(
 
   const existing = await db.article.findUnique({
     where: { id },
-    select: { id: true, status: true, title: true, slug: true, publishedAt: true },
+    select: {
+      id: true,
+      status: true,
+      title: true,
+      slug: true,
+      publishedAt: true,
+      coverMediaId: true,
+    },
   });
   if (!existing) return { error: "This article no longer exists." };
+
+  const cover = await resolveCoverForSave(draft, existing.coverMediaId);
+  if (!cover.ok) return cover.state;
 
   const ctx = await logCtx(admin);
 
@@ -290,7 +343,8 @@ export async function updateArticle(
           categoryId: draft.categoryId,
           status: draft.status,
           publishedAt,
-          coverUrl: draft.coverUrl,
+          coverUrl: cover.coverUrl,
+          coverMediaId: cover.coverMediaId,
           coverAlt: draft.coverAlt,
           seoTitle: draft.seoTitle,
           seoDescription: draft.seoDescription,

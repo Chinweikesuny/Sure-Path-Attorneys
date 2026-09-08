@@ -10,11 +10,13 @@ import type {
   CategoryOption,
   TagOption,
 } from "@/lib/admin/article-form";
+import type { MediaPickerItem } from "@/lib/admin/media-picker";
 import { slugify } from "@/lib/slugify";
 import { hasPermission } from "@/lib/auth/rbac";
 import { saveArticle } from "@/lib/admin/insights-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, inputClass } from "@/components/admin/team/fields";
+import { MediaPickerField } from "@/components/admin/media/media-picker-field";
 
 const STATUS_LABEL: Record<PublishStatus, string> = {
   [PublishStatus.DRAFT]: "Draft",
@@ -25,6 +27,8 @@ const STATUS_LABEL: Record<PublishStatus, string> = {
 type ArticleEditorProps = {
   mode: "create" | "edit";
   initial?: ArticleDraft;
+  /** Pre-resolved cover image (present when the draft references a Media row). */
+  initialCover?: MediaPickerItem | null;
   authorOptions: AuthorOption[];
   categoryOptions: CategoryOption[];
   tagOptions: TagOption[];
@@ -42,6 +46,8 @@ function blankDraft(): ArticleDraft {
     tagIds: [],
     status: PublishStatus.DRAFT,
     coverUrl: null,
+    coverMediaId: null,
+    coverImageMode: "preserve",
     coverAlt: null,
     seoTitle: null,
     seoDescription: null,
@@ -58,6 +64,7 @@ const SELECT_CLASS = (invalid?: boolean) =>
 export function ArticleEditor({
   mode,
   initial,
+  initialCover = null,
   authorOptions,
   categoryOptions,
   tagOptions,
@@ -66,6 +73,7 @@ export function ArticleEditor({
   const router = useRouter();
   const [state, formAction, pending] = useActionState(saveArticle, {} as ArticleFormState);
   const [draft, setDraft] = useState<ArticleDraft>(initial ?? blankDraft());
+  const [coverItem, setCoverItem] = useState<MediaPickerItem | null>(initialCover);
   const [slugTouched, setSlugTouched] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -73,6 +81,8 @@ export function ArticleEditor({
   const canEdit = hasPermission(role, "INSIGHT_EDIT");
   const canPublish = hasPermission(role, "INSIGHT_PUBLISH");
   const canArchive = hasPermission(role, "INSIGHT_DELETE");
+  const canBrowseMedia = hasPermission(role, "MEDIA_VIEW");
+  const canUploadMedia = hasPermission(role, "MEDIA_UPLOAD");
 
   const fieldErrors = state.fieldErrors ?? {};
 
@@ -98,6 +108,42 @@ export function ArticleEditor({
     }));
   }
 
+  function handleCoverSelect(item: MediaPickerItem) {
+    setCoverItem(item);
+    setDraft((prev) => ({
+      ...prev,
+      coverMediaId: item.id,
+      coverImageMode: "select",
+      coverUrl: item.url,
+    }));
+  }
+
+  function handleCoverRemove() {
+    setCoverItem(null);
+    setDraft((prev) => {
+      const hadFk = Boolean(initial?.coverMediaId);
+      return {
+        ...prev,
+        coverMediaId: null,
+        // Removing a previously-saved library selection must clear it server-side;
+        // a legacy-only row just returns to "preserve" (nothing persisted).
+        coverImageMode: hadFk ? "clear" : "preserve",
+        coverUrl: initial?.coverUrl ?? null,
+      };
+    });
+  }
+
+  function handleLegacyCoverUrl(value: string | null) {
+    // Legacy editing is only surfaced when the article has no library FK, so
+    // "preserve" keeps exactly the text the editor submits.
+    setDraft((prev) => ({
+      ...prev,
+      coverMediaId: null,
+      coverImageMode: "preserve",
+      coverUrl: value,
+    }));
+  }
+
   /** Set the hidden status input to the workflow of the button that was pressed. */
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -115,6 +161,9 @@ export function ArticleEditor({
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="status" value={draft.status} />
       <input type="hidden" name="slug" value={draft.slug} />
+      <input type="hidden" name="coverUrl" value={draft.coverUrl ?? ""} />
+      <input type="hidden" name="coverMediaId" value={draft.coverMediaId ?? ""} />
+      <input type="hidden" name="coverImageMode" value={draft.coverImageMode} />
 
       {state.error && (
         <div
@@ -271,18 +320,19 @@ export function ArticleEditor({
       {/* Media */}
       <FormSection title="Media">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label="Cover image URL"
-            htmlFor="coverUrl"
-            hint="Reference to the object-storage public URL. Upload infrastructure is not configured yet."
-          >
-            <TextInput
-              name="coverUrl"
-              value={draft.coverUrl ?? ""}
-              onChange={(v) => setField("coverUrl", v || null)}
-              placeholder="https://assets.surepath.ng/insights/cover.jpg"
-            />
-          </Field>
+          <MediaPickerField
+            label="Cover image"
+            placement="article-cover"
+            selected={coverItem}
+            onChange={(item) => (item ? handleCoverSelect(item) : handleCoverRemove())}
+            allowBrowse={canBrowseMedia}
+            allowUpload={canUploadMedia}
+            canUseLegacyUrl={!initial?.coverMediaId}
+            legacyUrl={draft.coverUrl}
+            onLegacyUrlChange={handleLegacyCoverUrl}
+            error={fieldErrors.coverMediaId}
+            hint="Public images from the media library; selected images are re-validated before saving."
+          />
           <Field label="Cover alt text" htmlFor="coverAlt">
             <TextInput
               name="coverAlt"
