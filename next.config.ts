@@ -50,6 +50,15 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: storageRemotePatterns,
+    // Same-origin storage URLs carry a query string (`/api/storage/public?key=...`).
+    // Next 16 matches `localPatterns.search` exactly (no globbing), so `search` must
+    // be omitted to permit arbitrary query strings, while `pathname` globs the route.
+    // The no-query rule below preserves the default behavior for all other local
+    // paths (e.g. `/logo.png`).
+    localPatterns: [
+      { pathname: "/api/storage/**" },
+      { pathname: "/**", search: "" },
+    ],
   },
   async headers() {
     return [
