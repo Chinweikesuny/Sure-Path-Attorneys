@@ -90,3 +90,19 @@ export function buildCampaignMessage(
   const text = `${rendered.text}\n\nYou are receiving this because you subscribe to the ${BRAND} newsletter.\nUnsubscribe: ${unsubscribeUrl}`;
   return { subject, text, html };
 }
+
+/**
+ * Assemble the same message a real send would produce (Phase 24) for the admin
+ * email-preview surface. Renders + sanitizes the body through the canonical
+ * pipeline and embeds a literal `preview` token placeholder — no real token is
+ * minted. Framework-free and pure so the node suite can pin the output.
+ */
+export async function buildCampaignPreviewMessage(
+  markdown: string,
+  subject: string,
+  baseUrl: string,
+): Promise<CampaignEmailMessage> {
+  const rendered = await renderCampaignBody(markdown);
+  const unsubscribeUrl = `${baseUrl}/newsletter/unsubscribe?token=preview`;
+  return buildCampaignMessage(rendered, subject, unsubscribeUrl);
+}

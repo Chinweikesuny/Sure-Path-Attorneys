@@ -33,6 +33,7 @@ function csv(value: string | string[] | undefined): string {
 export default async function AdminCampaignsPage({ searchParams }: { searchParams: SearchParams }) {
   const current = await requirePermission("NEWSLETTER_VIEW");
   const canCreate = hasPermission(current.admin.role, "NEWSLETTER_MANAGE");
+  const canManage = hasPermission(current.admin.role, "NEWSLETTER_MANAGE");
 
   const params = await searchParams;
   const q = csv(params?.q);
@@ -104,7 +105,7 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
         />
       ) : (
         <AdminCard flush className="overflow-hidden">
-          <CampaignList campaigns={items} />
+          <CampaignList campaigns={items} canManage={canManage} />
         </AdminCard>
       )}
 

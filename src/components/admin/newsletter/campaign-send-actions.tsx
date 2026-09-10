@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   sendCampaign,
   retryCampaign,
+  sendTestCampaign,
+  forceFailStuckSending,
   type CampaignFormState,
 } from "@/lib/admin/campaign-actions";
 import { CAMPAIGN_RECIPIENT_CEILING } from "@/lib/email/campaign-constants";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { AdminConfirmDialog } from "@/components/admin/ui/admin-confirm-dialog";
+import { inputClass } from "@/components/admin/team/fields";
 
 type CampaignSendActionsProps = {
   campaignId: string;
@@ -38,15 +41,19 @@ export function CampaignSendActions({
   const [busy, setBusy] = useState(false);
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmRetry, setConfirmRetry] = useState(false);
+  const [confirmTestSend, setConfirmTestSend] = useState(false);
+  const [confirmForceFail, setConfirmForceFail] = useState(false);
+  const [to, setTo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function run(action: typeof sendCampaign) {
+  async function run(action: typeof sendCampaign, extras: Record<string, string> = {}) {
     setBusy(true);
     setError(null);
     setNotice(null);
     const formData = new FormData();
     formData.set("id", campaignId);
+    for (const [key, value] of Object.entries(extras)) formData.set(key, value);
     const result: CampaignFormState = await action({} as CampaignFormState, formData);
     setBusy(false);
     if (result.ok) {
@@ -65,6 +72,26 @@ export function CampaignSendActions({
   function handleRetry() {
     setConfirmRetry(false);
     void run(retryCampaign);
+  }
+
+  function handleTestSend() {
+    setConfirmTestSend(false);
+    void run(sendTestCampaign, { to });
+  }
+
+  async function handleForceFail() {
+    setConfirmForceFail(false);
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const result: CampaignFormState = await forceFailStuckSending(campaignId);
+    setBusy(false);
+    if (result.ok) {
+      setNotice(result.message ?? "Done.");
+      router.refresh();
+    } else {
+      setError(result.error ?? "The action could not be completed.");
+    }
   }
 
   const draftRange =
@@ -112,6 +139,31 @@ export function CampaignSendActions({
               {canSend ? "Send now" : "You cannot send campaigns"}
             </AdminButton>
           </div>
+
+          <div className="mt-5 border-t border-line pt-5">
+            <h4 className="text-sm font-medium text-ink">Send a test email</h4>
+            <p className="mt-1 text-xs text-ink-faint">
+              Delivers the draft exactly as recipients will see it (subject prefixed with [TEST]) to
+              an address you choose. Nothing is sent to subscribers and no campaign state changes.
+            </p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <input
+                type="email"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                placeholder="you@example.com"
+                disabled={busy || !canSend}
+                className={inputClass(false)}
+              />
+              <AdminButton
+                variant="secondary"
+                disabled={busy || !canSend || !to}
+                onClick={() => setConfirmTestSend(true)}
+              >
+                Send test email
+              </AdminButton>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="rounded-[var(--radius-blob)] border border-line bg-paper p-5">
@@ -135,17 +187,31 @@ export function CampaignSendActions({
               {siteUrlWarning}
             </p>
           )}
-          {canSend && failureCount > 0 && (
+          {status === "SENDING" && canSend ? (
+            <div className="mt-4 rounded-[var(--radius-blob)] border border-amber-700/30 bg-amber-50 p-4">
+              <h4 className="text-sm font-medium text-ink">Send appears stuck</h4>
+              <p className="mt-1 text-xs text-ink-faint">
+                If this campaign has been sending for a long time, you can mark it Failed to recover
+                it for a retry. Recipients already delivered are never re-sent.
+              </p>
+              <div className="mt-3">
+                <AdminButton variant="danger" disabled={busy} onClick={() => setConfirmForceFail(true)}>
+                  Mark failed and recover
+                </AdminButton>
+              </div>
+            </div>
+          ) : null}
+          {canSend && failureCount > 0 && status !== "SENDING" ? (
             <div className="mt-4">
               <AdminButton
                 variant="secondary"
-                disabled={busy || status === "SENDING"}
+                disabled={busy}
                 onClick={() => setConfirmRetry(true)}
               >
                 Retry {failureCount} failed
               </AdminButton>
             </div>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -165,6 +231,24 @@ export function CampaignSendActions({
         title="Retry failed sends?"
         description={`This re-sends only the ${failureCount} failed recipient${failureCount === 1 ? "" : "s"} with a fresh unsubscribe link. Successful sends are never re-sent.`}
         confirmLabel="Retry"
+        busy={busy}
+      />
+      <AdminConfirmDialog
+        open={confirmTestSend}
+        onClose={() => setConfirmTestSend(false)}
+        onConfirm={handleTestSend}
+        title="Send a test email?"
+        description={`This emails the draft to ${to} exactly as recipients will see it. No campaign state changes and the unsubscribe link uses a test token that cannot be acted on.`}
+        confirmLabel="Send test email"
+        busy={busy}
+      />
+      <AdminConfirmDialog
+        open={confirmForceFail}
+        onClose={() => setConfirmForceFail(false)}
+        onConfirm={() => void handleForceFail()}
+        title="Mark this campaign as failed?"
+        description="This recovers a stuck send so it can be retried. Recipients already delivered are never re-sent. Only do this if the send is genuinely stuck."
+        confirmLabel="Mark failed"
         busy={busy}
       />
     </div>

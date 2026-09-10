@@ -6,9 +6,11 @@ import {
   CAMPAIGN_CHUNK_SIZE,
   sendCampaignRequest,
   retryCampaignRequest,
+  sendTestCampaignRequest,
   type CampaignOutcome,
   type CampaignTransport,
   type SendRequest,
+  type TestSendOutcome,
 } from "@/lib/email/campaign-engine";
 import { renderCampaignBody } from "@/lib/email/campaign-render";
 
@@ -61,4 +63,14 @@ export async function retryCampaignDispatch(
 /** Render the campaign body once (pure; reused by the detail page + engine). */
 export function renderCampaignForDispatch(markdown: string) {
   return renderCampaignBody(markdown);
+}
+
+/** Test-email entry point wired to the real transport (Phase 24). */
+export async function sendTestCampaignDispatch(options: {
+  to: string;
+  subject: string;
+  bodyMarkdown: string;
+  baseUrl: string;
+}): Promise<TestSendOutcome> {
+  return sendTestCampaignRequest({ ...options, transport: productionTransport });
 }

@@ -2,12 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeSanitize from "rehype-sanitize";
 import { saveCampaign, type CampaignFormState } from "@/lib/admin/campaign-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, inputClass } from "@/components/admin/team/fields";
+import { CampaignEmailPreview } from "@/components/admin/newsletter/campaign-email-preview";
 
 export type CampaignDraft = {
   id?: string;
@@ -15,6 +13,21 @@ export type CampaignDraft = {
   subject: string;
   bodyMarkdown: string;
 };
+
+const TITLE_MAX = 120;
+const SUBJECT_MAX = 200;
+
+function Counter({ value, max }: { value: string; max: number }) {
+  const over = value.length > max;
+  return (
+    <p
+      aria-live="polite"
+      className={over ? "mt-1.5 text-xs text-red-700" : "mt-1.5 text-xs text-ink-faint"}
+    >
+      {value.length}/{max}
+    </p>
+  );
+}
 
 type CampaignEditorProps = {
   mode: "create" | "edit";
@@ -68,6 +81,7 @@ export function CampaignEditor({ mode, initial }: CampaignEditorProps) {
               placeholder="e.g. August 2026 Legal Update"
               invalid={!!fieldErrors.title}
             />
+            <Counter value={title} max={TITLE_MAX} />
           </Field>
           <Field label="Email subject" htmlFor="subject" error={fieldErrors.subject} hint="The subject line recipients see.">
             <TextInput
@@ -77,6 +91,7 @@ export function CampaignEditor({ mode, initial }: CampaignEditorProps) {
               placeholder="e.g. August 2026 Legal Update — key developments"
               invalid={!!fieldErrors.subject}
             />
+            <Counter value={subject} max={SUBJECT_MAX} />
           </Field>
         </div>
 
@@ -109,18 +124,13 @@ export function CampaignEditor({ mode, initial }: CampaignEditorProps) {
               size="sm"
               onClick={() => setShowPreview((prev) => !prev)}
             >
-              {showPreview ? "Hide preview" : "Preview"}
+              {showPreview ? "Hide preview" : "Preview email"}
             </AdminButton>
           </div>
 
           {showPreview && (
-            <div className="mt-3 rounded-[var(--radius-blob)] border border-line bg-paper p-5">
-              <h3 className="font-serif text-lg text-navy-900">{subject || "Email subject"}</h3>
-              <div className="mt-3 text-sm leading-relaxed text-ink">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeSanitize]]}>
-                  {body || "_Nothing to preview yet._"}
-                </ReactMarkdown>
-              </div>
+            <div className="mt-3">
+              <CampaignEmailPreview subject={subject} body={body} />
             </div>
           )}
         </div>

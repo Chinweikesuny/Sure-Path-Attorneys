@@ -112,11 +112,34 @@ type RecipientRow = {
   email: string;
 };
 
+/** Upper bound for the persisted per-recipient failure reason. */
+const MAX_RECIPIENT_ERROR_LENGTH = 500;
+
+/** Trim + bound a transport failure reason so the row never stores unbounded text. */
+function boundError(error: string | undefined): string | null {
+  const trimmed = (error ?? "").trim();
+  if (!trimmed) return null;
+  return trimmed.length > MAX_RECIPIENT_ERROR_LENGTH
+    ? trimmed.slice(0, MAX_RECIPIENT_ERROR_LENGTH)
+    : trimmed;
+}
+
 export type DispatchContext = {
   subject: string;
   /** Public origin used to build absolute unsubscribe links. */
   baseUrl: string;
   rendered: RenderedCampaign;
+};
+
+/**
+ * Dispatch result for a single recipient: whether the provider accepted the
+ * message plus the provider message id (when reported) and a bounded failure
+ * reason (when not).
+ */
+type DispatchResult = {
+  accepted: boolean;
+  messageId: string | null;
+  error: string | null;
 };
 
 /**
@@ -128,7 +151,7 @@ async function dispatchRecipient(
   ctx: DispatchContext,
   recipient: RecipientRow,
   transport: CampaignTransport,
-): Promise<boolean> {
+): Promise<DispatchResult> {
   const plaintextToken = generateNewsletterToken();
   await db.campaignRecipient.update({
     where: { id: recipient.id },
@@ -146,7 +169,8 @@ async function dispatchRecipient(
   const input: CampaignTransportInput = { to: [recipient.email], subject: message.subject, text: message.text, html: message.html };
 
   const outcome = await transport(input);
-  return outcome.ok;
+  if (outcome.ok) return { accepted: true, messageId: outcome.messageId, error: null };
+  return { accepted: false, messageId: null, error: boundError(outcome.error) };
 }
 
 /** Chunked dispatch + per-recipient status writes. */
@@ -161,19 +185,29 @@ async function runChunks(
     const chunk = recipients.slice(i, i + CAMPAIGN_CHUNK_SIZE);
     await Promise.all(
       chunk.map(async (recipient) => {
-        const ok = await dispatchRecipient(ctx, recipient, transport);
-        if (ok) {
+        const result = await dispatchRecipient(ctx, recipient, transport);
+        if (result.accepted) {
           accepted += 1;
           await db.campaignRecipient.update({
             where: { id: recipient.id },
-            data: { status: "SENT", acceptedAt: new Date(), error: null },
+            data: {
+              status: "SENT",
+              acceptedAt: new Date(),
+              error: null,
+              providerMessageId: result.messageId,
+            },
             select: { id: true },
           });
         } else {
           rejected += 1;
           await db.campaignRecipient.update({
             where: { id: recipient.id },
-            data: { status: "FAILED", acceptedAt: null },
+            data: {
+              status: "FAILED",
+              acceptedAt: null,
+              error: result.error,
+              providerMessageId: null,
+            },
             select: { id: true },
           });
         }
@@ -339,4 +373,87 @@ export async function retryCampaignRequest({
     });
     return { ok: false, error: "The retry could not be completed. Please try again." };
   }
+}
+
+/**
+ * Manual recovery (Phase 24): force a stuck SENDING campaign back to FAILED so
+ * it can be retried. The `status: "SENDING"` guard in the same UPDATE means a
+ * campaign that already settled (or never entered SENDING) is left untouched
+ * and the function reports `false` — an idempotent no-op rather than an error.
+ */
+export async function forceFailSendingCampaign(campaignId: string): Promise<boolean> {
+  const claimed = await db.campaign.updateMany({
+    where: { id: campaignId, status: "SENDING" },
+    data: { status: "FAILED" },
+  });
+  return claimed.count === 1;
+}
+
+export type TestSendRequest = {
+  to: string;
+  subject: string;
+  bodyMarkdown: string;
+  baseUrl: string;
+  transport: CampaignTransport;
+};
+
+export type TestSendOutcome =
+  | { ok: true; provider: string; messageId: string | null }
+  | { ok: false; error: string };
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_TEST_EMAIL_LENGTH = 254;
+const TEST_SEND_SUBJECT_PREFIX = "[TEST]";
+const TEST_SEND_UNSUBSCRIBE_TOKEN = "test-send";
+
+/**
+ * Send a single test email (Phase 24). Framework-free: validates the recipient
+ * address and draft content, enforces the production site URL guard, renders
+ * the canonical campaign message and dispatches via the injected transport
+ * WITHOUT touching the database — no campaign, recipient or token rows are
+ * written and no unsubscribe token is minted (the link carries the literal
+ * `test-send` token placeholder so a test mail can never be acted on). The
+ * subject is prefixed `[TEST]` so test mails are unmistakable in an inbox.
+ */
+export async function sendTestCampaignRequest({
+  to,
+  subject,
+  bodyMarkdown,
+  baseUrl,
+  transport,
+}: TestSendRequest): Promise<TestSendOutcome> {
+  const siteUrlError = productionSiteUrlError(baseUrl);
+  if (siteUrlError) return { ok: false, error: siteUrlError };
+
+  const recipient = to.trim();
+  if (!recipient) return { ok: false, error: "A recipient address is required for the test email." };
+  if (recipient.length > MAX_TEST_EMAIL_LENGTH || !EMAIL_PATTERN.test(recipient)) {
+    return { ok: false, error: "The recipient address is not valid." };
+  }
+
+  const subjectLine = subject.trim();
+  if (!subjectLine) return { ok: false, error: "A subject is required for the test email." };
+  if (subjectLine.length > 200) {
+    return { ok: false, error: "The subject must be 200 characters or fewer." };
+  }
+
+  const body = bodyMarkdown.trim();
+  if (!body) return { ok: false, error: "A body is required for the test email." };
+
+  const prefixedSubject = subjectLine.startsWith(TEST_SEND_SUBJECT_PREFIX)
+    ? subjectLine
+    : `${TEST_SEND_SUBJECT_PREFIX} ${subjectLine}`;
+
+  const rendered = await renderCampaignBody(body);
+  const unsubscribeUrl = `${baseUrl}/newsletter/unsubscribe?token=${TEST_SEND_UNSUBSCRIBE_TOKEN}`;
+  const message = buildCampaignMessage(rendered, prefixedSubject, unsubscribeUrl);
+
+  const outcome = await transport({
+    to: [recipient],
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  });
+  if (outcome.ok) return { ok: true, provider: outcome.provider, messageId: outcome.messageId };
+  return { ok: false, error: outcome.error || "The test email could not be sent." };
 }

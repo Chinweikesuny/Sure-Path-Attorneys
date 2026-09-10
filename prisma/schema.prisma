@@ -477,6 +477,9 @@ model CampaignRecipient {
   status                   CampaignRecipientStatus @default(PENDING)
   error                    String?  // generic, non-PII failure reason
   acceptedAt               DateTime?
+  /// Provider identifier for the dispatched email (Phase 24). Deliberately NOT
+  /// indexed: it is a lookup aid for support, not a query path.
+  providerMessageId        String?
   unsubscribeTokenHash     String?  // set at dispatch; only the hash is stored
   unsubscribeTokenExpiresAt DateTime?
   createdAt                DateTime @default(now())

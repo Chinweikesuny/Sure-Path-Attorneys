@@ -2,6 +2,7 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildCampaignMessage,
+  buildCampaignPreviewMessage,
   renderCampaignBody,
   type RenderedCampaign,
 } from "@/lib/email/campaign-render";
@@ -13,8 +14,10 @@ import { productionSiteUrlError } from "@/lib/email/campaign-engine";
  * Pins the HTML-capable campaign email pipeline without touching the network
  * or a provider: `renderCampaignBody` sanitizes markdown into safe HTML plus a
  * plaintext fallback, `buildCampaignMessage` assembles the full message with a
- * tokenized unsubscribe link, and the mandatory production site URL guard
- * rejects missing/placeholder origins. The `EmailMessage.html?` forwarding to
+ * tokenized unsubscribe link, the mandatory production site URL guard
+ * rejects missing/placeholder origins, and `buildCampaignPreviewMessage`
+ * (Phase 24) produces the as-sent message for the admin preview with a
+ * placeholder `preview` token. The `EmailMessage.html?` forwarding to
  * the transport is a thin, type-only addition on the existing `sendEmail`
  * path and is exercised through the engine's mocked-transport suite
  * (`tests/campaign.test.ts`).
@@ -100,4 +103,31 @@ test("productionSiteUrlError rejects malformed URLs and non-http(s) protocols", 
 test("productionSiteUrlError accepts a real https origin", () => {
   process.env.NEXT_PUBLIC_SITE_URL = "https://surepath.ng";
   assert.equal(productionSiteUrlError(), null);
+});
+
+test("buildCampaignPreviewMessage assembles the as-sent message with a placeholder preview token", async () => {
+  const message = await buildCampaignPreviewMessage(
+    "# March Update\n\nRead [the note](https://surepath.ng/n).",
+    "March Update",
+    "https://surepath.ng",
+  );
+
+  assert.equal(message.subject, "March Update");
+  assert.ok(message.html.startsWith("<!doctype html>"));
+  assert.match(message.html, /<h1>March Update<\/h1>/);
+  assert.match(message.html, /newsletter\/unsubscribe\?token=preview/);
+  assert.match(message.text, /Unsubscribe: https:\/\/surepath\.ng\/newsletter\/unsubscribe\?token=preview/);
+  assert.ok(message.text.includes("Sure Path Attorneys"), "plaintext carries the brand footer");
+});
+
+test("buildCampaignPreviewMessage sanitizes untrusted content before embedding", async () => {
+  const message = await buildCampaignPreviewMessage(
+    "<script>alert(1)</script>\n\n[a](javascript:alert(1))",
+    "Preview",
+    "https://surepath.ng",
+  );
+
+  assert.ok(!message.html.includes("<script"), "no script element survives");
+  assert.ok(!message.html.includes("javascript:"), "no javascript: URL survives");
+  assert.ok(!message.text.includes("<script"), "plaintext strips inline HTML");
 });

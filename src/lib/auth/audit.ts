@@ -91,6 +91,10 @@ export type AuditAction =
   | "CAMPAIGN_CREATED"
   | "CAMPAIGN_UPDATED"
   | "CAMPAIGN_SENT"
+  // Campaigns (Phase 24 — authoring confidence + operational recovery).
+  | "CAMPAIGN_TEST_SENT"
+  | "CAMPAIGN_DUPLICATED"
+  | "CAMPAIGN_FORCE_FAILED"
   // Reports (Phase 20 — administrator export of report download leads)
   | "REPORT_LEADS_EXPORTED"
   // Administrator passwords (Phase 16 — self-service + reset). There is no

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/rbac";
-import { getCampaign, countEligibleRecipients } from "@/lib/admin/campaigns";
+import { getCampaign, countEligibleRecipients, countUnsubscribesSince } from "@/lib/admin/campaigns";
 import { productionSiteUrlError } from "@/lib/email/campaign-engine";
 import { renderCampaignForDispatch } from "@/lib/email/campaign-dispatch";
 import { CAMPAIGN_RECIPIENT_CEILING } from "@/lib/email/campaign-constants";
@@ -9,6 +9,7 @@ import { CAMPAIGN_STATUS_LABEL } from "@/lib/admin/campaigns";
 import { AdminPageHeader, AdminCard, AdminBreadcrumbs, AdminBadge } from "@/components/admin/ui";
 import { CampaignEditor } from "@/components/admin/newsletter/campaign-editor";
 import { CampaignSendActions } from "@/components/admin/newsletter/campaign-send-actions";
+import { CampaignDuplicateButton } from "@/components/admin/newsletter/campaign-duplicate-button";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,8 @@ export default async function CampaignDetailPage({ params }: Props) {
     renderedBody = rendered.html;
   }
 
+  const unsubscribeDelta = campaign.sentAt ? await countUnsubscribesSince(campaign.id) : null;
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
       <AdminBreadcrumbs
@@ -63,9 +66,14 @@ export default async function CampaignDetailPage({ params }: Props) {
           title={campaign.title}
           description={campaign.subject}
         />
-        <AdminBadge tone={STATUS_TONE[campaign.status]}>
-          {CAMPAIGN_STATUS_LABEL[campaign.status]}
-        </AdminBadge>
+        <div className="flex items-center gap-3">
+          <AdminBadge tone={STATUS_TONE[campaign.status]}>
+            {CAMPAIGN_STATUS_LABEL[campaign.status]}
+          </AdminBadge>
+          {canManage && campaign.status !== "SENDING" && (
+            <CampaignDuplicateButton campaignId={campaign.id} />
+          )}
+        </div>
       </div>
 
       {editable ? (
@@ -107,11 +115,24 @@ export default async function CampaignDetailPage({ params }: Props) {
                   <dd className="mt-1 text-ink">{formatDate(campaign.sentAt)}</dd>
                 </div>
               ) : null}
+              {unsubscribeDelta !== null ? (
+                <div title="Unsubscribe requests recorded after the last send date.">
+                  <dt className="text-xs text-ink-faint">Unsubscribes since sent</dt>
+                  <dd className="mt-1 text-ink">{unsubscribeDelta}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-xs text-ink-faint">Send ceiling</dt>
                 <dd className="mt-1 text-ink">{CAMPAIGN_RECIPIENT_CEILING} recipients</dd>
               </div>
             </dl>
+            {unsubscribeDelta !== null && (
+              <p className="mt-4 text-xs text-ink-faint">
+                The opt-out figure counts every unsubscribe request recorded after the last send
+                date. With no delivery tracking, it is not proof that this campaign caused those
+                opt-outs.
+              </p>
+            )}
           </div>
         </AdminCard>
       )}
@@ -124,7 +145,7 @@ export default async function CampaignDetailPage({ params }: Props) {
           successCount={campaign.successCount}
           failureCount={campaign.failureCount}
           eligibleCount={eligibleCount}
-          canSend={canSend && campaign.status !== "SENDING"}
+          canSend={canSend}
           siteUrlWarning={siteUrlWarning}
         />
       </AdminCard>

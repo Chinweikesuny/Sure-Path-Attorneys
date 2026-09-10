@@ -179,3 +179,55 @@ export async function getCampaign(id: string): Promise<CampaignDetail | null> {
 export async function countEligibleRecipients(): Promise<number> {
   return db.subscriber.count({ where: { status: "SUBSCRIBED" } });
 }
+
+export type DuplicateCampaignResult = { ok: true; id: string; title: string } | { ok: false; error: string };
+
+/**
+ * Clone a campaign as a fresh DRAFT (Phase 24). Copies the title (with a
+ * "Copy of " prefix), subject and body markdown only — counters, recipients,
+ * tokens and send outcomes are never carried over, and the new draft is
+ * attributed to `createdById`. A campaign currently mid-send (SENDING) cannot
+ * be duplicated because its state is transient.
+ */
+export async function duplicateCampaignForAdmin(
+  campaignId: string,
+  createdById?: string | null,
+): Promise<DuplicateCampaignResult> {
+  const source = await db.campaign.findUnique({
+    where: { id: campaignId },
+    select: { id: true, title: true, subject: true, bodyMarkdown: true, status: true },
+  });
+  if (!source) return { ok: false, error: "This campaign no longer exists." };
+  if (source.status === "SENDING") {
+    return { ok: false, error: "A campaign that is currently sending cannot be duplicated yet." };
+  }
+  const title = `Copy of ${source.title}`;
+  const created = await db.campaign.create({
+    data: {
+      title,
+      subject: source.subject,
+      bodyMarkdown: source.bodyMarkdown,
+      status: "DRAFT",
+      createdById: createdById ?? null,
+    },
+    select: { id: true },
+  });
+  return { ok: true, id: created.id, title };
+}
+
+/**
+ * Opt-outs recorded after a campaign's send date (Phase 24). Returns `null`
+ * when the campaign has never been sent. This is an informational delta only —
+ * there is no delivery tracking, so it deliberately does NOT claim the drop is
+ * caused by this email. Opt-outs before the send are excluded.
+ */
+export async function countUnsubscribesSince(campaignId: string): Promise<number | null> {
+  const campaign = await db.campaign.findUnique({
+    where: { id: campaignId },
+    select: { sentAt: true },
+  });
+  if (!campaign?.sentAt) return null;
+  return db.subscriber.count({
+    where: { status: "UNSUBSCRIBED", unsubscribedAt: { gt: campaign.sentAt } },
+  });
+}

@@ -8,7 +8,11 @@ import { describeRequest, logAudit } from "@/lib/auth/audit";
 import {
   dispatchCampaignRecipient,
   retryCampaignDispatch,
+  sendTestCampaignDispatch,
 } from "@/lib/email/campaign-dispatch";
+import { forceFailSendingCampaign } from "@/lib/email/campaign-engine";
+import { buildCampaignPreviewMessage } from "@/lib/email/campaign-render";
+import { duplicateCampaignForAdmin } from "@/lib/admin/campaigns";
 
 /**
  * Admin campaign mutations + the send engine (Phase 23).
@@ -36,6 +40,15 @@ export type CampaignFormState = {
   message?: string;
   error?: string;
   fieldErrors?: { title?: string; subject?: string; bodyMarkdown?: string };
+};
+
+/** Result of the admin email-preview render (Phase 24). */
+export type CampaignPreviewState = {
+  ok?: boolean;
+  error?: string;
+  subject?: string;
+  html?: string;
+  text?: string;
 };
 
 type CampaignInput = {
@@ -222,4 +235,131 @@ export async function retryCampaign(
   revalidatePath("/admin/newsletter/campaigns");
   revalidatePath(`/admin/newsletter/campaigns/${id}`);
   return { ok: true, message: "Retry dispatched." };
+}
+
+/** Send a single test email of a DRAFT campaign (NEWSLETTER_SEND). */
+export async function sendTestCampaign(
+  _prev: CampaignFormState,
+  formData: FormData,
+): Promise<CampaignFormState> {
+  const current = await assertPermission("NEWSLETTER_SEND");
+  if (!current) return { error: "You are not authorised to send test emails." };
+
+  const id = (formData.get("id")?.toString() ?? "").trim();
+  const to = (formData.get("to")?.toString() ?? "").trim();
+  if (!id) return { error: "Missing campaign id." };
+
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+  const campaign = await db.campaign.findUnique({
+    where: { id },
+    select: { id: true, title: true, subject: true, bodyMarkdown: true, status: true },
+  });
+  if (!campaign) return { error: "This campaign no longer exists." };
+  if (campaign.status !== "DRAFT") {
+    return { error: "Only draft campaigns can be test-sent. A sent or failed campaign keeps its final content." };
+  }
+
+  const outcome = await sendTestCampaignDispatch({
+    to,
+    subject: campaign.subject,
+    bodyMarkdown: campaign.bodyMarkdown,
+    baseUrl,
+  });
+
+  const { ipAddress, userAgent } = describeRequest(await headers());
+  if (!outcome.ok) return { error: outcome.error };
+
+  await logAudit({
+    actorId: current.admin.id,
+    action: "CAMPAIGN_TEST_SENT",
+    entityType: "Campaign",
+    entityId: id,
+    ipAddress,
+    userAgent,
+    metadata: { title: campaign.title },
+  });
+  return { ok: true, message: `Test email sent to ${to}.` };
+}
+
+/**
+ * Manually recover a campaign stuck in SENDING (NEWSLETTER_SEND). Idempotent:
+ * if the campaign already settled, no change is made and a clear message is
+ * returned instead of an error.
+ */
+export async function forceFailStuckSending(campaignId: string): Promise<CampaignFormState> {
+  const current = await assertPermission("NEWSLETTER_SEND");
+  if (!current) return { error: "You are not authorised to recover newsletter sends." };
+
+  const campaign = await db.campaign.findUnique({
+    where: { id: campaignId },
+    select: { id: true, title: true, status: true },
+  });
+  if (!campaign) return { error: "This campaign no longer exists." };
+  if (campaign.status !== "SENDING") {
+    return { error: "This campaign is not currently sending, so it cannot be marked failed." };
+  }
+
+  const changed = await forceFailSendingCampaign(campaignId);
+
+  const { ipAddress, userAgent } = describeRequest(await headers());
+  if (!changed) {
+    return {
+      error: "This campaign is no longer sending (it may have just settled). No change was made.",
+    };
+  }
+
+  await logAudit({
+    actorId: current.admin.id,
+    action: "CAMPAIGN_FORCE_FAILED",
+    entityType: "Campaign",
+    entityId: campaignId,
+    ipAddress,
+    userAgent,
+    metadata: { title: campaign.title },
+  });
+  revalidatePath("/admin/newsletter/campaigns");
+  revalidatePath(`/admin/newsletter/campaigns/${campaignId}`);
+  return { ok: true, message: "The stuck campaign was marked Failed and can now be retried." };
+}
+
+/** Clone a campaign as a new DRAFT (NEWSLETTER_MANAGE). Returns the new id. */
+export async function duplicateCampaign(
+  campaignId: string,
+): Promise<CampaignFormState & { id?: string }> {
+  const current = await assertPermission("NEWSLETTER_MANAGE");
+  if (!current) return { error: "You are not authorised to duplicate campaigns." };
+
+  const created = await duplicateCampaignForAdmin(campaignId, current.admin.id);
+
+  const { ipAddress, userAgent } = describeRequest(await headers());
+  if (!created.ok) return { error: created.error };
+
+  await logAudit({
+    actorId: current.admin.id,
+    action: "CAMPAIGN_DUPLICATED",
+    entityType: "Campaign",
+    entityId: created.id,
+    ipAddress,
+    userAgent,
+    metadata: { title: created.title, sourceCampaignId: campaignId },
+  });
+  revalidatePath("/admin/newsletter/campaigns");
+  return { ok: true, id: created.id, message: "Draft duplicated." };
+}
+
+/**
+ * Render a campaign message for the admin preview surface (NEWSLETTER_MANAGE).
+ * Callable directly from a client component with the current editor state so
+ * unsaved edits can be previewed — no form action required.
+ */
+export async function renderCampaignEmailPreview(
+  subject: string,
+  bodyMarkdown: string,
+): Promise<CampaignPreviewState> {
+  const current = await assertPermission("NEWSLETTER_MANAGE");
+  if (!current) return { error: "You are not authorised to preview campaign emails." };
+
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+  const message = await buildCampaignPreviewMessage(bodyMarkdown, subject, baseUrl);
+  return { ok: true, subject: message.subject, html: message.html, text: message.text };
 }
