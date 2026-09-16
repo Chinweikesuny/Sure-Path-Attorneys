@@ -39,9 +39,8 @@ function info(title: string, message: string): Verdict {
  * read-only and renders the action page — no mutation. The unsubscribe
  * transition runs exclusively inside the Server Action (POST) so email clients
  * and link prefetchers can never unsubscribe anyone by loading the URL.
- * Resolution uses the shared `resolveUnsubscribeToken` (which understands both
- * subscriber-level and per-campaign recipient tokens), so a campaign email's
- * unsubscribe link renders this form exactly like a subscriber-link does.
+ * Resolution uses the shared `resolveUnsubscribeToken`, so the newsletter
+ * email's unsubscribe link renders this form exactly like a direct link does.
  */
 export default async function NewsletterUnsubscribePage({
   params,

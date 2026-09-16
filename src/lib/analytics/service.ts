@@ -35,7 +35,7 @@ import {
  * Read-only aggregations over EXISTING tables. No fabricated values, no
  * isolated analytics copies: every number below is derived from the same rows
  * the admin domain surfaces read (enquiries, applications, leads, subscribers,
- * articles, reports, campaigns, audit). All queries are bounded by the current
+ * articles, reports, audit). All queries are bounded by the current
  * date range and its comparison window, and heavy buckets are computed inside
  * PostgreSQL (`to_char`/`group by` in the Africa/Lagos calendar) rather than in
  * JavaScript. This module deliberately carries no `server-only` marker so the
@@ -428,7 +428,7 @@ async function getCareerAnalytics(range: RangeDefinition): Promise<CareerIntelli
 // ---- Newsletter intelligence ------------------------------------------------
 
 async function getNewsletterAnalytics(range: RangeDefinition): Promise<NewsletterIntelligence> {
-  const [total, newInRange, confirmed, pending, unsubscribed, trend, statusGroups, campaignGroups, recentCampaigns] =
+  const [total, newInRange, confirmed, pending, unsubscribed, trend, statusGroups] =
     await Promise.all([
       db.subscriber.count(),
       db.subscriber.count({ where: createdAtRange(range.start, range.end) }),
@@ -445,12 +445,6 @@ async function getNewsletterAnalytics(range: RangeDefinition): Promise<Newslette
         return zeroFillSeries(points, range.start, range.bucketCount, range.granularity);
       })(),
       db.subscriber.groupBy({ by: ["status"], _count: { _all: true } }),
-      db.campaign.groupBy({ by: ["status"], _count: { _all: true }, _sum: { successCount: true, failureCount: true } }),
-      db.campaign.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 5,
-        select: { id: true, title: true, status: true, sentAt: true, recipientCount: true, successCount: true, failureCount: true },
-      }),
     ]);
 
   return {
@@ -463,23 +457,6 @@ async function getNewsletterAnalytics(range: RangeDefinition): Promise<Newslette
     statusDistribution: statusGroups
       .map((group) => ({ status: group.status, count: group._count._all }))
       .sort((a, b) => b.count - a.count),
-    campaigns: {
-      drafts: campaignGroups.find((g) => g.status === "DRAFT")?._count._all ?? 0,
-      sending: campaignGroups.find((g) => g.status === "SENDING")?._count._all ?? 0,
-      sent: campaignGroups.find((g) => g.status === "SENT")?._count._all ?? 0,
-      failed: campaignGroups.find((g) => g.status === "FAILED")?._count._all ?? 0,
-      recipientsDelivered: (campaignGroups.find((g) => g.status === "SENT")?._sum.successCount ?? 0) as number,
-      recipientsFailed: (campaignGroups.find((g) => g.status === "FAILED")?._sum.failureCount ?? 0) as number,
-    },
-    recentCampaigns: recentCampaigns.map((campaign) => ({
-      id: campaign.id,
-      title: campaign.title,
-      status: campaign.status,
-      sentAt: campaign.sentAt?.toISOString() ?? null,
-      recipients: campaign.recipientCount,
-      delivered: campaign.successCount,
-      failed: campaign.failureCount,
-    })),
   };
 }
 

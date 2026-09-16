@@ -31,7 +31,6 @@ let publishedId = "";
 let downloadedId = "";
 let articleEventId = "";
 let statusEventId = "";
-let campaignEventId = "";
 let mediaEventId = "";
 let signInEventId = "";
 let staleEventId = "";
@@ -144,9 +143,6 @@ before(async () => {
   statusEventId = (await db.auditLog.create({ data: { actorId: adminId, action: "ENQUIRY_STATUS_CHANGED", entityType: "Enquiry", entityId: enquiryId, metadata: { from: "NEW", to: "CONTACTED" }, ipAddress: "127.0.0.1", userAgent: "node:test" }, select: { id: true } })).id;
   auditIds.push(statusEventId);
 
-  campaignEventId = (await db.auditLog.create({ data: { actorId: editorId, action: "CAMPAIGN_SENT", entityType: "Campaign", entityId: null, metadata: { title: unique("Activity campaign") } }, select: { id: true } })).id;
-  auditIds.push(campaignEventId);
-
   mediaEventId = (await db.auditLog.create({ data: { actorId: adminId, action: "MEDIA_UPLOADED", entityType: "Media", entityId: null }, select: { id: true } })).id;
   auditIds.push(mediaEventId);
 
@@ -172,7 +168,11 @@ function idsOf(items: { id: string }[]): Set<string> {
 }
 
 test("listActivityFeed returns a sorted, complete projection of the audit trail", async () => {
-  const { items, generatedAt } = await listActivityFeed({}, { limit: 50 });
+  // Bound to a recent window so the projection is deterministic regardless of
+  // how sparse or dense the shared audit_logs table is: the 10-day-old stale
+  // fixture event must never count as "recent".
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const { items, generatedAt } = await listActivityFeed({ from: since }, { limit: 50 });
 
   assert.match(generatedAt, /T/);
   const ours = items.filter((item) => auditIds.includes(item.id));
@@ -213,7 +213,7 @@ test("actor, action and date filters narrow the trail without inventing rows", a
   assert.deepEqual(new Set([...idsOf(byAction.items)].filter((id) => auditIds.includes(id))), new Set([downloadedId]));
 
   const byActor = await listActivityFeed({ actorId: editorId }, { limit: 50 });
-  assert.deepEqual(idsOf(byActor.items.filter((item) => auditIds.includes(item.id))), new Set([campaignEventId, signInEventId]));
+  assert.deepEqual(idsOf(byActor.items.filter((item) => auditIds.includes(item.id))), new Set([signInEventId]));
 
   const since = await listActivityFeed({ from: new Date(Date.now() - 5 * 86_400_000) }, { limit: 50 });
   assert.ok(!idsOf(since.items).has(staleEventId), "stale event excluded by date bound");

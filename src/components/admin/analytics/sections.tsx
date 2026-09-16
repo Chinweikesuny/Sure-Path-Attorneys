@@ -6,7 +6,7 @@ import { Timeline, type TimelineSeries } from "./charts/timeline";
 import { Donut } from "./charts/donut";
 import { RankingBars, type RankingItem } from "./charts/ranking-bars";
 import { CHART_PALETTE } from "./chart-theme";
-import { statusLabel, ENQUIRY_STATUS_LABELS, APPLICATION_STATUS_LABELS, CAMPAIGN_STATUS_LABELS } from "./status-labels";
+import { statusLabel, ENQUIRY_STATUS_LABELS, APPLICATION_STATUS_LABELS, SUBSCRIBER_STATUS_LABELS } from "./status-labels";
 import type {
   ReportIntelligence,
   EnquiryIntelligence,
@@ -206,12 +206,12 @@ export function CareersSection({ intelligence, granularity }: { intelligence: Ca
 /* ── Newsletter -------------------------------------------------------------- */
 
 export function NewsletterSection({ intelligence, granularity }: { intelligence: NewsletterIntelligence; granularity: "hour" | "day" }) {
-  const donutData = intelligence.statusDistribution.map((s) => ({ label: statusLabel(CAMPAIGN_STATUS_LABELS, s.status) + " (subscribers)", value: s.count }));
+  const donutData = intelligence.statusDistribution.map((s) => ({ label: statusLabel(SUBSCRIBER_STATUS_LABELS, s.status) + " (subscribers)", value: s.count }));
   const trendPoints = intelligence.trend.map((p) => ({ bucket: p.bucket, value: p.value }));
   const trendSeries: { key: string; label: string; color: string }[] = [{ key: "value", label: "New subscribers", color: CHART_PALETTE[0] }];
 
   return (
-    <AdminCard title="Newsletter" description="Subscriber growth and campaign dispatches.">
+    <AdminCard title="Newsletter" description="Subscriber growth.">
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4">
@@ -235,52 +235,8 @@ export function NewsletterSection({ intelligence, granularity }: { intelligence:
           <Donut data={donutData} size={140} centerLabel="Subscribers" />
         </div>
 
-        <div className="space-y-4">
+        <div className="lg:col-span-2">
           <Timeline data={trendPoints} series={trendSeries} granularity={granularity} height={200} areas={false} />
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">Campaign summary</p>
-            <div className="grid grid-cols-4 gap-3">
-              {[
-                { label: "Drafts", value: intelligence.campaigns.drafts },
-                { label: "Sending", value: intelligence.campaigns.sending },
-                { label: "Sent", value: intelligence.campaigns.sent },
-                { label: "Failed", value: intelligence.campaigns.failed },
-              ].map((item) => (
-                <div key={item.label} className="rounded-[var(--radius-blob)] border border-line bg-sand/50 px-3 py-2 text-center">
-                  <p className="text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">{item.label}</p>
-                  <p className="mt-0.5 text-sm font-medium text-navy-900">{item.value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">Delivery totals</p>
-            <p className="text-sm text-ink-soft">
-              <span className="font-medium text-navy-900">{intelligence.campaigns.recipientsDelivered}</span> delivered
-              {" · "}
-              <span className="font-medium text-navy-900">{intelligence.campaigns.recipientsFailed}</span> failed
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">Recent campaigns</p>
-            {intelligence.recentCampaigns.length === 0 ? (
-              <p className="text-xs text-ink-faint">No campaigns recorded.</p>
-            ) : (
-              <ul className="space-y-1.5">
-                {intelligence.recentCampaigns.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-blob)] border border-line bg-sand/50 px-3 py-2 text-xs">
-                    <span className="min-w-0 flex-1 truncate text-ink-soft">{c.title}</span>
-                    <span className="shrink-0 rounded-full bg-sand-deep px-2 py-0.5 text-[10px] font-medium text-ink-soft">
-                      {statusLabel(CAMPAIGN_STATUS_LABELS, c.status)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         </div>
       </div>
     </AdminCard>

@@ -97,16 +97,6 @@ export type CareerIntelligence = {
 
 // ---- Newsletter -------------------------------------------------------------
 
-export type CampaignSummary = {
-  id: string;
-  title: string;
-  status: string;
-  sentAt: string | null;
-  recipients: number;
-  delivered: number;
-  failed: number;
-};
-
 export type NewsletterIntelligence = {
   total: number;
   /** New subscriber records created in the window. */
@@ -116,15 +106,6 @@ export type NewsletterIntelligence = {
   unsubscribed: number;
   trend: TimeSeriesPoint[];
   statusDistribution: StatusPoint[];
-  campaigns: {
-    drafts: number;
-    sending: number;
-    sent: number;
-    failed: number;
-    recipientsDelivered: number;
-    recipientsFailed: number;
-  };
-  recentCampaigns: CampaignSummary[];
 };
 
 // ---- Content ----------------------------------------------------------------

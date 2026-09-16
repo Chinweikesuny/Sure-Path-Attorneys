@@ -30,7 +30,6 @@ test("actionCategory maps stored actions to the five feed categories", () => {
   assert.equal(actionCategory("ENQUIRY_NOTE_ADDED", "EnquiryNote"), "enquiries");
   assert.equal(actionCategory("ARTICLE_PUBLISHED", "Article"), "content");
   assert.equal(actionCategory("TEAM_MEMBER_CREATED", "TeamMember"), "content");
-  assert.equal(actionCategory("CAMPAIGN_SENT", "Campaign"), "newsletter");
   assert.equal(actionCategory("SUBSCRIBER_UNSUBSCRIBED", "Subscriber"), "newsletter");
   assert.equal(actionCategory("JOB_CLOSED", "Job"), "careers");
   assert.equal(actionCategory("APPLICATION_STATUS_CHANGED", "JobApplication"), "careers");
@@ -46,8 +45,6 @@ test("actionVerb maps stored actions to natural past-tense verbs", () => {
   assert.equal(actionVerb("ADMIN_ROLE_CHANGED"), "changed the role of");
   assert.equal(actionVerb("MEDIA_SIGNED_URL_GENERATED"), "generated a signed URL for");
   assert.equal(actionVerb("ENQUIRY_NOTE_ADDED"), "added a note to");
-  assert.equal(actionVerb("CAMPAIGN_SENT"), "sent");
-  assert.equal(actionVerb("CAMPAIGN_TEST_SENT"), "sent a test for");
   assert.equal(actionVerb("ADMIN_SIGN_OUT"), "signed out");
   assert.equal(actionVerb("CUSTOM_EVENT"), "custom event");
 });
@@ -95,16 +92,16 @@ test("redactMetadata and flattenMetadata never leak secrets to the client", () =
     token: "abc123",
     recipientToken: "xyz",
     passwordHash: "hash",
-    campaignId: "camp_1",
+    jobId: "job_1",
   };
   const redacted = redactMetadata(meta);
-  assert.deepEqual(Object.keys(redacted).sort(), ["campaignId", "title"]);
+  assert.deepEqual(Object.keys(redacted).sort(), ["jobId", "title"]);
   assert.equal("objectKey" in redacted, false);
 
   const flat = flattenMetadata(meta);
   assert.deepEqual(flat, [
     { key: "title", value: "Cap Ex report" },
-    { key: "campaignId", value: "camp_1" },
+    { key: "jobId", value: "job_1" },
   ]);
 
   assert.equal(flattenMetadata({ nested: { a: 1 } })[0].value, '{"a":1}');

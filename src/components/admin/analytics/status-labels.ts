@@ -30,13 +30,6 @@ export const SUBSCRIBER_STATUS_LABELS: Record<string, string> = {
   UNSUBSCRIBED: "Unsubscribed",
 };
 
-export const CAMPAIGN_STATUS_LABELS: Record<string, string> = {
-  DRAFT: "Draft",
-  SENDING: "Sending",
-  SENT: "Sent",
-  FAILED: "Failed",
-};
-
 export function statusLabel(map: Record<string, string>, status: string): string {
   return map[status] ?? status.replace(/_/g, " ").toLowerCase();
 }

@@ -285,8 +285,8 @@ export async function unsubscribeNewsletter(
   const t = await getTranslations("validation");
   if (!token) return { error: t("newsletter.unsubscribeLinkInvalid") };
 
-  // Shared resolver (Phase 23): understands BOTH the subscriber-level token and
-  // the per-campaign recipient token, and enforces each token's own expiry.
+  // Shared resolver (Phase 23): understands the subscriber-level token and
+  // enforces its own expiry.
   const resolved = await resolveUnsubscribeToken(token);
   if (!resolved) return { ok: true, message: t("newsletter.unsubscribeLinkInvalid") };
   if (resolved.status === "UNSUBSCRIBED") {
@@ -294,9 +294,9 @@ export async function unsubscribeNewsletter(
   }
 
   try {
-    // The transactional opt-out (subscriber → UNSUBSCRIBED + token pair cleared
-    // + every campaign-recipient token invalidated) lives in the shared,
-    // framework-free `unsubscribe` module so the DB-backed suite can pin it.
+    // The transactional opt-out (subscriber → UNSUBSCRIBED + token pair cleared)
+    // lives in the shared, framework-free `unsubscribe` module so the DB-backed
+    // suite can pin it.
     await performSubscriberUnsubscribe(resolved.subscriberId);
     console.info("[newsletter] subscriber unsubscribed via public link", { subscriberId: resolved.subscriberId });
     return { ok: true, message: t("newsletter.unsubscribed") };

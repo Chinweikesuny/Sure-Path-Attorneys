@@ -91,12 +91,6 @@ export const ACTIVITY_ACTION_OPTIONS: readonly AuditAction[] = [
   "SUBSCRIBER_REACTIVATED",
   "SUBSCRIBER_DELETED",
   "NEWSLETTER_EXPORTED",
-  "CAMPAIGN_CREATED",
-  "CAMPAIGN_UPDATED",
-  "CAMPAIGN_SENT",
-  "CAMPAIGN_TEST_SENT",
-  "CAMPAIGN_DUPLICATED",
-  "CAMPAIGN_FORCE_FAILED",
   "PASSWORD_SET",
   "PASSWORD_CHANGED",
   "PASSWORD_RESET_COMPLETED",
@@ -152,8 +146,6 @@ async function resolveResourceName(
         return (await db.article.findUnique({ where: { id: entityId }, select: { title: true } }))?.title ?? null;
       case "Job":
         return (await db.job.findUnique({ where: { id: entityId }, select: { title: true } }))?.title ?? null;
-      case "Campaign":
-        return (await db.campaign.findUnique({ where: { id: entityId }, select: { title: true } }))?.title ?? null;
       case "TeamMember":
         return (await db.teamMember.findUnique({ where: { id: entityId }, select: { name: true } }))?.name ?? null;
       case "PracticeArea":

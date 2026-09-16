@@ -428,76 +428,6 @@ model Subscriber {
   @@map("subscribers")
 }
 
-// ---- Newsletter campaigns (Phase 23) ----------------------------------------
-
-/// Lifecycle of a newsletter campaign (Phase 23). `status` reflects the send
-/// process, NOT mailbox delivery — `successCount`/`failureCount` are the
-/// provider-accepted outcome. There is no webhook-based delivery tracking.
-enum CampaignStatus {
-  DRAFT
-  SENDING
-  SENT
-  FAILED
-}
-
-/// Per-recipient delivery state for a campaign (Phase 23). `SENT`/`FAILED`
-/// denote provider acceptance, not inbox delivery. Each row carries its own
-/// tokenized unsubscribe link so a recipient can always opt out.
-enum CampaignRecipientStatus {
-  PENDING
-  SENT
-  FAILED
-}
-
-/// A newsletter campaign (Phase 23). `createdById` is nullable with `SetNull`
-/// so deleting an administrator never destroys campaign history.
-model Campaign {
-  id             String          @id @default(cuid())
-  title          String
-  subject        String
-  bodyMarkdown   String          // Sanitized at render time
-  status         CampaignStatus  @default(DRAFT)
-  createdById    String?
-  createdBy      AdminUser?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  sentAt         DateTime?
-  // Recipient snapshot + provider-accepted outcome counts.
-  recipientCount Int             @default(0)
-  successCount   Int             @default(0)
-  failureCount   Int             @default(0)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-
-  recipients CampaignRecipient[]
-
-  @@index([status])
-  @@map("campaigns")
-}
-
-/// Per-recipient campaign delivery record (Phase 23). `email` is a snapshot of
-/// the subscriber's address at send time. `unsubscribeTokenHash` stores only a
-/// SHA-256 hash; the plaintext token is delivered out-of-band in the email.
-model CampaignRecipient {
-  id                       String   @id @default(cuid())
-  campaignId               String
-  campaign                 Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  subscriberId             String
-  email                    String
-  status                   CampaignRecipientStatus @default(PENDING)
-  error                    String?  // generic, non-PII failure reason
-  acceptedAt               DateTime?
-  /// Provider identifier for the dispatched email (Phase 24). Deliberately NOT
-  /// indexed: it is a lookup aid for support, not a query path.
-  providerMessageId        String?
-  unsubscribeTokenHash     String?  // set at dispatch; only the hash is stored
-  unsubscribeTokenExpiresAt DateTime?
-  createdAt                DateTime @default(now())
-
-  @@unique([campaignId, subscriberId])
-  @@index([campaignId, status])
-  @@index([unsubscribeTokenHash])
-  @@map("campaign_recipients")
-}
-
 // ---- Contact / Enquiries (Phase 7) -----------------------------------------
 
 /// A public contact/enquiry submission. Contains only the data the enquiry form
@@ -694,7 +624,6 @@ model AdminUser {
   assignedEnquiries Enquiry[]            @relation("EnquiryAssignee")
   enquiryNotes    EnquiryNote[]          @relation("EnquiryNoteAuthor")
   adminNotifications AdminNotification[] @relation("AdminNotifications")
-  campaigns       Campaign[]
 
   @@index([status, role])
   @@map("admin_users")

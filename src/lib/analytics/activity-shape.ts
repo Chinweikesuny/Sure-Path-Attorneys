@@ -14,7 +14,7 @@ export type AuditMetadataShape = Record<string, unknown> | null | undefined;
 // ---- Category mapping -------------------------------------------------------
 
 const CONTENT_ENTITIES = new Set(["Article", "Category", "Tag", "TeamMember", "PracticeArea"]);
-const NEWSLETTER_ENTITIES = new Set(["Subscriber", "Campaign"]);
+const NEWSLETTER_ENTITIES = new Set(["Subscriber"]);
 const CAREER_ENTITIES = new Set(["Job", "JobApplication"]);
 
 export function actionCategory(action: string, entityType: string): ActivityCategory {
@@ -67,10 +67,6 @@ export function actionVerb(action: string): string {
     ["_CREATED", "created"],
     ["_UPDATED", "updated"],
     ["_EXPORTED", "exported"],
-    ["_TEST_SENT", "sent a test for"],
-    ["_DUPLICATED", "duplicated"],
-    ["_FORCE_FAILED", "force-failed"],
-    ["_SENT", "sent"],
     ["_ASSIGNED", "assigned"],
     ["_SIGN_IN", "signed in"],
     ["_SIGN_OUT", "signed out"],
