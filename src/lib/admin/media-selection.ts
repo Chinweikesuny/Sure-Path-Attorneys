@@ -66,11 +66,14 @@ export async function resolvePlacementMedia(
   if (rule.requireImage && !isImageMime(media.mimeType)) {
     return { ok: false, error: "That asset is not an image." };
   }
-  if (rule.requirePublic && media.visibility !== MediaVisibility.PUBLIC) {
+  if (rule.visibilityFilter === "public" && media.visibility !== MediaVisibility.PUBLIC) {
     return {
       ok: false,
       error: "Private assets cannot be used here — choose a public image.",
     };
+  }
+  if (rule.requirePdf && media.mimeType?.toLowerCase() !== "application/pdf") {
+    return { ok: false, error: "That asset is not a PDF." };
   }
 
   return {

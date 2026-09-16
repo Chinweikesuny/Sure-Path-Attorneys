@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ApplicationStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
@@ -54,26 +55,28 @@ function parseApplicationDraft(formData: FormData): ApplicationDraft {
   };
 }
 
-function validateApplicationDraft(draft: ApplicationDraft): ApplicationFormState | null {
+type Translate = (key: string, values?: Record<string, string | number | Date>) => string;
+
+function validateApplicationDraft(draft: ApplicationDraft, t: Translate): ApplicationFormState | null {
   const fieldErrors: NonNullable<ApplicationFormState["fieldErrors"]> = {};
   const limits = APP_LIMITS.application;
 
-  if (!draft.jobId) fieldErrors.jobId = "A job must be selected.";
-  if (!draft.fullName) fieldErrors.fullName = "Full name is required.";
+  if (!draft.jobId) fieldErrors.jobId = t("application.jobRequired");
+  if (!draft.fullName) fieldErrors.fullName = t("application.nameRequired");
   else if (draft.fullName.length > limits.fullName)
-    fieldErrors.fullName = `Full name must be ${limits.fullName} characters or fewer.`;
-  if (!draft.email) fieldErrors.email = "Email is required.";
+    fieldErrors.fullName = t("application.nameTooLong", { max: limits.fullName });
+  if (!draft.email) fieldErrors.email = t("application.emailRequired");
   else if (draft.email.length > limits.email)
-    fieldErrors.email = `Email must be ${limits.email} characters or fewer.`;
+    fieldErrors.email = t("application.emailTooLong", { max: limits.email });
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email))
-    fieldErrors.email = "Please enter a valid email address.";
+    fieldErrors.email = t("application.emailInvalid");
   if (draft.phone && draft.phone.length > limits.phone)
-    fieldErrors.phone = `Phone must be ${limits.phone} characters or fewer.`;
+    fieldErrors.phone = t("application.phoneTooLong", { max: limits.phone });
   if (draft.coverLetter && draft.coverLetter.length > limits.coverLetter)
-    fieldErrors.coverLetter = `Cover letter must be ${limits.coverLetter.toLocaleString()} characters or fewer.`;
+    fieldErrors.coverLetter = t("application.coverLetterTooLong", { max: limits.coverLetter.toLocaleString() });
 
   if (Object.keys(fieldErrors).length > 0) {
-    return { error: "Please correct the highlighted fields.", fieldErrors };
+    return { error: t("application.fixFields"), fieldErrors };
   }
   return null;
 }
@@ -93,7 +96,8 @@ export async function submitApplication(
   formData: FormData,
 ): Promise<ApplicationFormState> {
   const draft = parseApplicationDraft(formData);
-  const validation = validateApplicationDraft(draft);
+  const t = await getTranslations("validation");
+  const validation = validateApplicationDraft(draft, t);
   if (validation) return validation;
 
   const requestHeaders = await headers();
@@ -105,9 +109,7 @@ export async function submitApplication(
   });
   if (!ipLimit.ok) {
     return {
-      error: `Too many applications from your network. Please try again in ${Math.ceil(
-        ipLimit.retryAfterSeconds / 60,
-      )} minute${ipLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+      error: t("application.ipLimitError", { count: Math.ceil(ipLimit.retryAfterSeconds / 60) }),
     };
   }
 
@@ -117,7 +119,7 @@ export async function submitApplication(
   });
   if (!emailLimit.ok) {
     return {
-      error: "Too many applications from this email address. Please try again later.",
+      error: t("application.emailLimitError"),
     };
   }
 
@@ -126,9 +128,9 @@ export async function submitApplication(
     where: { id: draft.jobId },
     select: { id: true, status: true, title: true },
   });
-  if (!job) return { fieldErrors: { jobId: "This position no longer exists." } };
+  if (!job) return { fieldErrors: { jobId: t("application.jobMissing") } };
   if (job.status !== "PUBLISHED") {
-    return { fieldErrors: { jobId: "This position is no longer accepting applications." } };
+    return { fieldErrors: { jobId: t("application.jobClosed") } };
   }
 
   let cvMediaId: string | null = null;
@@ -141,16 +143,20 @@ export async function submitApplication(
     if (!cvRateLimit.ok) {
       return {
         fieldErrors: {
-          cv: `Too many CV submissions. Please try again in ${Math.ceil(
-            cvRateLimit.retryAfterSeconds / 60,
-          )} minute${cvRateLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+          cv: t("application.cvLimitError", { count: Math.ceil(cvRateLimit.retryAfterSeconds / 60) }),
         },
       };
     }
 
     const result = await ingestApplicationCv(draft.cv);
     if (!result.ok) {
-      return { fieldErrors: { cv: result.error } };
+      const notifications: Record<string, string> = {
+        "not-pdf": t("application.cvNotPdf"),
+        "too-large": t("application.cvTooLarge"),
+        "store-failed": t("application.cvStoreFailed"),
+        "save-failed": t("application.cvSaveFailed"),
+      };
+      return { fieldErrors: { cv: notifications[result.code] } };
     }
     ingested = { mediaId: result.mediaId, objectKey: result.objectKey };
     cvMediaId = ingested.mediaId;
@@ -192,13 +198,16 @@ export async function submitApplication(
     }
 
     try {
-      await sendApplicationNotifications({
-        applicationId: created.id,
-        jobTitle: job.title,
-        applicantName: draft.fullName,
-        applicantEmail: draft.email,
-        submittedAt: new Date(),
-      });
+      await sendApplicationNotifications(
+        {
+          applicationId: created.id,
+          jobTitle: job.title,
+          applicantName: draft.fullName,
+          applicantEmail: draft.email,
+          submittedAt: new Date(),
+        },
+        await getLocale(),
+      );
     } catch (error) {
       console.error("[applications] notification email pass failed unexpectedly", error);
     }
@@ -210,7 +219,7 @@ export async function submitApplication(
     if (ingested) {
       await rollbackCvIngest(ingested);
     }
-    return { error: "Your application could not be submitted. Please try again." };
+    return { error: t("application.failed") };
   }
 }
 

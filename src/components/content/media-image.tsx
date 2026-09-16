@@ -17,7 +17,8 @@ type MediaImageProps = {
  * optimized variant uses `fill`.
  */
 export function MediaImage({ src, alt, className }: MediaImageProps) {
-  if (canUseNextImage(src)) {
+  const isSvg = /\.svg(\b|[?#])/i.test(src);
+  if (!isSvg && canUseNextImage(src)) {
     return (
       <Image
         src={src}

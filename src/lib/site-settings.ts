@@ -1,8 +1,10 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { MediaVisibility } from "@prisma/client";
 import { siteConfig } from "@/lib/site";
 import {
+  LOGO_DEFAULT_SRC,
   MAX_ADDRESS_LINE,
   MAX_BUSINESS_HOURS,
   MAX_DESCRIPTION,
@@ -14,6 +16,7 @@ import {
   MAX_SOCIAL_URL,
   MAX_TAGLINE,
 } from "@/lib/site-settings-constants";
+import { parseHeroOverrides, type HeroOverride } from "@/lib/home/hero-overrides";
 
 /**
  * Site settings loader (Phase 12).
@@ -52,6 +55,14 @@ export type SiteSettings = {
     facebook: { url: string; confirmed: boolean };
   };
   legalDisclaimer: string;
+  /**
+   * The effective site logo: the media-library override when one is set and
+   * still usable, otherwise the bundled `/logo.png`. `src` is ready to render
+   * (`next/image` or a plain `img`); `alt` pairs with it.
+   */
+  logo: { mediaId: string | null; src: string; alt: string };
+  /** Per-position homepage hero cover overrides (empty when none are set). */
+  heroImageOverrides: HeroOverride[];
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -150,6 +161,12 @@ function mergeRow(row: SiteSettingRow | null): SiteSettings {
       siteConfig.legalDisclaimer,
       MAX_LEGAL_DISCLAIMER,
     ),
+    logo: {
+      mediaId: row?.logoMediaId?.trim() ? row.logoMediaId.slice(0, 80) : null,
+      src: LOGO_DEFAULT_SRC,
+      alt: name,
+    },
+    heroImageOverrides: parseHeroOverrides(row?.landingPageHeroOverrides ?? null),
   };
 }
 
@@ -170,5 +187,38 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   } catch (error) {
     console.error("[site-settings] failed to load settings; using static defaults", error);
   }
-  return mergeRow(row);
+
+  const settings = mergeRow(row);
+
+  // Resolve the custom logo against the media library. Defensive: a media row
+  // that is missing, private or no longer an image silently falls back to the
+  // bundled default rather than ever breaking the brand across the site.
+  const mediaId = settings.logo.mediaId;
+  if (mediaId) {
+    try {
+      const media = await db.media.findUnique({
+        where: { id: mediaId },
+        select: { url: true, alt: true, mimeType: true, visibility: true },
+      });
+      const usable =
+        media &&
+        media.visibility === MediaVisibility.PUBLIC &&
+        media.mimeType?.toLowerCase().startsWith("image/") &&
+        typeof media.url === "string" &&
+        media.url.trim().length > 0;
+      if (usable && media) {
+        settings.logo = {
+          ...settings.logo,
+          src: media.url,
+          alt: media.alt?.trim() || settings.logo.alt,
+        };
+      } else {
+        settings.logo = { ...settings.logo, mediaId: null };
+      }
+    } catch (error) {
+      console.error("[site-settings] failed to resolve site logo; using default", error);
+    }
+  }
+
+  return settings;
 });

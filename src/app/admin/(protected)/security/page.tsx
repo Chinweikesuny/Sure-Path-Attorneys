@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { AdminPageHeader } from "@/components/admin/ui/admin-page-header";
@@ -44,12 +45,12 @@ export default async function AccountSecurityPage() {
 
       <p className="max-w-3xl text-sm leading-relaxed text-ink-faint">
         Forgot your password? Use the{" "}
-        <a
+        <Link
           href="/admin/forgot-password"
           className="font-medium text-navy-800 underline decoration-gold-500 underline-offset-2 hover:text-gold-600"
         >
           forgot password
-        </a>{" "}
+        </Link>{" "}
         flow from the sign-in page. A reset signs out every device.
       </p>
     </div>

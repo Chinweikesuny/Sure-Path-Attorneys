@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
  * with a clear "Meet our team" link.
  */
 export async function People() {
+  const t = await getTranslations("home.people");
   const [team, practiceAreas] = await Promise.all([
     getPublishedTeam(),
     getPublishedPracticeAreas(),
@@ -27,27 +29,24 @@ export async function People() {
       <Container className="py-[var(--spacing-section)]">
         <div className="mb-14 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
-            <Overline>Our People</Overline>
+            <Overline>{t("overline")}</Overline>
             <h2 className="h1 mt-6 text-navy-900">
-              The lawyers behind the advice.
+              {t("heading")}
             </h2>
           </div>
           <div className="lg:col-span-4 lg:justify-self-end">
             <p className="max-w-sm text-[0.9375rem] text-ink-soft">
-              A team built to deliver precise, commercially minded counsel at
-              every level of the firm.
+              {t("body")}
             </p>
           </div>
         </div>
 
         <div className="grid gap-x-8 gap-y-12 lg:grid-cols-12">
-          {/* Prominent profile */}
           {featured && (
             <div className="lg:col-span-6">
               <PersonCard person={featured} areas={resolveAreas(featured.practiceAreas)} className="lg:[&>div:first-child]:aspect-square" />
             </div>
           )}
-          {/* Supporting profiles */}
           <div className="grid gap-12 pb-2 sm:grid-cols-2 lg:col-span-6 lg:content-end lg:gap-y-10">
             {supporting.map((person) => (
               <PersonCard key={person.slug} person={person} areas={resolveAreas(person.practiceAreas)} />
@@ -57,7 +56,7 @@ export async function People() {
 
         <div className="mt-14">
           <Button href="/our-people" variant="ghost">
-            Meet our team →
+            {t("cta")}
           </Button>
         </div>
       </Container>

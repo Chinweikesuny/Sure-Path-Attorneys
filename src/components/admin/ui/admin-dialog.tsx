@@ -87,9 +87,9 @@ export function AdminDialog({
       />
       <div
         ref={panelRef}
-        className="relative w-full max-w-lg rounded-[var(--radius-blob)] border border-line bg-paper p-6 shadow-[0_24px_60px_-30px_rgba(4,13,32,0.5)]"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-[var(--radius-blob)] border border-line bg-paper p-6 shadow-[0_24px_60px_-30px_rgba(4,13,32,0.5)]"
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4">
           <div>
             <h2 id="admin-dialog-title" className="font-serif text-xl text-navy-900">
               {title}
@@ -111,8 +111,12 @@ export function AdminDialog({
             </svg>
           </button>
         </div>
-        {children && <div className="mt-5 text-sm text-ink-soft">{children}</div>}
-        {footer && <div className="mt-6 flex justify-end gap-3">{footer}</div>}
+        {children && (
+          <div className="mt-5 min-h-0 flex-1 overflow-y-auto pr-1 text-sm text-ink-soft">
+            {children}
+          </div>
+        )}
+        {footer && <div className="mt-5 flex shrink-0 justify-end gap-3">{footer}</div>}
       </div>
     </div>
   );

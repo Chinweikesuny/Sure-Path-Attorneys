@@ -9,6 +9,35 @@ import { AdminButton } from "@/components/admin/ui/admin-button";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+
+const IMAGE_KINDS: MediaKind[] = [
+  MediaKind.IMAGE,
+  MediaKind.TEAM_PHOTO,
+  MediaKind.ARTICLE_COVER,
+  MediaKind.GENERAL_IMAGE,
+];
+
+function maxBytesFor(kind: MediaKind): number {
+  if (IMAGE_KINDS.includes(kind)) return MAX_IMAGE_BYTES;
+  if (kind === MediaKind.VIDEO) return MAX_VIDEO_BYTES;
+  if (kind === MediaKind.AUDIO) return MAX_AUDIO_BYTES;
+  return MAX_DOCUMENT_BYTES;
+}
+
+const ACCEPT_IMAGE = "image/*";
+const ACCEPT_DOCUMENT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.gz,.txt,.csv,.json,.md,.log";
+const ACCEPT_VIDEO = ".mp4,.mov,.webm,.mkv,.avi,.mpeg,.mpg";
+const ACCEPT_AUDIO = ".mp3,.wav,.ogg,.oga,.flac,.m4a";
+
+function acceptFor(kind: MediaKind): string {
+  if (IMAGE_KINDS.includes(kind)) return ACCEPT_IMAGE;
+  if (kind === MediaKind.VIDEO) return ACCEPT_VIDEO;
+  if (kind === MediaKind.AUDIO) return ACCEPT_AUDIO;
+  if (kind === MediaKind.CV) return "application/pdf";
+  return ACCEPT_DOCUMENT;
+}
 
 export function MediaUploadForm() {
   const router = useRouter();
@@ -27,16 +56,12 @@ export function MediaUploadForm() {
   function handleKindChange(next: MediaKind) {
     setKind(next);
     if (next === MediaKind.CV) setVisibility(MediaVisibility.PRIVATE);
+    setMaxBytes(maxBytesFor(next));
   }
 
   function handleFile(next: File | null) {
-    if (!next) {
-      setFile(null);
-      return;
-    }
-    const isImage = next.type.startsWith("image/");
-    setMaxBytes(isImage ? MAX_IMAGE_BYTES : MAX_DOCUMENT_BYTES);
     setFile(next);
+    if (next) setMaxBytes(maxBytesFor(kind));
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -47,7 +72,7 @@ export function MediaUploadForm() {
       return;
     }
     if (file.size > maxBytes) {
-      setError(isCv ? "Document exceeds 15 MB limit." : "File exceeds the size limit.");
+      setError(isCv ? "Documents are capped at 15 MB." : "File exceeds the size limit for its category.");
       return;
     }
 
@@ -77,12 +102,17 @@ export function MediaUploadForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <Field label="File" htmlFor="file" error={error ?? undefined}>
+      <Field
+        label="File"
+        htmlFor="file"
+        error={error ?? undefined}
+        hint="Images up to 5 MB, documents up to 15 MB, video up to 200 MB, audio up to 100 MB."
+      >
         <input
           id="file"
           name="file"
           type="file"
-          accept={isCv ? "application/pdf" : "image/jpeg,image/png,image/webp,application/pdf"}
+          accept={acceptFor(kind)}
           onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
           className="block w-full text-sm text-ink file:mr-4 file:rounded-[var(--radius-blob)] file:border-0 file:bg-navy-800 file:px-4 file:py-2 file:text-sm file:font-medium file:text-paper hover:file:bg-navy-700"
         />
@@ -179,6 +209,9 @@ function humanizeError(code: string): string {
     MISSING_FILE: "Choose a file to upload.",
     UNSUPPORTED_FILE: "That file type is not supported.",
     MIME_MISMATCH: "The file type could not be verified.",
+    EXTENSION_MISMATCH: "The file type doesn't match its file name.",
+    SIZE_EXCEEDED: "The file is too large to upload.",
+    UNSUPPORTED_CATEGORY: "This media category does not accept uploads.",
     CV_MUST_BE_PRIVATE: "CVs must be stored privately.",
     STORAGE_UPLOAD_FAILED: "The file could not be stored. Please try again.",
     INVALID_KEY: "The file could not be stored safely.",

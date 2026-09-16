@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
@@ -53,20 +54,17 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const SOURCE_FOOTER = "footer";
 
-const ALREADY_SUBSCRIBED_MESSAGE =
-  "This email address is already subscribed to our newsletter.";
-const INVALID_LINK_MESSAGE =
-  "This link is invalid or has expired. If you no longer wish to receive the newsletter, contact the firm and we will help you manually.";
+type Translate = (key: string, values?: Record<string, string | number | Date>) => string;
 
 /** Normalize: trim whitespace and fold to lowercase (NO dot/plus handling). */
 function normalizeEmail(value: string | null | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
 
-function parserErrorNearEmail(email: string): NewsletterFormState | null {
-  if (!email) return { fieldErrors: { email: "Email is required." } };
+function parserErrorNearEmail(email: string, t: Translate): NewsletterFormState | null {
+  if (!email) return { fieldErrors: { email: t("newsletter.emailRequired") } };
   if (email.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(email)) {
-    return { fieldErrors: { email: "Please enter a valid email address." } };
+    return { fieldErrors: { email: t("newsletter.emailInvalid") } };
   }
   return null;
 }
@@ -148,15 +146,20 @@ async function pendingSubscriptionFor(email: string): Promise<
 async function dispatchConfirmationEmail(
   row: { id: string; email: string },
   tokens: { confirmToken: string; unsubscribeToken: string },
+  locale = "en",
 ): Promise<boolean> {
   try {
     const siteName = await getSiteName();
     const base = newsletterBaseUrl();
-    const result = await sendSubscriptionConfirmationEmail(row.email, {
-      siteName,
-      confirmUrl: `${base}/newsletter/confirm?token=${encodeURIComponent(tokens.confirmToken)}`,
-      unsubscribeUrl: `${base}/newsletter/unsubscribe?token=${encodeURIComponent(tokens.unsubscribeToken)}`,
-    });
+    const result = await sendSubscriptionConfirmationEmail(
+      row.email,
+      {
+        siteName,
+        confirmUrl: `${base}/newsletter/confirm?token=${encodeURIComponent(tokens.confirmToken)}`,
+        unsubscribeUrl: `${base}/newsletter/unsubscribe?token=${encodeURIComponent(tokens.unsubscribeToken)}`,
+      },
+      locale,
+    );
     console.info("[newsletter] confirmation email dispatch complete", {
       subscriberId: row.id,
       ok: result.ok,
@@ -177,8 +180,9 @@ export async function subscribeToNewsletter(
   formData: FormData,
 ): Promise<NewsletterFormState> {
   const email = normalizeEmail(formData.get("email")?.toString());
+  const t = await getTranslations("validation");
 
-  const validation = parserErrorNearEmail(email);
+  const validation = parserErrorNearEmail(email, t);
   if (validation) return validation;
 
   const requestHeaders = await headers();
@@ -190,8 +194,8 @@ export async function subscribeToNewsletter(
   });
   if (!ipLimit.ok) {
     return {
-      error: "Too many subscription attempts from your network. Please try again in a little while.",
-      fieldErrors: { email: "Rate limit reached for your network." },
+      error: t("newsletter.ipLimitError"),
+      fieldErrors: { email: t("newsletter.ipLimitField") },
     };
   }
 
@@ -201,8 +205,8 @@ export async function subscribeToNewsletter(
   });
   if (!emailLimit.ok) {
     return {
-      error: "Too many subscription attempts for this email address. Please try again later.",
-      fieldErrors: { email: "Rate limit reached for this email address." },
+      error: t("newsletter.emailLimitError"),
+      fieldErrors: { email: t("newsletter.emailLimitField") },
     };
   }
 
@@ -210,18 +214,16 @@ export async function subscribeToNewsletter(
   if (!pending.ok) {
     if ("alreadySubscribed" in pending && pending.alreadySubscribed) {
       // Non-error, non-enumerating: no row change, no email.
-      return { ok: true, message: ALREADY_SUBSCRIBED_MESSAGE };
+      return { ok: true, message: t("newsletter.alreadySubscribed") };
     }
-    return { error: "The subscription could not be registered. Please try again shortly." };
+    return { error: t("newsletter.registerFailed") };
   }
 
-  const emailSent = await dispatchConfirmationEmail(pending.row, pending.tokens);
+  const emailSent = await dispatchConfirmationEmail(pending.row, pending.tokens, await getLocale());
 
   return {
     ok: true,
-    message: emailSent
-      ? "Thank you — please check your inbox to confirm your subscription."
-      : "Your subscription is registered, but the confirmation email could not be sent right now. Please try again shortly or contact the firm.",
+    message: emailSent ? t("newsletter.confirmSent") : t("newsletter.confirmDeferred"),
   };
 }
 
@@ -231,7 +233,8 @@ export async function confirmNewsletter(
   formData: FormData,
 ): Promise<NewsletterFormState> {
   const token = formData.get("token")?.toString()?.trim() ?? "";
-  if (!token) return { error: "This confirmation link is invalid or has expired." };
+  const t = await getTranslations("validation");
+  if (!token) return { error: t("newsletter.confirmInvalid") };
 
   const row = await db.subscriber.findFirst({
     where: { confirmTokenHash: hashNewsletterToken(token) },
@@ -240,16 +243,16 @@ export async function confirmNewsletter(
 
   if (!row) {
     // Unrecognised or already-consumed (cleared on success) link.
-    return { ok: true, message: "This confirmation link is invalid or has expired. Your subscription status is unchanged." };
+    return { ok: true, message: t("newsletter.confirmInvalidUnchanged") };
   }
   if (isTokenExpired(row.confirmTokenExpiresAt)) {
-    return { ok: true, message: "This confirmation link has expired. Please subscribe again to receive a fresh confirmation email." };
+    return { ok: true, message: t("newsletter.confirmExpired") };
   }
   if (row.status === "SUBSCRIBED") {
-    return { ok: true, message: "You're already confirmed — thank you for subscribing." };
+    return { ok: true, message: t("newsletter.alreadyConfirmed") };
   }
   if (row.status === "UNSUBSCRIBED") {
-    return { ok: true, message: "This subscription was unsubscribed. Use the newsletter form on the site to subscribe again." };
+    return { ok: true, message: t("newsletter.subscriptionUnsubscribed") };
   }
 
   try {
@@ -267,9 +270,9 @@ export async function confirmNewsletter(
       });
     });
     console.info("[newsletter] subscription confirmed", { subscriberId: row.id });
-    return { ok: true, message: "Subscription confirmed. Thank you — you're on the list." };
+    return { ok: true, message: t("newsletter.confirmed") };
   } catch {
-    return { error: "We couldn't confirm your subscription right now. Please try again." };
+    return { error: t("newsletter.confirmFailed") };
   }
 }
 
@@ -279,14 +282,15 @@ export async function unsubscribeNewsletter(
   formData: FormData,
 ): Promise<NewsletterFormState> {
   const token = formData.get("token")?.toString()?.trim() ?? "";
-  if (!token) return { error: INVALID_LINK_MESSAGE };
+  const t = await getTranslations("validation");
+  if (!token) return { error: t("newsletter.unsubscribeLinkInvalid") };
 
   // Shared resolver (Phase 23): understands BOTH the subscriber-level token and
   // the per-campaign recipient token, and enforces each token's own expiry.
   const resolved = await resolveUnsubscribeToken(token);
-  if (!resolved) return { ok: true, message: INVALID_LINK_MESSAGE };
+  if (!resolved) return { ok: true, message: t("newsletter.unsubscribeLinkInvalid") };
   if (resolved.status === "UNSUBSCRIBED") {
-    return { ok: true, message: "You're already unsubscribed from the newsletter." };
+    return { ok: true, message: t("newsletter.alreadyUnsubscribed") };
   }
 
   try {
@@ -295,8 +299,8 @@ export async function unsubscribeNewsletter(
     // framework-free `unsubscribe` module so the DB-backed suite can pin it.
     await performSubscriberUnsubscribe(resolved.subscriberId);
     console.info("[newsletter] subscriber unsubscribed via public link", { subscriberId: resolved.subscriberId });
-    return { ok: true, message: "You've been unsubscribed from the newsletter." };
+    return { ok: true, message: t("newsletter.unsubscribed") };
   } catch {
-    return { error: "We couldn't process your unsubscribe right now. Please try again." };
+    return { error: t("newsletter.unsubscribeFailed") };
   }
 }

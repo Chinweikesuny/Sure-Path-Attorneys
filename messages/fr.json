@@ -1,0 +1,645 @@
+{
+  "common": {
+    "skipToContent": "Aller au contenu principal",
+    "loading": "Chargement",
+    "home": "Accueil",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "close": "Fermer",
+    "optional": "(facultatif)",
+    "submit": "Envoyer",
+    "submitting": "Envoi…",
+    "save": "Enregistrer les modifications",
+    "saving": "Enregistrement…",
+    "search": "Rechercher",
+    "searchAria": "Rechercher sur le site",
+    "viewAll": "Tout voir",
+    "viewRole": "Voir le poste →",
+    "allCareers": "Tous les postes →",
+    "contactUs": "Nous contacter",
+    "getInTouch": "Entrer en contact",
+    "returnHome": "Retour à l'accueil",
+    "tryAgain": "Réessayer",
+    "breadcrumbHome": "Accueil",
+    "breadcrumbAria": "Fil d'Ariane",
+    "surePathAttorneys": "Sure Path Attorneys",
+    "allRightsReserved": "Tous droits réservés."
+  },
+  "seo": {
+    "homeTitle": "Un cabinet d'avocats nigérian à service complet",
+    "homeDescription": "Sure Path Attorneys est un cabinet d'avocats nigérian à service complet offrant des conseils juridiques précis et pragmatiques ainsi qu'une représentation dans les domaines du droit des affaires, des règlements de litiges et du conseil.",
+    "searchTitle": "Rechercher",
+    "searchDescription": "Trouvez des articles, des rapports mensuels, des domaines d'intervention, des postes et des profils d'avocats sur le site de Sure Path Attorneys.",
+    "aboutTitle": "À propos — Sure Path Attorneys",
+    "aboutDescription": "Découvrez Sure Path Attorneys, ses valeurs, sa démarche et l'équipe à l'origine de ses conseils.",
+    "ourPeopleTitle": "Notre équipe — Sure Path Attorneys",
+    "ourPeopleDescription": "Rencontrez les avocats et les professionnels de Sure Path Attorneys.",
+    "practiceAreasTitle": "Domaines d'intervention — Sure Path Attorneys",
+    "practiceAreasDescription": "Découvrez les disciplines juridiques sur lesquelles Sure Path Attorneys conseille ses clients.",
+    "insightsTitle": "Analyses — Sure Path Attorneys",
+    "insightsDescription": "Commentaires et analyses juridiques de Sure Path Attorneys.",
+    "reportsTitle": "Rapport mensuel — Sure Path Attorneys",
+    "reportsDescription": "Lisez le rapport mensuel du cabinet sur le monde des affaires et du droit.",
+    "currentReportTitle": "Rapport du mois",
+    "careersTitle": "Carrières — Sure Path Attorneys",
+    "careersDescription": "Rejoignez Sure Path Attorneys. Découvrez les postes à pourvoir et bâtissez une carrière en droit des affaires.",
+    "contactTitle": "Contact — Sure Path Attorneys",
+    "contactDescription": "Contactez Sure Path Attorneys. Adresse du cabinet, numéros de téléphone et formulaire de demande.",
+    "newsletterConfirmTitle": "Confirmer votre abonnement",
+    "newsletterUnsubscribeTitle": "Se désabonner de la lettre d'information",
+    "notFoundTitle": "Page introuvable",
+    "categoryInsightsTitle": "Analyses {name}",
+    "categoryInsightsDescription": "Analyses sur {name} par Sure Path Attorneys."
+  },
+  "nav": {
+    "home": "Accueil",
+    "search": "Rechercher",
+    "about": "À propos",
+    "ourPeople": "Notre équipe",
+    "practiceAreas": "Domaines d'intervention",
+    "insights": "Analyses",
+    "articles": "Articles",
+    "articlesDescription": "Commentaires et analyses juridiques.",
+    "monthlyInsightReport": "Rapport mensuel",
+    "monthlyReportDescription": "Notre publication mensuelle, à lire en ligne ou en PDF.",
+    "careers": "Carrières",
+    "contact": "Contact"
+  },
+  "header": {
+    "mobileMenuOpen": "Ouvrir le menu",
+    "mobileMenuClose": "Fermer le menu",
+    "mainNav": "Principale",
+    "mobileNav": "Mobile"
+  },
+  "languages": {
+    "label": "Choisir la langue",
+    "en": "English",
+    "zh": "中文",
+    "fr": "Français"
+  },
+  "footer": {
+    "explore": "Explorer",
+    "practice": "Domaine",
+    "contactOverline": "Contact",
+    "newsletterOverline": "Lettre d'information",
+    "newsletterHeading": "La vision du cabinet, dans votre boîte mail.",
+    "newsletterBody": "Abonnez-vous pour recevoir des commentaires juridiques, des analyses de marché et des nouvelles du cabinet.",
+    "newsletterConsent": "En vous abonnant, vous acceptez de recevoir des communications par courriel de Sure Path Attorneys. Vous pouvez vous désabonner à tout moment.",
+    "subscribe": "S'abonner",
+    "subscribing": "Abonnement…",
+    "emailLabel": "Adresse e-mail",
+    "emailPlaceholder": "Votre adresse e-mail",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "legalDisclaimer": "Le contenu de ce site est fourni à titre d'information générale uniquement et ne constitue pas un conseil juridique. Il ne vise pas à créer une relation avocat–client. Vous devez obtenir un conseil juridique adapté à votre situation particulière.",
+    "linkedin": "LinkedIn",
+    "x": "X",
+    "instagram": "Instagram",
+    "facebook": "Facebook"
+  },
+  "hero": {
+    "ariaLabel": "Sure Path Attorneys — aperçu de nos activités",
+    "explorePractice": "Découvrir nos activités",
+    "speakWithUs": "Parler avec nous",
+    "slideProgress": "Progression des diapositives",
+    "slideOf": "Diapositive {current} sur {total}.",
+    "goToSlide": "Aller à la diapositive {n} : {label}",
+    "previousSlide": "Diapositive précédente",
+    "nextSlide": "Diapositive suivante",
+    "slides": {
+      "corporate-commercial": {
+        "eyebrow": "Droit des affaires",
+        "lines": ["Précision.", "Discrétion.", "Jugement commercial."],
+        "supporting": "Des conseils juridiques stratégiques pour des transactions exigeant clarté et exécution."
+      },
+      "dispute-resolution": {
+        "eyebrow": "Règlement des litiges",
+        "lines": ["Discrétion."],
+        "supporting": "Une représentation mesurée là où les intérêts commerciaux exigent un jugement discipliné."
+      },
+      "regulatory-government": {
+        "eyebrow": "Réglementaire & sectoriel public",
+        "lines": ["Jugement commercial."],
+        "supporting": "Naviguer dans la réglementation, les institutions et les environnements commerciaux complexes."
+      },
+      "technology-innovation": {
+        "eyebrow": "Technologie & innovation",
+        "lines": ["Le prochain coup."],
+        "supporting": "Une stratégie juridique pour les entreprises évoluant à l'intersection de la technologie, des données et de la réglementation."
+      },
+      "strategic-advisory": {
+        "eyebrow": "Conseil stratégique",
+        "lines": ["Conçu pour des enjeux majeurs."],
+        "supporting": "Des conseils conçus autour des décisions qui façonnent les entreprises."
+      }
+    }
+  },
+  "home": {
+    "positioning": {
+      "overline": "Qui nous sommes",
+      "heading": "Sure Path Attorneys est un cabinet nigérian qui allie une analyse technique rigoureuse à un <emph>instinct commercial</emph> — conseillant sur les enjeux qui déterminent la manière dont les entreprises sont créées, gouvernées, financées et défendues.",
+      "approachLabel": "Démarche",
+      "body": "Nous croyons que le conseil juridique le plus précieux est précis, honnête et conçu autour d'une voie claire. Nos avocats allient une profondeur technique à une compréhension concrète des réalités commerciales de nos clients."
+    },
+    "practiceAreas": {
+      "overline": "Domaines d'intervention",
+      "heading": "Les disciplines sur lesquelles nous conseillons.",
+      "body": "Une pratique commerciale étendue, menée de manière cohérente et disciplinée.",
+      "cta": "Voir tous les domaines d'intervention →"
+    },
+    "approach": {
+      "overline": "Démarche",
+      "heading": "Notre manière de pratiquer.",
+      "lead": "Notre démarche est simple à décrire mais exigeante à mettre en œuvre : connaître le droit, comprendre l'objectif du client et poursuivre la voie la plus efficace vers un résultat solide.",
+      "pillars": [
+        {
+          "title": "Précision",
+          "body": "Nous apportons un soin particulier au détail, car en droit, c'est le détail qui décide du résultat."
+        },
+        {
+          "title": "Réactivité",
+          "body": "Les dossiers avancent vite ; nos clients ne se demandent jamais où ils en sont."
+        },
+        {
+          "title": "Compréhension commerciale",
+          "body": "Nous conseillons sur le droit en gardant à l'esprit ce qu'il signifie pour l'entreprise qui le sous-tend."
+        },
+        {
+          "title": "Confidentialité",
+          "body": "La confiance est le fondement de la relation avocat–client. Nous la protégeons systématiquement."
+        },
+        {
+          "title": "Pensée stratégique",
+          "body": "Nous regardons au-delà de la question immédiate pour la position qui protège le client dans le temps."
+        }
+      ]
+    },
+    "people": {
+      "overline": "Notre équipe",
+      "heading": "Les avocats derrière les conseils.",
+      "body": "Une équipe conçue pour fournir des conseils précis et commerciaux à tous les niveaux du cabinet.",
+      "cta": "Rencontrer notre équipe →"
+    },
+    "insights": {
+      "overline": "Analyses",
+      "heading": "Commentaires sur le monde des affaires juridiques.",
+      "body": "Une sélection d'analyses sur la gouvernance, les litiges, la réglementation et les réalités commerciales qui façonnent les entreprises nigérianes.",
+      "cta": "Voir toutes les analyses →"
+    },
+    "report": {
+      "overline": "Rapport mensuel",
+      "body": "Une sélection d'analyses chaque mois sur la gouvernance, les litiges, la réglementation et les réalités commerciales qui façonnent les entreprises nigérianes.",
+      "readReport": "Lire le rapport",
+      "viewArchive": "Voir les archives"
+    },
+    "careers": {
+      "overline": "Carrières",
+      "heading": "Rejoignez le cabinet.",
+      "body": "Nous investissons dans la formation de la prochaine génération d'avocats d'affaires. Les opportunités actuelles sont listées ci-dessous."
+    },
+    "contactCta": {
+      "overline": "Contact",
+      "heading": "Trouvons ensemble la voie à suivre."
+    }
+  },
+  "jobTypes": {
+    "fullTime": "Temps plein",
+    "partTime": "Temps partiel",
+    "contract": "Contrat",
+    "internship": "Stage"
+  },
+  "practiceAreas": {
+    "page": {
+      "overline": "Domaines d'intervention",
+      "heading": "Les disciplines sur lesquelles nous conseillons.",
+      "lead": "Une pratique commerciale étendue, menée de manière cohérente et disciplinée. Les domaines d'intervention sont provisoires et seront confirmés par le cabinet.",
+      "body": "Des informations détaillées sur chaque domaine figurent sur sa page.",
+      "needHelp": "Besoin d'évoquer un dossier ?",
+      "needHelpBody": "Si vous ne savez pas quel domaine d'intervention correspond à votre situation, nous serons ravis de vous orienter.",
+      "contactUs": "Nous contacter"
+    },
+    "detail": {
+      "breadcrumb": "Domaines d'intervention",
+      "overline": "Domaine d'intervention",
+      "approachHeading": "Notre démarche",
+      "servicesOverline": "Services de ce domaine",
+      "cta": "Discuter de ce domaine avec nous"
+    }
+  },
+  "insights": {
+    "page": {
+      "overline": "Analyses",
+      "heading": "Commentaires sur le monde des affaires juridiques.",
+      "lead": "Une sélection d'analyses sur la gouvernance, les litiges, la réglementation et les réalités commerciales qui façonnent les entreprises nigérianes.",
+      "categoriesAria": "Catégories d'analyses",
+      "filterAll": "Toutes",
+      "empty": "Aucune analyse n'a encore été publiée. Revenez bientôt."
+    },
+    "detail": {
+      "articleBreadcrumb": "Article",
+      "relatedHeading": "Analyses connexes",
+      "relatedAria": "Analyses connexes",
+      "browseTopics": "Parcourir d'autres thèmes",
+      "browseAria": "Toutes les catégories d'analyses"
+    },
+    "category": {
+      "overline": "Analyses",
+      "heading": "Commentaires sur les sujets de {name}.",
+      "empty": "Aucune analyse n'a encore été publiée dans cette catégorie. Revenez bientôt."
+    }
+  },
+  "reports": {
+    "page": {
+      "overline": "Rapport mensuel",
+      "heading": "La publication mensuelle du cabinet.",
+      "lead": "Un regard ciblé sur les thèmes et les évolutions qui façonnent le monde des affaires nigérian — rédigé par nos avocats et disponible en ligne ou en PDF.",
+      "editionsNotice": "Les éditions actuelles sont la véritable publication du cabinet et sont remplacées à chaque nouveau mois publié.",
+      "currentEdition": "Édition du mois",
+      "readReport": "Lire le rapport",
+      "viewArchive": "Voir les archives",
+      "noCurrent": "Pas encore d'édition du mois",
+      "noCurrentBody": "Le premier rapport mensuel du cabinet apparaîtra ici dès sa publication.",
+      "previousEditions": "Éditions précédentes"
+    },
+    "detail": {
+      "reportBreadcrumb": "Rapports",
+      "overline": "Rapport mensuel",
+      "pdfHeading": "Édition PDF",
+      "pdfBody": "Lisez ou téléchargez une édition PDF imprimable de ce rapport.",
+      "downloadPdf": "Télécharger le PDF",
+      "pdfComingSoon": "L'édition PDF arrive bientôt.",
+      "otherEditions": "Autres éditions",
+      "otherEditionsAria": "Autres éditions du rapport"
+    },
+    "archive": {
+      "overline": "Rapport mensuel",
+      "heading": "Archives",
+      "lead": "Les éditions précédentes de la publication mensuelle du cabinet.",
+      "breadcrumb": "Archives",
+      "currentEdition": "Édition du mois",
+      "readReport": "Lire le rapport",
+      "previousEditions": "Éditions précédentes",
+      "empty": "Les éditions précédentes apparaîtront ici au fil de leur publication."
+    },
+    "currentTitle": "Rapport du mois"
+  },
+  "about": {
+    "overline": "À propos",
+    "heading": "Un cabinet conçu pour une progression claire et sereine.",
+    "lead": "Sure Path Attorneys est un cabinet d'avocats nigérian fondé sur la conviction que le conseil juridique le plus précieux est précis, honnête et conçu autour d'une voie claire.",
+    "approachOverline": "Notre démarche",
+    "approachBody1": "Nous sommes un cabinet à service complet qui conseille dans les domaines des transactions commerciales, du règlement des litiges et des questions réglementaires. Notre travail s'appuie sur une rigueur technique et une compréhension concrète de la manière dont les entreprises nigérianes fonctionnent réellement.",
+    "approachBody2": "Les avocats du cabinet allient une maîtrise approfondie du droit à un instinct commercial. Nous ne décrivons pas simplement la position juridique — nous expliquons ce qu'elle signifie pour l'objectif du client et la voie la plus efficace vers un résultat solide. C'est ce que nous entendons par une voie claire.",
+    "approachBody3": "Des informations détaillées sur l'historique, les références et la direction du cabinet sont en préparation et seront publiées ici à l'achèvement du site.",
+    "valuesOverline": "Valeurs",
+    "valuesHeading": "Ce que nous défendons.",
+    "values": [
+      {
+        "title": "Précision",
+        "body": "Le détail est là où se décide le résultat juridique. Nous nous imposons une norme rigoureuse."
+      },
+      {
+        "title": "Jugement commercial",
+        "body": "Un conseil juridique n'a de valeur que lorsqu'il sert l'objectif réel du client."
+      },
+      {
+        "title": "Discrétion",
+        "body": "Nous traitons les affaires de nos clients avec la confidentialité et le soin qu'ils attendent."
+      },
+      {
+        "title": "Réactivité",
+        "body": "Les dossiers avancent vite ; nous tenons nos clients informés et ne les laissons jamais deviner."
+      }
+    ],
+    "ctaHeading": "Travaillez avec nous.",
+    "ctaBody": "Que vous structuriez une transaction, fassiez face à un litige ou abordiez une question réglementaire, nous serons ravis de discuter de la manière dont nous pouvons vous aider.",
+    "ctaButton": "Entrer en contact"
+  },
+  "people": {
+    "page": {
+      "overline": "Notre équipe",
+      "heading": "Les avocats derrière les conseils.",
+      "lead": "Une équipe conçue pour fournir des conseils précis et commerciaux à tous les niveaux du cabinet.",
+      "body": "Les profils de l'équipe sont actuellement provisoires et seront complétés avant le lancement.",
+      "joiningHeading": "Rejoindre le cabinet",
+      "joiningBody": "Nous nous engageons à former la prochaine génération d'avocats d'affaires. Découvrez les opportunités actuelles sur notre <careersLink>page carrières</careersLink>.",
+      "careersLinkLabel": "page carrières"
+    },
+    "detail": {
+      "breadcrumb": "Notre équipe",
+      "profileHeading": "Profil",
+      "practicesOverline": "Domaines d'intervention",
+      "monogramFallback": "SP"
+    }
+  },
+  "contact": {
+    "overline": "Contact",
+    "heading": "Parlons-en.",
+    "lead": "Que vous structuriez une transaction, fassiez face à un litige ou abordiez une question réglementaire, nous serons ravis de discuter de la manière dont nous pouvons vous aider.",
+    "formOverline": "Envoyer un message",
+    "formBody": "Veuillez ne pas inclure d'informations sensibles ou confidentielles dans ce formulaire.",
+    "officeOverline": "Notre cabinet",
+    "phoneOverline": "Par téléphone",
+    "emailOverline": "Par e-mail",
+    "hoursOverline": "Horaires de travail",
+    "careersOverline": "Carrières"
+  },
+  "contactForm": {
+    "success": "Merci — votre message a bien été reçu. Un membre du cabinet vous contactera.",
+    "nameLabel": "Nom",
+    "namePlaceholder": "Votre nom complet",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "vous@exemple.com",
+    "phoneLabel": "Téléphone (facultatif)",
+    "phonePlaceholder": "+234 801 234 5678",
+    "subjectLabel": "Objet (facultatif)",
+    "subjectPlaceholder": "De quoi s'agit-il ?",
+    "messageLabel": "Message",
+    "messagePlaceholder": "Comment pouvons-nous vous aider ?",
+    "sendButton": "Envoyer le message",
+    "sendingButton": "Envoi…"
+  },
+  "searchPage": {
+    "overline": "Rechercher",
+    "heading": "Rechercher sur le site",
+    "lead": "Trouvez des articles, des rapports mensuels, des domaines d'intervention, des postes et des profils d'avocats sur le site de Sure Path Attorneys.",
+    "rateLimit": "La recherche est temporairement limitée. Veuillez réessayer dans un instant.",
+    "idleHint": "Saisissez un mot ou une expression pour rechercher sur le site. Les résultats ne sont pas indexés par les moteurs de recherche.",
+    "resultsFor": "Résultats pour « {query} »",
+    "noMatches": "aucun résultat",
+    "matchCount": "{count} résultat",
+    "matchCountPlural": "{count} résultats"
+  },
+  "searchForm": {
+    "label": "Rechercher",
+    "placeholder": "ex. arbitrage, conseil corporate, règlement de litiges",
+    "hint": "Articles, rapports, domaines d'intervention, postes et profils d'avocats.",
+    "button": "Rechercher"
+  },
+  "searchResults": {
+    "article": "Article",
+    "monthlyReport": "Rapport mensuel",
+    "practiceArea": "Domaine d'intervention",
+    "job": "Poste",
+    "teamMember": "Avocat",
+    "empty": "Aucun résultat ne correspond à votre recherche. Essayez un autre mot ou une autre expression, ou parcourez les menus ci-dessus pour trouver ce qu'il vous faut."
+  },
+  "searchPagination": {
+    "ariaLabel": "Pagination",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "careers": {
+    "page": {
+      "overline": "Carrières",
+      "heading": "Bâtissez une carrière en droit des affaires.",
+      "lead": "Nous investissons dans la formation de la prochaine génération d'avocats et de professionnels du droit. Découvrez les opportunités actuelles ci-dessous.",
+      "whyJoinOverline": "Pourquoi nous rejoindre",
+      "whyJoinHeading": "Un lieu où évoluer.",
+      "whyJoinBody": "Nous offrons un travail enrichissant, un mentorat de proximité et une exposition aux enjeux qui façonnent le commerce nigérian. Les avantages et conditions spécifiques seront confirmés par le cabinet.",
+      "openPositions": "Postes à pourvoir",
+      "empty": "Aucun poste n'est actuellement à pourvoir. Revenez plus tard pour de nouvelles opportunités."
+    },
+    "detail": {
+      "breadcrumb": "Carrières",
+      "overline": "Carrières",
+      "requirementsOverline": "Conditions d'éligibilité",
+      "applyOverline": "Comment postuler",
+      "applyBody": "Soumettez votre candidature ci-dessous. Nous examinerons votre dossier et vous contacterons si vos qualifications correspondent à nos besoins."
+    }
+  },
+  "applicationForm": {
+    "successHeading": "Candidature envoyée",
+    "successBody": "Merci pour votre intérêt pour le poste de {jobTitle}. Nous examinerons votre candidature et vous contacterons si vos qualifications correspondent à nos besoins.",
+    "nameLabel": "Nom complet",
+    "namePlaceholder": "ex. Adaeze Chukwu",
+    "emailLabel": "Adresse e-mail",
+    "emailPlaceholder": "adaeze@example.com",
+    "phoneLabel": "Téléphone (facultatif)",
+    "phonePlaceholder": "+234 801 234 5678",
+    "coverLetterLabel": "Lettre de motivation (facultative)",
+    "coverLetterPlaceholder": "Dites-nous pourquoi ce poste vous intéresse et ce que vous apporteriez au rôle…",
+    "cvLabel": "CV (facultatif)",
+    "cvHint": "PDF jusqu'à 15 Mo. Votre CV est conservé de manière confidentielle et n'est consulté que par notre équipe de recrutement.",
+    "submitButton": "Envoyer la candidature",
+    "submittingButton": "Envoi…"
+  },
+  "newsletter": {
+    "confirm": {
+      "checking": "Vérification de votre lien",
+      "missingToken": "Ce lien de confirmation est introuvable. Il a peut-être expiré ou a déjà été utilisé. Si vous souhaitez toujours vous abonner, utilisez le formulaire de lettre d'information en pied de page.",
+      "invalidToken": "Ce lien de confirmation est invalide ou a déjà été utilisé. Si vous souhaitez toujours vous abonner, utilisez le formulaire de lettre d'information en pied de page.",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredBody": "Ce lien de confirmation a plus de sept jours. Veuillez vous réabonner pour recevoir un nouvel e-mail de confirmation.",
+      "alreadyConfirmedTitle": "Déjà confirmé",
+      "alreadyConfirmedBody": "Votre abonnement est déjà confirmé — merci d'être abonné à la lettre d'information.",
+      "unsubscribedTitle": "Abonnement annulé",
+      "unsubscribedBody": "Cet abonnement a été annulé. Si vous le souhaitez, vous pouvez vous réabonner via le formulaire en pied de page.",
+      "readyNote": "Une dernière étape — appuyez sur le bouton ci-dessous pour confirmer que vous souhaitez recevoir la lettre d'information.",
+      "overline": "Lettre d'information",
+      "heading": "Confirmer votre abonnement"
+    },
+    "unsubscribe": {
+      "checking": "Vérification de votre lien",
+      "notFoundTitle": "Vérification de votre lien",
+      "notFoundBody": "Ce lien de désabonnement est introuvable. Il a peut-être expiré ou a déjà été utilisé. Si vous ne souhaitez plus recevoir la lettre d'information, contactez le cabinet et nous retirerons votre adresse manuellement.",
+      "invalidTitle": "Vérification de votre lien",
+      "invalidBody": "Ce lien de désabonnement est invalide ou a expiré. Si vous ne souhaitez plus recevoir la lettre d'information, contactez le cabinet et nous retirerons votre adresse manuellement.",
+      "alreadyTitle": "Déjà désabonné",
+      "alreadyBody": "Vous êtes déjà désabonné de la lettre d'information. Aucun e-mail supplémentaire ne vous sera envoyé.",
+      "readyNote": "Appuyez sur le bouton ci-dessous pour cesser de recevoir la lettre d'information de Sure Path Attorneys.",
+      "overline": "Lettre d'information",
+      "heading": "Se désabonner"
+    },
+    "confirmForm": {
+      "successHeading": "Abonnement confirmé",
+      "confirmButton": "Confirmer mon abonnement",
+      "confirmingButton": "Confirmation…"
+    },
+    "unsubscribeForm": {
+      "successHeading": "Désabonnement effectué",
+      "unsubscribeButton": "Se désabonner de la lettre d'information",
+      "unsubscribingButton": "Désabonnement…"
+    }
+  },
+  "legal": {
+    "overline": "Juridique",
+    "pendingBody": "Revu à titre provisoire — la déclaration finale du cabinet est en attente d'approbation et sera publiée ici avant le lancement."
+  },
+  "errors": {
+    "notFoundOverline": "Erreur 404",
+    "notFoundHeading": "Cette page est introuvable.",
+    "notFoundBody": "L'adresse que vous avez suivie est peut-être obsolète, ou la page a été déplacée. Utilisez la navigation ci-dessus ou revenez à l'accueil pour continuer.",
+    "errorOverline": "Une erreur est survenue",
+    "errorHeading": "Une erreur s'est produite lors du rendu de cette page.",
+    "searchEmpty": "Saisissez un mot ou une expression pour rechercher sur le site.",
+    "searchTooLong": "Veuillez limiter votre recherche à {max} caractères ou moins."
+  },
+  "legalDefinitions": {
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "description": "La manière dont Sure Path Attorneys traite les informations personnelles soumises via ce site.",
+      "section1Heading": "Ce que couvre cette page",
+      "section1Body": "Cette page exposera comment le cabinet traite les informations personnelles collectées via ce site, notamment les demandes de renseignements, les abonnements à la lettre d'information, les candidatures et les téléchargements de rapports premium.",
+      "section2Heading": "État actuel",
+      "section2Body": "La politique de confidentialité complète du cabinet est en préparation pour approbation et sera publiée ici avant le lancement public du site."
+    },
+    "terms": {
+      "title": "Conditions d'utilisation",
+      "description": "Les conditions qui régissent votre utilisation du site de Sure Path Attorneys.",
+      "section1Heading": "Ce que couvre cette page",
+      "section1Body": "Cette page exposera les conditions d'utilisation de ce site, les limites de notre responsabilité et les règles applicables aux contenus que nous y publions.",
+      "section2Heading": "État actuel",
+      "section2Body": "Les conditions d'utilisation complètes du cabinet sont en préparation pour approbation et seront publiées ici avant le lancement public du site."
+    }
+  },
+  "personContent": {
+    "profileHeading": "Profil",
+    "practicesOverline": "Domaines d'intervention",
+    "education": "Formation",
+    "qualifications": "Qualifications",
+    "memberships": "Adhésions",
+    "publications": "Publications",
+    "barAdmissions": "Inscriptions au barreau",
+    "languages": "Langues"
+  },
+  "reportDownload": {
+    "readyBody": "Votre téléchargement est prêt. Ce lien expire rapidement.",
+    "downloadButton": "Télécharger le PDF premium",
+    "preparingButton": "Préparation du téléchargement…",
+    "formBody": "Remplissez le court formulaire ci-dessous pour télécharger cette édition premium.",
+    "nameLabel": "Nom",
+    "emailLabel": "E-mail professionnel",
+    "organisationLabel": "Organisation (facultatif)"
+  },
+  "emails": {
+    "newsletterConfirmation": {
+      "subject": "Confirmez votre abonnement à la lettre d'information {siteName}",
+      "receiving": "Vous recevez cet e-mail parce que vous avez demandé à vous abonner à la lettre d'information {siteName}.",
+      "didNotRequest": "Si vous n'avez pas fait cette demande, vous pouvez ignorer cet e-mail en toute sécurité — rien ne vous sera envoyé sans la confirmation ci-dessous.",
+      "confirmLabel": "Confirmez votre abonnement :",
+      "linkHint": "Si le lien ci-dessus ne fonctionne pas, copiez-le et collez-le dans votre navigateur.",
+      "expiresHint": "Il expire {expires} après votre demande.",
+      "unsubscribeLabel": "Vous pouvez vous désabonner à tout moment :",
+      "questions": "Vous avez des questions ? Contactez {brand} en répondant à cet e-mail.",
+      "validity": "{count} jours"
+    },
+    "enquiry": {
+      "firmSubject": "Nouvelle demande web de {name}",
+      "firmIntro": "Une nouvelle demande a été soumise via le site web de Sure Path Attorneys.",
+      "from": "De : {name}",
+      "emailLine": "E-mail : {email}",
+      "phoneLine": "Téléphone : {phone}",
+      "subjectLine": "Objet : {subject}",
+      "message": "Message :",
+      "loggedAt": "Enregistré à : {time}",
+      "reference": "Référence de la demande : {enquiryId}",
+      "review": "Consultez et gérez cette demande depuis la console d'administration du cabinet.",
+      "ackSubject": "Merci de nous avoir contactés — Sure Path Attorneys",
+      "ackDear": "Bonjour {name},",
+      "ackIntro": "Merci d'avoir contacté Sure Path Attorneys. Nous avons bien reçu votre message et un membre du cabinet vous répondra rapidement.",
+      "ackNote": "Veuillez noter qu'il s'agit d'un accusé de réception automatique — il ne constitue pas un avis juridique ni la formation d'une relation avocat–client."
+    },
+    "application": {
+      "firmSubject": "Nouvelle candidature pour {jobTitle}",
+      "firmIntro": "Une nouvelle candidature a été soumise via le site web de Sure Path Attorneys.",
+      "positionLine": "Poste : {jobTitle}",
+      "applicantLine": "Candidat : {applicantName}",
+      "receivedLine": "Reçue à : {time}",
+      "reviewLine": "Consulter la candidature : {adminUrl}",
+      "ackSubject": "Votre candidature pour {jobTitle} — bien reçue",
+      "ackDear": "Bonjour {applicantName},",
+      "ackIntro": "Merci d'avoir postulé au poste de {jobTitle} chez Sure Path Attorneys.",
+      "ackBody": "Nous avons bien reçu votre candidature et l'examinerons attentivement. Nous vous contacterons si nous avons besoin de plus d'informations ou pour la suite de votre candidature.",
+      "ackNote": "Veuillez noter qu'il s'agit d'un accusé de réception automatique — il ne s'agit pas d'une invitation à un entretien et ne garantit pas un emploi. Il ne crée pas non plus de relation avocat–client.",
+      "ackContact": "Pour toute question générale, contactez {contactEmail}."
+    },
+    "assignment": {
+      "subject": "Demande assignée à vous — Sure Path Attorneys",
+      "dear": "Bonjour {assignedToName},",
+      "assigned": "La demande {enquiryId} vous a été assignée par {assignedByName}.",
+      "summaryLine": "Résumé : de {name}.",
+      "assignedAtLine": "Assignée à : {time}",
+      "openLine": "Ouvrir cette demande : {adminUrl}"
+    }
+  },
+  "validation": {
+    "newsletter": {
+      "emailRequired": "L'adresse e-mail est requise.",
+      "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
+      "ipLimitError": "Trop de tentatives d'abonnement depuis votre réseau. Veuillez réessayer dans un instant.",
+      "ipLimitField": "Limite atteinte pour votre réseau.",
+      "emailLimitError": "Trop de tentatives d'abonnement pour cette adresse e-mail. Veuillez réessayer plus tard.",
+      "emailLimitField": "Limite atteinte pour cette adresse e-mail.",
+      "alreadySubscribed": "Cette adresse e-mail est déjà abonnée à notre lettre d'information.",
+      "registerFailed": "L'abonnement n'a pas pu être enregistré. Veuillez réessayer rapidement.",
+      "confirmSent": "Merci — veuillez consulter votre boîte de réception pour confirmer votre abonnement.",
+      "confirmDeferred": "Votre abonnement est enregistré, mais l'e-mail de confirmation n'a pas pu être envoyé pour le moment. Veuillez réessayer rapidement ou contacter le cabinet.",
+      "confirmInvalid": "Ce lien de confirmation est invalide ou a expiré.",
+      "confirmInvalidUnchanged": "Ce lien de confirmation est invalide ou a expiré. L'état de votre abonnement est inchangé.",
+      "confirmExpired": "Ce lien de confirmation a expiré. Veuillez vous réabonner pour recevoir un nouvel e-mail de confirmation.",
+      "alreadyConfirmed": "Vous êtes déjà confirmé — merci de vous être abonné.",
+      "subscriptionUnsubscribed": "Cet abonnement a été désactivé. Utilisez le formulaire d'abonnement sur le site pour vous réabonner.",
+      "confirmed": "Abonnement confirmé. Merci — vous êtes sur la liste.",
+      "confirmFailed": "Nous n'avons pas pu confirmer votre abonnement pour le moment. Veuillez réessayer.",
+      "unsubscribeLinkInvalid": "Ce lien est invalide ou a expiré. Si vous ne souhaitez plus recevoir la lettre d'information, contactez le cabinet et nous vous aiderons manuellement.",
+      "alreadyUnsubscribed": "Vous êtes déjà désabonné de la lettre d'information.",
+      "unsubscribed": "Vous avez été désabonné de la lettre d'information.",
+      "unsubscribeFailed": "Nous n'avons pas pu traiter votre désabonnement pour le moment. Veuillez réessayer."
+    },
+    "enquiry": {
+      "nameRequired": "Veuillez indiquer votre nom.",
+      "nameTooLong": "Le nom doit faire {max} caractères ou moins.",
+      "emailRequired": "L'adresse e-mail est requise.",
+      "emailTooLong": "L'adresse e-mail doit faire {max} caractères ou moins.",
+      "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
+      "phoneTooLong": "Le téléphone doit faire {max} caractères ou moins.",
+      "subjectTooLong": "L'objet doit faire {max} caractères ou moins.",
+      "messageRequired": "Veuillez rédiger un message court.",
+      "messageTooLong": "Le message doit faire {max} caractères ou moins.",
+      "fixFields": "Veuillez corriger les champs mis en surbrillance.",
+      "ipLimitError": "Trop de messages depuis votre réseau. Veuillez attendre quelques minutes avant de réessayer.",
+      "ipLimitField": "Limite atteinte pour votre réseau.",
+      "emailLimitError": "Trop de messages depuis cette adresse e-mail. Veuillez réessayer plus tard.",
+      "emailLimitField": "Limite atteinte pour cette adresse e-mail.",
+      "failed": "Votre message n'a pas pu être envoyé. Veuillez réessayer rapidement."
+    },
+    "application": {
+      "jobRequired": "Un poste doit être sélectionné.",
+      "nameRequired": "Le nom complet est requis.",
+      "nameTooLong": "Le nom complet doit faire {max} caractères ou moins.",
+      "emailRequired": "L'adresse e-mail est requise.",
+      "emailTooLong": "L'adresse e-mail doit faire {max} caractères ou moins.",
+      "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
+      "phoneTooLong": "Le téléphone doit faire {max} caractères ou moins.",
+      "coverLetterTooLong": "La lettre de motivation doit faire {max} caractères ou moins.",
+      "fixFields": "Veuillez corriger les champs mis en surbrillance.",
+      "ipLimitError": "Trop de candidatures depuis votre réseau. Veuillez réessayer dans {count, plural, one {1 minute} other {# minutes}}.",
+      "emailLimitError": "Trop de candidatures depuis cette adresse e-mail. Veuillez réessayer plus tard.",
+      "jobMissing": "Ce poste n'existe plus.",
+      "jobClosed": "Ce poste n'accepte plus de candidatures.",
+      "cvLimitError": "Trop de soumissions de CV. Veuillez réessayer dans {count, plural, one {1 minute} other {# minutes}}.",
+      "cvNotPdf": "Le CV doit être un PDF.",
+      "cvTooLarge": "Le CV doit être un PDF de 15 Mo maximum.",
+      "cvStoreFailed": "Le CV n'a pas pu être stocké.",
+      "cvSaveFailed": "Le CV n'a pas pu être enregistré.",
+      "failed": "Votre candidature n'a pas pu être envoyée. Veuillez réessayer."
+    },
+    "download": {
+      "unavailable": "Les téléchargements sont temporairement indisponibles.",
+      "missingReport": "Référence de rapport manquante.",
+      "nameRequired": "Votre nom est requis.",
+      "nameTooLong": "Le nom doit faire {max} caractères ou moins.",
+      "emailRequired": "Votre adresse e-mail est requise.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "organisationTooLong": "L'organisation doit faire {max} caractères ou moins.",
+      "fixFields": "Veuillez corriger les champs mis en surbrillance.",
+      "ipLimitError": "Trop de demandes de téléchargement depuis votre réseau. Veuillez réessayer dans {count, plural, one {1 minute} other {# minutes}}.",
+      "emailLimitError": "Trop de demandes de téléchargement depuis cette adresse e-mail. Veuillez réessayer plus tard.",
+      "reportMissing": "Ce rapport premium n'est pas disponible au téléchargement.",
+      "pdfMissing": "Le PDF de ce rapport n'est pas encore disponible.",
+      "startFailed": "Le téléchargement n'a pas pu démarrer. Veuillez réessayer.",
+      "prepareFailed": "Le téléchargement n'a pas pu être préparé. Veuillez réessayer."
+    }
+  }
+}

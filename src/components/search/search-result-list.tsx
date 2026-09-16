@@ -1,13 +1,6 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import type { SearchResult, SearchResultKind } from "@/lib/queries/search";
-
-const KIND_LABEL: Record<SearchResultKind, string> = {
-  article: "Article",
-  report: "Monthly Report",
-  "practice-area": "Practice Area",
-  job: "Job",
-  "team-member": "Team Member",
-};
 
 function formatDate(date: Date | null): string {
   if (!date) return "";
@@ -18,6 +11,14 @@ function formatDate(date: Date | null): string {
   }).format(date);
 }
 
+const KIND_LABEL_KEY: Record<SearchResultKind, "article" | "monthlyReport" | "practiceArea" | "job" | "teamMember"> = {
+  article: "article",
+  report: "monthlyReport",
+  "practice-area": "practiceArea",
+  job: "job",
+  "team-member": "teamMember",
+};
+
 type SearchResultListProps = {
   results: SearchResult[];
 };
@@ -27,12 +28,13 @@ type SearchResultListProps = {
  * type explicitly so every row is self-describing without the surrounding
  * heading. Linking and ordering live in this component; ranking is done in SQL.
  */
-export function SearchResultList({ results }: SearchResultListProps) {
+export async function SearchResultList({ results }: SearchResultListProps) {
+  const t = await getTranslations("searchResults");
+
   if (results.length === 0) {
     return (
       <p className="text-ink-soft">
-        Nothing matched your search. Try a different word or phrase, or browse
-        the menus above for what you need.
+        {t("empty")}
       </p>
     );
   }
@@ -42,7 +44,7 @@ export function SearchResultList({ results }: SearchResultListProps) {
       {results.map((result) => (
         <li key={`${result.kind}:${result.url}`}>
           <article className="border-t border-line pt-5">
-            <p className="overline text-gold-600">{KIND_LABEL[result.kind]}</p>
+            <p className="overline text-gold-600">{t(KIND_LABEL_KEY[result.kind])}</p>
             <h3 className="mt-2 text-[1.35rem] leading-snug text-navy-900">
               <Link
                 href={result.url}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import {
   confirmNewsletter,
   type NewsletterFormState,
@@ -15,11 +16,12 @@ const initialState: NewsletterFormState = {};
  */
 export function ConfirmNewsletterForm({ token }: { token: string }) {
   const [state, formAction, pending] = useActionState(confirmNewsletter, initialState);
+  const t = useTranslations("newsletter.confirmForm");
 
   if (state?.ok) {
     return (
       <div className="rounded-[var(--radius-blob)] border border-line bg-sand p-6">
-        <p className="font-serif text-xl text-navy-900">Subscription confirmed</p>
+        <p className="font-serif text-xl text-navy-900">{t("successHeading")}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{state.message}</p>
       </div>
     );
@@ -33,7 +35,7 @@ export function ConfirmNewsletterForm({ token }: { token: string }) {
         disabled={pending}
         className="inline-flex items-center justify-center rounded-[var(--radius-blob)] bg-navy-800 px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Confirming…" : "Confirm my subscription"}
+        {pending ? t("confirmingButton") : t("confirmButton")}
       </button>
       {state?.error ? (
         <p role="alert" className="mt-3 text-sm text-red-700">

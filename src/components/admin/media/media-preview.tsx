@@ -72,6 +72,11 @@ export function MediaPreview({ id, kind, visibility, url, originalFilename, alt 
   const isImage = RAW_IMAGE_KINDS.includes(kind);
 
   if (isImage) {
+    // SVG bypasses the next/image optimizer (not supported); render it verbatim.
+    if (/\.svg(\b|[?#])/i.test(resolvedUrl)) {
+      // eslint-disable-next-line @next/next/no-img-element
+      return <img src={resolvedUrl} alt={alt ?? ""} className="max-h-80 max-w-md rounded-[var(--radius-blob)] border border-line object-contain" />;
+    }
     return (
       <Image
         src={resolvedUrl}
@@ -80,6 +85,29 @@ export function MediaPreview({ id, kind, visibility, url, originalFilename, alt 
         height={360}
         unoptimized
         className="max-h-80 rounded-[var(--radius-blob)] border border-line object-contain"
+      />
+    );
+  }
+
+  const isVideo = kind === MediaKind.VIDEO;
+  const isAudio = kind === MediaKind.AUDIO;
+
+  if (isVideo) {
+    return (
+      <video
+        src={resolvedUrl}
+        controls
+        className="max-h-80 w-full max-w-md rounded-[var(--radius-blob)] border border-line bg-sand"
+      />
+    );
+  }
+
+  if (isAudio) {
+    return (
+      <audio
+        src={resolvedUrl}
+        controls
+        className="w-full max-w-md rounded-[var(--radius-blob)] border border-line bg-sand"
       />
     );
   }

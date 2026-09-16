@@ -6,8 +6,8 @@ import { db } from "@/lib/db";
 import { storageConfigError } from "@/lib/storage/config";
 import { deleteObject, getStorageBackend, publicObjectUrl } from "@/lib/storage";
 import { buildObjectKey, assertValidObjectKey } from "@/lib/storage/keys";
-import { UPLOAD_POLICY, validateUpload } from "@/lib/storage/validate";
-import { sniffObject } from "@/lib/storage/sniff";
+import { UPLOAD_POLICY, validateUpload, validationErrorCode } from "@/lib/storage/validate";
+import { sniffObject, type SniffResult } from "@/lib/storage/sniff";
 import { isPlacementKind } from "@/lib/admin/media-placement";
 import { listPickableMedia } from "@/lib/admin/media-picker";
 
@@ -115,7 +115,19 @@ export async function POST(request: Request) {
   const sizeBytes = file.size || buffer.byteLength;
 
   const sniffed = sniffObject(buffer);
-  const verifiedType = sniffed.mimeType;
+  let verifiedType = sniffed.mimeType;
+  if (!verifiedType) {
+    // Rare-to-new raster signatures (camera raws, new container wraps, …) can
+    // defeat scanning; for image kinds we accept the browser-declared type when
+    // it maps to an allowed image MIME. SVG stays byte-verified — it can carry
+    // scripts and must never be trusted from the client.
+    if (UPLOAD_POLICY.imageKindWhitelist.has(kind)) {
+      const declared = file.type.toLowerCase();
+      const trustedPictures = new Set(UPLOAD_POLICY.imageMimeTypes.keys());
+      trustedPictures.delete("image/svg+xml");
+      if (trustedPictures.has(declared)) verifiedType = declared as SniffResult["mimeType"];
+    }
+  }
   if (!verifiedType) {
     return NextResponse.json({ error: "UNSUPPORTED_FILE" }, { status: 400 });
   }
@@ -128,7 +140,10 @@ export async function POST(request: Request) {
     policy: UPLOAD_POLICY,
   });
   if (!validation.valid) {
-    return NextResponse.json({ error: validation.error.toUpperCase() }, { status: 400 });
+    return NextResponse.json(
+      { error: validationErrorCode(validation.error) },
+      { status: 400 },
+    );
   }
 
   const key = buildObjectKey({ kind, originalFilename: file.name });
@@ -169,8 +184,8 @@ export async function POST(request: Request) {
   let width: number | null = null;
   let height: number | null = null;
   if (verifiedType.startsWith("image/")) {
-    width = "width" in sniffed ? sniffed.width : null;
-    height = "height" in sniffed ? sniffed.height : null;
+    width = "width" in sniffed ? (sniffed.width ?? null) : null;
+    height = "height" in sniffed ? (sniffed.height ?? null) : null;
   }
 
   let media: { id: string; url: string };

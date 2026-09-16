@@ -241,7 +241,7 @@ export function TeamMemberForm({
             label="Full biography"
             htmlFor="bio"
             error={fieldErrors.bio}
-            hint="Plain text; each non-blank line renders as its own paragraph."
+            hint="Write in Markdown — headings, lists, links, bold and blockquotes. Rendered and sanitized on the public site."
           >
             <textarea
               id="bio"

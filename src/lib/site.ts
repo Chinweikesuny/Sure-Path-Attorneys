@@ -42,36 +42,45 @@ export const siteConfig = {
 } as const;
 
 export type NavChild = {
-  label: string;
+  /** next-intl key resolved under the `nav` namespace. */
+  labelKey: string;
+  /** next-intl key resolved under the `nav` namespace (mega-menu blurb). */
+  descriptionKey?: string;
   href: string;
-  description?: string;
 };
 
 export type NavItem = {
-  label: string;
+  /** next-intl key resolved under the `nav` namespace. */
+  labelKey: string;
   href: string;
   children?: NavChild[];
 };
 
-/** Primary navigation (public website). */
+/**
+ * Primary navigation (public website).
+ *
+ * Label text is fetched at render time via `useTranslations("nav")` using
+ * `labelKey`/`descriptionKey`; hrefs are locale-prefixed by the next-intl
+ * `<Link>`. The structure here remains the single source of truth.
+ */
 export const nav: NavItem[] = [
-  { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
-  { label: "Our People", href: "/our-people" },
-  { label: "Practice Areas", href: "/practice-areas" },
+  { labelKey: "home", href: "/" },
+  { labelKey: "about", href: "/about" },
+  { labelKey: "ourPeople", href: "/our-people" },
+  { labelKey: "practiceAreas", href: "/practice-areas" },
   {
-    label: "Insights",
+    labelKey: "insights",
     href: "/insights",
     children: [
-      { label: "Articles", href: "/insights", description: "Legal commentary and analysis." },
+      { labelKey: "articles", descriptionKey: "articlesDescription", href: "/insights" },
       {
-        label: "Monthly Insight Report",
+        labelKey: "monthlyInsightReport",
+        descriptionKey: "monthlyReportDescription",
         href: "/reports",
-        description: "Our monthly publication, available to read online and as PDF.",
       },
     ],
   },
-  { label: "Careers", href: "/careers" },
-  { label: "Contact", href: "/contact" },
-  { label: "Search", href: "/search" },
-] as const;
+  { labelKey: "careers", href: "/careers" },
+  { labelKey: "contact", href: "/contact" },
+  { labelKey: "search", href: "/search" },
+];

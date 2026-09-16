@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { submitEnquiry } from "@/lib/admin/enquiries-actions";
 import type { EnquiryFormState } from "@/lib/admin/enquiry-form";
@@ -15,6 +16,7 @@ const fieldClasses =
  * regardless of whether notification email is configured.
  */
 export function ContactForm({ className }: { className?: string }) {
+  const t = useTranslations("contactForm");
   const [state, formAction, pending] = useActionState(submitEnquiry, {} as EnquiryFormState);
   const fieldErrors = state.fieldErrors ?? {};
 
@@ -27,8 +29,7 @@ export function ContactForm({ className }: { className?: string }) {
           className,
         )}
       >
-        Thank you — your message has been received. A member of the firm will be
-        in touch.
+        {t("success")}
       </div>
     );
   }
@@ -52,7 +53,7 @@ export function ContactForm({ className }: { className?: string }) {
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="contact-name" className="mb-2 block text-small font-medium text-navy-900">
-            Name
+            {t("nameLabel")}
           </label>
           <input
             id="contact-name"
@@ -61,7 +62,7 @@ export function ContactForm({ className }: { className?: string }) {
             autoComplete="name"
             required
             maxLength={120}
-            placeholder="Your full name"
+            placeholder={t("namePlaceholder")}
             aria-invalid={!!fieldErrors.name}
             className={cn(fieldClasses, fieldErrors.name && "border-red-700")}
           />
@@ -72,7 +73,7 @@ export function ContactForm({ className }: { className?: string }) {
 
         <div>
           <label htmlFor="contact-email" className="mb-2 block text-small font-medium text-navy-900">
-            Email
+            {t("emailLabel")}
           </label>
           <input
             id="contact-email"
@@ -81,7 +82,7 @@ export function ContactForm({ className }: { className?: string }) {
             autoComplete="email"
             required
             maxLength={254}
-            placeholder="you@example.com"
+            placeholder={t("emailPlaceholder")}
             aria-invalid={!!fieldErrors.email}
             className={cn(fieldClasses, fieldErrors.email && "border-red-700")}
           />
@@ -94,7 +95,7 @@ export function ContactForm({ className }: { className?: string }) {
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="contact-phone" className="mb-2 block text-small font-medium text-navy-900">
-            Phone <span className="font-normal text-ink-faint">(optional)</span>
+            {t("phoneLabel")}
           </label>
           <input
             id="contact-phone"
@@ -102,7 +103,7 @@ export function ContactForm({ className }: { className?: string }) {
             type="tel"
             autoComplete="tel"
             maxLength={40}
-            placeholder="+234 801 234 5678"
+            placeholder={t("phonePlaceholder")}
             aria-invalid={!!fieldErrors.phone}
             className={cn(fieldClasses, fieldErrors.phone && "border-red-700")}
           />
@@ -113,14 +114,14 @@ export function ContactForm({ className }: { className?: string }) {
 
         <div>
           <label htmlFor="contact-subject" className="mb-2 block text-small font-medium text-navy-900">
-            Subject <span className="font-normal text-ink-faint">(optional)</span>
+            {t("subjectLabel")}
           </label>
           <input
             id="contact-subject"
             name="subject"
             type="text"
             maxLength={200}
-            placeholder="What is this about?"
+            placeholder={t("subjectPlaceholder")}
             aria-invalid={!!fieldErrors.subject}
             className={cn(fieldClasses, fieldErrors.subject && "border-red-700")}
           />
@@ -132,7 +133,7 @@ export function ContactForm({ className }: { className?: string }) {
 
       <div>
         <label htmlFor="contact-message" className="mb-2 block text-small font-medium text-navy-900">
-          Message
+          {t("messageLabel")}
         </label>
         <textarea
           id="contact-message"
@@ -140,7 +141,7 @@ export function ContactForm({ className }: { className?: string }) {
           rows={6}
           required
           maxLength={5000}
-          placeholder="How can we help?"
+          placeholder={t("messagePlaceholder")}
           aria-invalid={!!fieldErrors.message}
           className={cn(fieldClasses, "resize-y", fieldErrors.message && "border-red-700")}
         />
@@ -158,7 +159,7 @@ export function ContactForm({ className }: { className?: string }) {
         disabled={pending}
         className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-blob)] bg-navy-800 px-6 py-3 text-[0.9375rem] font-medium tracking-wide text-paper transition-colors hover:bg-navy-700 disabled:opacity-60"
       >
-        {pending ? "Sending…" : "Send message"}
+        {pending ? t("sendingButton") : t("sendButton")}
       </button>
     </form>
   );

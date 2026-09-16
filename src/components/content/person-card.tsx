@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { MediaImage } from "@/components/content/media-image";
 import type { TeamMemberPublic } from "@/lib/queries/team";
 
 type PersonCardProps = {
@@ -14,9 +15,9 @@ type PersonCardProps = {
 };
 
 /**
- * Team profile card. Uses a neutral portrait placeholder (initials monogram)
- * rather than a stock photograph, so replacement with real photography is
- * straightforward and the composition does not depend on any one image.
+ * Team profile card. Renders the member's profile photo when one is stored in
+ * the media library; otherwise falls back to a neutral initials monogram so the
+ * composition never depends on photography being present.
  */
 export function PersonCard({ person, areas = [], className }: PersonCardProps) {
   return (
@@ -24,22 +25,30 @@ export function PersonCard({ person, areas = [], className }: PersonCardProps) {
       href={`/our-people/${person.slug}`}
       className={cn("group flex flex-col", className)}
     >
-      {/* Portrait placeholder */}
       <div className="relative aspect-[3/4] overflow-hidden bg-sand-deep">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center bg-navy-800"
-        >
-          <span className="font-serif text-5xl text-gold-300/80">
-            {person.name
-              .split(" ")
-              .filter((word) => /[a-zA-Z]/.test(word))
-              .slice(0, 2)
-              .map((word) => word[0])
-              .join("")
-              .toUpperCase() || "SP"}
-          </span>
-        </div>
+        {person.photoUrl ? (
+          <MediaImage
+            src={person.photoUrl}
+            alt={person.photoAlt ?? person.name}
+            className="object-cover object-[50%_20%] transition-opacity duration-[var(--duration-base)] group-hover:opacity-90"
+          />
+        ) : (
+          /* Portrait placeholder */
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 flex items-center justify-center bg-navy-800"
+          >
+            <span className="font-serif text-5xl text-gold-300/80">
+              {person.name
+                .split(" ")
+                .filter((word) => /[a-zA-Z]/.test(word))
+                .slice(0, 2)
+                .map((word) => word[0])
+                .join("")
+                .toUpperCase() || "SP"}
+            </span>
+          </div>
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-navy-900/60 to-transparent opacity-0 transition-opacity duration-[var(--duration-base)] group-hover:opacity-100" />
       </div>
 

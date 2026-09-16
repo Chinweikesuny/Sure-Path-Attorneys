@@ -18,8 +18,11 @@ import { sniffObject } from "@/lib/storage/sniff";
  * surrounding application creation fails; this function performs its own
  * compensating cleanup if Media-row creation fails after the object was stored.
  */
+export type CvIngestionErrorCode = "not-pdf" | "too-large" | "store-failed" | "save-failed";
+
 export async function ingestApplicationCv(file: File): Promise<
-  { ok: true; mediaId: string; url: string; objectKey: string } | { ok: false; error: string }
+  | { ok: true; mediaId: string; url: string; objectKey: string }
+  | { ok: false; code: CvIngestionErrorCode }
 > {
   const buffer = new Uint8Array(await file.arrayBuffer());
   const sizeBytes = file.size || buffer.byteLength;
@@ -27,7 +30,7 @@ export async function ingestApplicationCv(file: File): Promise<
   const sniffed = sniffObject(buffer);
   const mimeType = sniffed.mimeType;
   if (!mimeType) {
-    return { ok: false, error: "The CV must be a PDF." };
+    return { ok: false, code: "not-pdf" };
   }
 
   const validation = validateUpload({
@@ -38,21 +41,21 @@ export async function ingestApplicationCv(file: File): Promise<
     policy: UPLOAD_POLICY,
   });
   if (!validation.valid) {
-    return { ok: false, error: "The CV must be a PDF up to 15 MB." };
+    return { ok: false, code: "too-large" };
   }
 
   const key = buildObjectKey({ kind: MediaKind.CV, originalFilename: file.name });
   try {
     assertValidObjectKey(key);
   } catch {
-    return { ok: false, error: "The CV could not be stored." };
+    return { ok: false, code: "store-failed" };
   }
 
   try {
     const { backend } = getStorageBackend();
     await backend.putObject({ key, body: buffer, contentType: mimeType });
   } catch {
-    return { ok: false, error: "The CV could not be stored." };
+    return { ok: false, code: "store-failed" };
   }
 
   let media: { id: string; url: string };
@@ -72,7 +75,7 @@ export async function ingestApplicationCv(file: File): Promise<
     });
   } catch {
     await rollbackStoredObject(key);
-    return { ok: false, error: "The CV could not be saved." };
+    return { ok: false, code: "save-failed" };
   }
 
   return { ok: true, mediaId: media.id, url: media.url, objectKey: key };

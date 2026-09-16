@@ -1,7 +1,9 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { Container } from "@/components/ui/container";
-import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
+import { Arrow } from "@/components/ui/arrow";
+import { ReportCover } from "@/components/content/report-cover";
 import { getCurrentReport } from "@/lib/queries/reports";
 
 /**
@@ -10,57 +12,74 @@ import { getCurrentReport } from "@/lib/queries/reports";
  * and clear "Read the report" / "View archive" actions. The edition is the
  * firm's current published report (determinate rule: greatest publishedAt).
  * Renders nothing until a published edition exists.
+ *
+ * The section heading (with a supporting lead line, matching the Insights
+ * section) leads in document flow, followed by the portrait cover and then the
+ * linked report title, summary and actions. On desktop the heading becomes a
+ * standalone full-width row above the composition, while the same grid places
+ * the title/copy on the left and the cover on the right, top-aligned with the
+ * report content — never with the section heading. A single DOM tree is
+ * reordered with CSS — no viewport detection or duplicated markup.
  */
 export async function Report() {
+  const t = await getTranslations("home.report");
   const current = await getCurrentReport();
   if (!current) return null;
 
   return (
     <section className="bg-sand">
       <Container className="py-[var(--spacing-section)]">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          {/* Editorial copy */}
-          <div className="lg:col-span-7">
-            <Overline>Monthly Insight Report</Overline>
-            <p className="mt-6 text-[0.8125rem] uppercase tracking-[0.18em] text-ink-faint">
-              {current.issueLabel}
-            </p>
-            <h2 className="h1 mt-3 text-navy-900">{current.title}</h2>
-            <p className="mt-6 max-w-xl text-ink-soft">
-              {current.summary}
-            </p>
-
-            <div className="mt-10 flex flex-wrap gap-4">
-              <Button href={`/reports/${current.slug}`} variant="solid">
-                Read the report
-              </Button>
-              <Button href="/reports/archive" variant="outline">
-                View archive
-              </Button>
+        <div className="grid gap-12 lg:grid-cols-12">
+          <div className="grid gap-6 lg:col-span-12 lg:grid-cols-12 lg:items-end lg:row-start-1">
+            <div className="lg:col-span-8">
+              <h2 className="inline-flex items-center gap-3">
+                <span className="gold-rule" aria-hidden="true" />
+                <span className="overline text-gold-600">{t("overline")}</span>
+              </h2>
+            </div>
+            <div className="lg:col-span-4 lg:justify-self-end">
+              <p className="max-w-sm text-[0.9375rem] text-ink-soft">
+                {t("body")}
+              </p>
             </div>
           </div>
 
-          {/* Publication cover treatment */}
-          <div className="lg:col-span-5">
-            <Link
+          <div className="lg:col-start-8 lg:col-span-5 lg:row-start-2">
+            <ReportCover
               href={`/reports/${current.slug}`}
-              className="group block"
-              aria-label={`Read ${current.issueLabel} report`}
-            >
-              <div className="relative aspect-[4/5] overflow-hidden bg-navy-800 p-8">
-                <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gold-500" />
-                <div className="flex h-full flex-col justify-between">
-                  <div>
-                    <p className="overline text-gold-300">Monthly Insight Report</p>
-                    <p className="mt-2 text-[0.8125rem] uppercase tracking-[0.18em] text-paper/50">
-                      {current.issueLabel}
-                    </p>
-                  </div>
-                  <div className="h3 max-w-[24ch] text-paper">{current.title}</div>
-                  <p className="text-small text-paper/50">{current.issueLabel}</p>
-                </div>
-              </div>
-            </Link>
+              issueLabel={current.issueLabel}
+              imageUrl={current.coverUrl}
+              className="lg:aspect-auto lg:h-full"
+            />
+          </div>
+
+          <div className="flex flex-col lg:col-start-1 lg:col-span-7 lg:row-start-2">
+            <p className="text-[0.8125rem] uppercase tracking-[0.18em] text-ink-faint">
+              {current.issueLabel}
+            </p>
+            <h3 className="h1 mt-3">
+              <Link
+                href={`/reports/${current.slug}`}
+                className="text-navy-900 transition-colors duration-[var(--duration-fast)] hover:text-gold-600 focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                {current.title}
+              </Link>
+            </h3>
+            <p className="mt-6 max-w-xl text-ink-soft">{current.summary}</p>
+            <div className="mt-8 flex flex-wrap gap-4 lg:mt-auto lg:pt-8">
+              <Button
+                href={`/reports/${current.slug}`}
+                variant="gold"
+                size="md"
+                className="group"
+              >
+                {t("readReport")}
+                <Arrow className="group-hover:translate-x-1" />
+              </Button>
+              <Button href="/reports/archive" variant="outline" size="md">
+                {t("viewArchive")}
+              </Button>
+            </div>
           </div>
         </div>
       </Container>

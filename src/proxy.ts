@@ -1,16 +1,17 @@
+import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { storagePublicBaseUrl } from "@/lib/media/image-src";
+import { routing } from "@/i18n/routing";
 
 /**
- * Response hardening (Phase 18).
+ * Combined proxy: locale detection (next-intl) + CSP/headers (Phase 18).
  *
- * Sets per-request, nonce-based strict CSP for the PUBLIC site plus defense
- * headers everywhere. Because nonces require dynamic rendering, the public
- * shell is forced dynamic by `src/app/(public)/layout.tsx`; the admin surface
- * (client-heavy, static sign-in) receives a relaxed-but-restrictive CSP.
+ * next-intl's `createMiddleware` handles locale detection, routing and
+ * redirects. We compose it with the existing CSP nonce logic so every request
+ * gets both locale resolution and proper security headers.
  *
- * All security headers are applied here (not in next.config `headers()`) so
- * there is no ordering ambiguity: proxy-set headers are the final value.
+ * `src/proxy.ts` is the Next.js 16 proxy-entry convention (the successor to
+ * `middleware.ts`), so the exported function is named `proxy`.
  */
 
 const IS_DEV = process.env.NODE_ENV === "development";
@@ -24,8 +25,6 @@ const BASE_SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": ACCESS_CONTROL_BLOCK,
 };
 
-/** Images may come from same-origin, data/blob (admin previews) and, when
- * configured, the public S3-compatible storage host used for media covers. */
 function imageSrcDirective(): string {
   const base = storagePublicBaseUrl();
   if (!base) return "'self' blob: data:";
@@ -39,20 +38,16 @@ function imageSrcDirective(): string {
 
 function upgradeDirective(): string {
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "";
-  // Only upgrade when the site is actually served over HTTPS. On local HTTP
-  // (dev or production smoke) `upgrade-insecure-requests` would rewrite
-  // same-origin subresources to https and break the app.
   return origin.startsWith("https://") ? "upgrade-insecure-requests;" : "";
 }
 
-/** Strict nonce-based policy for dynamically rendered public pages. */
 function buildStrictCsp(nonce: string): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ""}`,
     `style-src 'self'${IS_DEV ? " 'unsafe-inline'" : ` 'nonce-${nonce}'`}`,
     `img-src ${imageSrcDirective()}`,
-    "font-src 'self'",
+    "font-src 'self' https://fonts.gstatic.com",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -64,14 +59,13 @@ function buildStrictCsp(nonce: string): string {
     .join("; ");
 }
 
-/** Relaxed policy for /admin (supports statically-rendered auth surfaces). */
 function buildAdminCsp(): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${IS_DEV ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src ${imageSrcDirective()}`,
-    "font-src 'self'",
+    "font-src 'self' https://fonts.gstatic.com",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -83,9 +77,12 @@ function buildAdminCsp(): string {
     .join("; ");
 }
 
+const handleI18nRouting = createMiddleware(routing);
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // API routes: security headers only, no locale routing.
   if (pathname.startsWith("/api")) {
     const apiRes = NextResponse.next();
     for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
@@ -94,35 +91,69 @@ export function proxy(request: NextRequest) {
     return apiRes;
   }
 
-  const isAdmin = pathname.startsWith("/admin");
+  // Admin routes: skip i18n entirely — admin lives at /admin (no locale prefix),
+  // relaxed CSP, no nonce.
+  if (pathname.startsWith("/admin") || /^\/(en|zh|fr)\/admin/.test(pathname)) {
+    const response = NextResponse.next();
+    const csp = buildAdminCsp();
+    response.headers.set("Content-Security-Policy", csp);
+    for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
+      response.headers.set(key, value);
+    }
+    return response;
+  }
 
+  // Run locale detection + routing first.
+  const i18nResponse = handleI18nRouting(request);
+
+  // Public routes: strict nonce-based CSP.
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = isAdmin ? buildAdminCsp() : buildStrictCsp(nonce);
-  const cspHeaderKey = "Content-Security-Policy";
+  const csp = buildStrictCsp(nonce);
 
+  // Locale redirects: return the i18n response directly (e.g. / -> /en).
+  if (i18nResponse instanceof NextResponse && i18nResponse.status >= 300 && i18nResponse.status < 400) {
+    return i18nResponse;
+  }
+
+  // Rebuild the response with the nonce + locale in the downstream request
+  // headers. next-intl's `createMiddleware` sets X-NEXT-INTL-LOCALE on the
+  // request headers of its pass-through NextResponse.next(); we can't mutate
+  // those in place, so we re-derive the locale from the path prefix (with
+  // localePrefix "always" the locale is always the first segment) and set it
+  // explicitly alongside the nonce.
   const requestHeaders = new Headers(request.headers);
-  if (!isAdmin) requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set(cspHeaderKey, csp);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+  const localeSegment = pathname.split("/")[1];
+  if (localeSegment && ["en", "zh", "fr"].includes(localeSegment)) {
+    requestHeaders.set("X-NEXT-INTL-LOCALE", localeSegment);
+  }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+
+  // Preserve the i18n response's headers (e.g. the Link header with alternate
+  // hreflang values emitted by next-intl middleware).
+  if (i18nResponse instanceof NextResponse) {
+    for (const [key, value] of i18nResponse.headers.entries()) {
+      response.headers.set(key, value);
+    }
+  }
+
   for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
     response.headers.set(key, value);
   }
-  response.headers.set(cspHeaderKey, csp);
+  response.headers.set("Content-Security-Policy", csp);
 
   return response;
 }
 
 export const config = {
   matcher: [
-    /*
-     * Run on all pages; skip static assets the browser loads directly and
-     * API routes are handled inside the handler. `next-router-prefetch` and
-     * RSC prefetch requests are ignored so link-prefetch HTML can keep its
-     * cached, nonce-less representation.
-     */
     {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      // Skip static assets, API routes, internal Next.js paths, and the
+      // locale-agnostic root metadata files (sitemap.xml/robots.txt live at
+      // the app root, outside the [locale] tree).
+      source: "/((?!_next/static|_next/image|favicon.ico|api|sitemap.xml|robots.txt).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

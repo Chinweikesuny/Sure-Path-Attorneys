@@ -2,6 +2,7 @@ import "server-only";
 import { siteConfig } from "@/lib/site";
 import { sendEmail, type EmailMessage, type EmailSendResult } from "@/lib/email";
 import { CONFIRM_TOKEN_TTL_MS } from "@/lib/newsletter/tokens";
+import { emailMessages, formatEmail } from "@/lib/i18n/email-messages";
 
 /**
  * Newsletter email builders + sender (Phase 15).
@@ -25,38 +26,38 @@ export type SubscriptionConfirmationEmailInput = {
 };
 
 /** Human label for the confirmation-link validity window. */
-export function confirmationValidityLabel(): string {
-  return `${Math.round(CONFIRM_TOKEN_TTL_MS / (1000 * 60 * 60 * 24))} days`;
+export function confirmationValidityLabel(locale = "en"): string {
+  const count = String(Math.round(CONFIRM_TOKEN_TTL_MS / (1000 * 60 * 60 * 24)));
+  return formatEmail(emailMessages(locale).newsletterConfirmation.validity, { count });
 }
 
 /**
  * The double opt-in email. Contains the single-use confirmation link and, so
  * that a confirmed subscriber can always leave, the tokenized unsubscribe link.
  */
-export function buildSubscriptionConfirmationMessage({
-  siteName,
-  confirmUrl,
-  unsubscribeUrl,
-}: SubscriptionConfirmationEmailInput): Omit<EmailMessage, "to"> {
+export function buildSubscriptionConfirmationMessage(
+  { siteName, confirmUrl, unsubscribeUrl }: SubscriptionConfirmationEmailInput,
+  locale = "en",
+): Omit<EmailMessage, "to"> {
+  const m = emailMessages(locale).newsletterConfirmation;
   const line = [
-    `Receiving this email because you asked to subscribe to the ${siteName} newsletter.`,
-    "If you did not request this, you can safely ignore this email — nothing",
-    "will be sent to you without the confirmation below.",
+    formatEmail(m.receiving, { siteName }),
+    m.didNotRequest,
     "",
-    "Confirm your subscription:",
+    m.confirmLabel,
     confirmUrl,
     "",
-    `If the link above does not work, copy and paste it into your browser.`,
-    `It expires ${confirmationValidityLabel()} after you requested it.`,
+    m.linkHint,
+    formatEmail(m.expiresHint, { expires: confirmationValidityLabel(locale) }),
     "",
-    "You can unsubscribe at any time:",
+    m.unsubscribeLabel,
     unsubscribeUrl,
     "",
-    `Questions? Contact ${BRAND} by replying to this email.`,
+    formatEmail(m.questions, { brand: BRAND }),
   ].join("\n");
 
   return {
-    subject: `Confirm your ${siteName} newsletter subscription`,
+    subject: formatEmail(m.subject, { siteName }),
     text: line,
   };
 }
@@ -65,9 +66,10 @@ export function buildSubscriptionConfirmationMessage({
 export async function sendSubscriptionConfirmationEmail(
   to: string,
   input: SubscriptionConfirmationEmailInput,
+  locale = "en",
 ): Promise<EmailSendResult> {
   return sendEmail({
-    ...buildSubscriptionConfirmationMessage(input),
+    ...buildSubscriptionConfirmationMessage(input, locale),
     to: [to],
   });
 }

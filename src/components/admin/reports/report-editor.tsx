@@ -2,13 +2,16 @@
 
 import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PublishStatus, type AdminRole } from "@prisma/client";
+import { MediaVisibility, PublishStatus, type AdminRole } from "@prisma/client";
+import type { MediaPickerItem } from "@/lib/admin/media-picker";
 import type { ReportDraft, ReportFormState } from "@/lib/admin/report-form";
 import { slugify } from "@/lib/slugify";
 import { hasPermission } from "@/lib/auth/rbac";
 import { saveReport } from "@/lib/admin/report-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, inputClass } from "@/components/admin/team/fields";
+import { MediaPickerField } from "@/components/admin/media/media-picker-field";
+import { MarkdownToolbar } from "@/components/admin/ui/markdown-toolbar";
 
 const STATUS_LABEL: Record<PublishStatus, string> = {
   [PublishStatus.DRAFT]: "Draft",
@@ -21,8 +24,9 @@ type ReportEditorProps = {
   initial?: ReportDraft;
   role: AdminRole;
   /**
-   * Phase 8 — Media Library options for the cover/PDF pickers and the author
-   * list (byline). Loaded on the server (REPORT_CREATE/EDIT and REPORT_VIEW).
+   * Phase 8 — Media Library options backing the unified Media Picker for the
+   * cover (report-cover) and PDF edition (report-pdf), plus the author list
+   * (byline). Loaded on the server (REPORT_CREATE/EDIT and REPORT_VIEW).
    */
   reportMedia?: {
     id: string;
@@ -34,6 +38,29 @@ type ReportEditorProps = {
   }[];
   authors?: { id: string; name: string; position: string }[];
 };
+
+function toPickerItem(
+  media: ReportEditorProps["reportMedia"],
+  id: string | null,
+): MediaPickerItem | null {
+  if (!id) return null;
+  const row = media?.find((m) => m.id === id);
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    alt: row.title,
+    originalFilename: row.originalFilename,
+    kind: "MONTHLY_REPORT",
+    visibility: row.visibility,
+    url: row.url,
+    mimeType: row.mimeType,
+    width: null,
+    height: null,
+    sizeBytes: null,
+    updatedAt: new Date(0),
+  };
+}
 
 function blankDraft(): ReportDraft {
   return {
@@ -61,18 +88,55 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
   const router = useRouter();
   const [state, formAction, pending] = useActionState(saveReport, {} as ReportFormState);
   const [draft, setDraft] = useState<ReportDraft>(initial ?? blankDraft());
+  const [coverItem, setCoverItem] = useState<MediaPickerItem | null>(() =>
+    toPickerItem(reportMedia, initial?.coverMediaId ?? null),
+  );
+  const [pdfItem, setPdfItem] = useState<MediaPickerItem | null>(() =>
+    toPickerItem(reportMedia, initial?.pdfMediaId ?? null),
+  );
   const [slugTouched, setSlugTouched] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const canCreate = hasPermission(role, "REPORT_CREATE");
   const canEdit = hasPermission(role, "REPORT_EDIT");
   const canPublish = hasPermission(role, "REPORT_PUBLISH");
   const canArchive = hasPermission(role, "REPORT_DELETE");
+  const canBrowse = hasPermission(role, "MEDIA_VIEW");
+  const canUpload = hasPermission(role, "MEDIA_UPLOAD");
 
   const fieldErrors = state.fieldErrors ?? {};
 
   function setField<K extends keyof ReportDraft>(key: K, value: ReportDraft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleCoverSelect(item: MediaPickerItem) {
+    setCoverItem(item);
+    setDraft((prev) => ({ ...prev, coverMediaId: item.id, coverUrl: null }));
+  }
+
+  function handleCoverRemove() {
+    setCoverItem(null);
+    setDraft((prev) => ({ ...prev, coverMediaId: null, coverUrl: initial?.coverUrl ?? null }));
+  }
+
+  function handleLegacyCoverUrl(value: string | null) {
+    setDraft((prev) => ({ ...prev, coverUrl: value, coverMediaId: null }));
+  }
+
+  function handlePdfSelect(item: MediaPickerItem) {
+    setPdfItem(item);
+    setDraft((prev) => ({ ...prev, pdfMediaId: item.id, pdfUrl: null }));
+  }
+
+  function handlePdfRemove() {
+    setPdfItem(null);
+    setDraft((prev) => ({ ...prev, pdfMediaId: null, pdfUrl: initial?.pdfUrl ?? null }));
+  }
+
+  function handleLegacyPdfUrl(value: string | null) {
+    setDraft((prev) => ({ ...prev, pdfUrl: value, pdfMediaId: null }));
   }
 
   function handleTitle(value: string) {
@@ -90,9 +154,6 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
     // Store/emit ISO date (YYYY-MM-DD) for the hidden field.
     return value ?? "";
   }
-
-  const coverMedia = reportMedia.find((m) => m.id === draft.coverMediaId);
-  const pdfMedia = reportMedia.find((m) => m.id === draft.pdfMediaId);
 
   function submitTrigger(event: React.FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -114,7 +175,9 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
       <input type="hidden" name="issueNumber" value={draft.issueNumber ?? ""} />
       <input type="hidden" name="isPremium" value={draft.isPremium ? "true" : "false"} />
       <input type="hidden" name="coverMediaId" value={draft.coverMediaId ?? ""} />
+      <input type="hidden" name="coverUrl" value={draft.coverUrl ?? ""} />
       <input type="hidden" name="pdfMediaId" value={draft.pdfMediaId ?? ""} />
+      <input type="hidden" name="pdfUrl" value={draft.pdfUrl ?? ""} />
 
       {state.error && (
         <div
@@ -211,7 +274,7 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
               label="Author / byline"
               htmlFor="authorId"
               error={fieldErrors.authorId}
-              hint="Optional — shown as the report byline and in article metadata."
+              hint="Defaults to the firm byline (Sure Path Attorneys). Select a lawyer to attribute the edition to them instead."
             >
               <select
                 id="authorId"
@@ -220,7 +283,7 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
                 onChange={(e) => setField("authorId", e.target.value || null)}
                 className={inputClass(!!fieldErrors.authorId)}
               >
-                <option value="">No author</option>
+                <option value="">Sure Path Attorneys (the firm)</option>
                 {authors.map((author) => (
                   <option key={author.id} value={author.id}>
                     {author.name}
@@ -258,15 +321,21 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
             error={fieldErrors.body}
             hint="Write in Markdown — headings, lists, links and blockquotes. Rendered and sanitized on the public site."
           >
+            <MarkdownToolbar
+              textareaRef={bodyRef}
+              value={draft.body}
+              onChange={(v) => setField("body", v)}
+            />
             <textarea
               id="body"
+              ref={bodyRef}
               name="body"
               value={draft.body}
               onChange={(e) => setField("body", e.target.value)}
               rows={16}
               spellCheck
               aria-invalid={!!fieldErrors.body}
-              className={inputClass(!!fieldErrors.body)}
+              className={`${inputClass(!!fieldErrors.body)} rounded-t-none border-t-0`}
               placeholder={"## Introduction\n\nStart writing the report here…"}
             />
           </Field>
@@ -276,52 +345,20 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
       {/* Media */}
       <FormSection title="Media">
         <div className="grid gap-5">
-          <Field
+          <MediaPickerField
             label="Cover image"
-            htmlFor="coverMediaId"
+            placement="report-cover"
+            selected={coverItem}
+            onChange={(item) => (item ? handleCoverSelect(item) : handleCoverRemove())}
+            allowBrowse={canBrowse}
+            allowUpload={canUpload}
+            uploadVisibility={MediaVisibility.PUBLIC}
+            canUseLegacyUrl={!draft.coverMediaId}
+            legacyUrl={draft.coverUrl}
+            onLegacyUrlChange={handleLegacyCoverUrl}
             error={fieldErrors.coverMediaId}
-            hint="Choose a Monthly Report cover asset from the Media Library, or add a cover URL below. Cover media must be public (it renders on the public site)."
-          >
-            <select
-              id="coverMediaId"
-              value={draft.coverMediaId ?? ""}
-              onChange={(e) => setField("coverMediaId", e.target.value || null)}
-              aria-invalid={!!fieldErrors.coverMediaId}
-              className={inputClass(!!fieldErrors.coverMediaId)}
-            >
-              <option value="">No cover asset</option>
-              {reportMedia.map((media) => (
-                <option key={media.id} value={media.id} disabled={media.visibility !== "PUBLIC"}>
-                  {media.title ?? media.originalFilename ?? media.id}
-                  {media.visibility !== "PUBLIC" ? " (private — unavailable)" : ""}
-                </option>
-              ))}
-            </select>
-            {coverMedia && (
-              <div className="mt-3 flex items-center gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={coverMedia.url}
-                  alt=""
-                  className="h-20 w-16 rounded-[var(--radius-blob)] border border-line object-cover"
-                />
-                <span className="text-xs text-ink-faint">Selected cover asset</span>
-              </div>
-            )}
-          </Field>
-
-          <Field
-            label="Cover image URL (legacy)"
-            htmlFor="coverUrl"
-            hint="Reference to a public URL (optional). Usually left blank when a cover asset is selected above."
-          >
-            <TextInput
-              name="coverUrl"
-              value={draft.coverUrl ?? ""}
-              onChange={(v) => setField("coverUrl", v || null)}
-              placeholder="https://assets.surepath.ng/reports/cover.jpg"
-            />
-          </Field>
+            hint="Pick a public image already in the Media Library (any image kind), or upload a cover here. Selected images are re-validated before saving."
+          />
         </div>
       </FormSection>
 
@@ -346,65 +383,34 @@ export function ReportEditor({ mode, initial, role, reportMedia = [], authors = 
         </div>
 
         <div className="mt-5">
-          <Field
+          <MediaPickerField
             label={draft.isPremium ? "Premium PDF asset" : "PDF asset"}
-            htmlFor="pdfMediaId"
+            placement="report-pdf"
+            selected={pdfItem}
+            onChange={(item) => (item ? handlePdfSelect(item) : handlePdfRemove())}
+            allowBrowse={canBrowse}
+            allowUpload={canUpload}
+            uploadVisibility={draft.isPremium ? MediaVisibility.PRIVATE : MediaVisibility.PUBLIC}
+            canUseLegacyUrl={!draft.isPremium && !draft.pdfMediaId}
+            legacyUrl={draft.pdfUrl}
+            onLegacyUrlChange={handleLegacyPdfUrl}
             error={fieldErrors.pdfMediaId}
-            hint={
-              draft.isPremium
-                ? "Choose the PRIVATE Monthly Report PDF asset. Only private assets appear here for premium editions."
-                : "Choose a PUBLIC Monthly Report PDF asset, or add a PDF URL below."
-            }
-          >
-            <select
-              id="pdfMediaId"
-              value={draft.pdfMediaId ?? ""}
-              onChange={(e) => setField("pdfMediaId", e.target.value || null)}
-              aria-invalid={!!fieldErrors.pdfMediaId}
-              className={inputClass(!!fieldErrors.pdfMediaId)}
-            >
-              <option value="">No PDF asset</option>
-              {reportMedia
-                .filter((media) => (draft.isPremium ? media.visibility === "PRIVATE" : media.visibility === "PUBLIC"))
-                .map((media) => (
-                  <option key={media.id} value={media.id}>
-                    {media.title ?? media.originalFilename ?? media.id}
-                    {media.mimeType ? ` (${media.mimeType})` : ""}
-                  </option>
-                ))}
-            </select>
-            {pdfMedia && (
-              <p className="mt-2 text-xs text-ink-faint">Selected PDF asset: {pdfMedia.originalFilename ?? pdfMedia.title}</p>
-            )}
-          </Field>
+            hint={draft.isPremium
+              ? "Private Monthly Report PDFs only — premium editions are gated and never publicly reachable."
+              : "Public Monthly Report PDFs, or a legacy download URL."}
+          />
         </div>
 
-        {!draft.isPremium && (
-          <div className="mt-5 grid gap-5 sm:grid-cols-2">
-            <Field
-              label="PDF URL (legacy)"
-              htmlFor="pdfUrl"
-              error={fieldErrors.pdfUrl}
-              hint="A public https/http URL (optional for non-premium editions). Hidden for premium editions — their PDFs are private."
-            >
-              <TextInput
-                name="pdfUrl"
-                value={draft.pdfUrl ?? ""}
-                onChange={(v) => setField("pdfUrl", v || null)}
-                placeholder="https://assets.surepath.ng/reports/august-2026.pdf"
-                invalid={!!fieldErrors.pdfUrl}
-              />
-            </Field>
-            <Field label="PDF label" htmlFor="pdfLabel" hint="Optional link text, e.g. Download PDF (2.4 MB).">
-              <TextInput
-                name="pdfLabel"
-                value={draft.pdfLabel ?? ""}
-                onChange={(v) => setField("pdfLabel", v || null)}
-                placeholder="Download PDF"
-              />
-            </Field>
-          </div>
-        )}
+        <div className="mt-5">
+          <Field label="PDF label" htmlFor="pdfLabel" hint="Optional link text, e.g. Download PDF (2.4 MB).">
+            <TextInput
+              name="pdfLabel"
+              value={draft.pdfLabel ?? ""}
+              onChange={(v) => setField("pdfLabel", v || null)}
+              placeholder="Download PDF"
+            />
+          </Field>
+        </div>
       </FormSection>
 
       {/* SEO */}

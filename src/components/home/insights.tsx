@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { getPublishedArticles } from "@/lib/queries/insights";
  * DB-backed, published-only.
  */
 export async function Insights() {
+  const t = await getTranslations("home.insights");
   const published = await getPublishedArticles();
   const [featured, ...rest] = published;
 
@@ -18,15 +20,14 @@ export async function Insights() {
       <Container className="py-[var(--spacing-section)]">
         <div className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
-            <Overline>Insights</Overline>
+            <Overline>{t("overline")}</Overline>
             <h2 className="h1 mt-6 text-navy-900">
-              Commentary on the business of law.
+              {t("heading")}
             </h2>
           </div>
           <div className="lg:col-span-4 lg:justify-self-end">
             <p className="max-w-sm text-[0.9375rem] text-ink-soft">
-              Selected analysis on governance, disputes, regulation and the
-              commercial realities shaping Nigerian business.
+              {t("body")}
             </p>
           </div>
         </div>
@@ -43,7 +44,7 @@ export async function Insights() {
 
         <div className="mt-12">
           <Button href="/insights" variant="ghost">
-            View all insights →
+            {t("cta")}
           </Button>
         </div>
       </Container>

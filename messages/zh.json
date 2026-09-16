@@ -1,0 +1,645 @@
+{
+  "common": {
+    "skipToContent": "跳至主要内容",
+    "loading": "加载中",
+    "home": "首页",
+    "previous": "上一页",
+    "next": "下一页",
+    "close": "关闭",
+    "optional": "（可选）",
+    "submit": "提交",
+    "submitting": "正在提交…",
+    "save": "保存更改",
+    "saving": "正在保存…",
+    "search": "搜索",
+    "searchAria": "搜索网站",
+    "viewAll": "查看全部",
+    "viewRole": "查看职位 →",
+    "allCareers": "全部职位 →",
+    "contactUs": "联系我们",
+    "getInTouch": "联系我们",
+    "returnHome": "返回首页",
+    "tryAgain": "重试",
+    "breadcrumbHome": "首页",
+    "breadcrumbAria": "面包屑导航",
+    "surePathAttorneys": "Sure Path Attorneys",
+    "allRightsReserved": "版权所有。"
+  },
+  "seo": {
+    "homeTitle": "一家全方位服务的尼日利亚律师事务所",
+    "homeDescription": "Sure Path Attorneys 是一家全方位服务的尼日利亚律师事务所，在商事、争议解决与咨询业务领域提供精准、以商业为导向的法律意见与代理服务。",
+    "searchTitle": "搜索",
+    "searchDescription": "搜索 Sure Path Attorneys 网站上的文章、月度报告、业务领域、职位与团队简介。",
+    "aboutTitle": "关于我们 — Sure Path Attorneys",
+    "aboutDescription": "了解 Sure Path Attorneys 的价值观、工作方法以及提供法律意见的团队。",
+    "ourPeopleTitle": "我们的团队 — Sure Path Attorneys",
+    "ourPeopleDescription": "认识 Sure Path Attorneys 背后的律师与专业人士。",
+    "practiceAreasTitle": "业务领域 — Sure Path Attorneys",
+    "practiceAreasDescription": "了解 Sure Path Attorneys 提供咨询的法律领域。",
+    "insightsTitle": "观点文章 — Sure Path Attorneys",
+    "insightsDescription": "来自 Sure Path Attorneys 的法律评论与分析。",
+    "reportsTitle": "月度洞察报告 — Sure Path Attorneys",
+    "reportsDescription": "阅读事务所关于法律业务的月度洞察报告。",
+    "currentReportTitle": "本期报告",
+    "careersTitle": "职业发展 — Sure Path Attorneys",
+    "careersDescription": "加入 Sure Path Attorneys。查看空缺职位，在商法领域开启职业生涯。",
+    "contactTitle": "联系我们 — Sure Path Attorneys",
+    "contactDescription": "与 Sure Path Attorneys 联系。办公地址、电话号码与咨询表格。",
+    "newsletterConfirmTitle": "确认您的订阅",
+    "newsletterUnsubscribeTitle": "退订电子期刊",
+    "notFoundTitle": "页面未找到",
+    "categoryInsightsTitle": "{name} 观点",
+    "categoryInsightsDescription": "来自 Sure Path Attorneys 关于{name}的观点文章。"
+  },
+  "nav": {
+    "home": "首页",
+    "search": "搜索",
+    "about": "关于我们",
+    "ourPeople": "我们的团队",
+    "practiceAreas": "业务领域",
+    "insights": "观点文章",
+    "articles": "文章",
+    "articlesDescription": "法律评论与分析。",
+    "monthlyInsightReport": "月度洞察报告",
+    "monthlyReportDescription": "我们的月度刊物，可在线阅读或下载 PDF。",
+    "careers": "职业发展",
+    "contact": "联系我们"
+  },
+  "header": {
+    "mobileMenuOpen": "打开菜单",
+    "mobileMenuClose": "关闭菜单",
+    "mainNav": "主导航",
+    "mobileNav": "移动端导航"
+  },
+  "languages": {
+    "label": "选择语言",
+    "en": "English",
+    "zh": "中文",
+    "fr": "Français"
+  },
+  "footer": {
+    "explore": "浏览",
+    "practice": "业务",
+    "contactOverline": "联系我们",
+    "newsletterOverline": "电子期刊",
+    "newsletterHeading": "事务所的洞察，直达您的邮箱。",
+    "newsletterBody": "订阅法律评论、市场分析与事务所动态。",
+    "newsletterConsent": "订阅即表示您同意接收 Sure Path Attorneys 的电子邮件通讯。您可以随时退订。",
+    "subscribe": "订阅",
+    "subscribing": "正在订阅…",
+    "emailLabel": "电子邮件地址",
+    "emailPlaceholder": "您的电子邮箱",
+    "privacy": "隐私政策",
+    "terms": "使用条款",
+    "legalDisclaimer": "本网站内容仅供一般参考，不构成法律意见，亦不意在建立律师与客户关系。您应就自身具体情况寻求法律意见。",
+    "linkedin": "LinkedIn",
+    "x": "X",
+    "instagram": "Instagram",
+    "facebook": "Facebook"
+  },
+  "hero": {
+    "ariaLabel": "Sure Path Attorneys — 业务概览",
+    "explorePractice": "了解我们的业务",
+    "speakWithUs": "与我们交流",
+    "slideProgress": "幻灯片进度",
+    "slideOf": "第 {current} 张，共 {total} 张。",
+    "goToSlide": "转到第 {n} 张：{label}",
+    "previousSlide": "上一张",
+    "nextSlide": "下一张",
+    "slides": {
+      "corporate-commercial": {
+        "eyebrow": "企业与商事",
+        "lines": ["精准。", "审慎。", "商业判断。"],
+        "supporting": "为要求清晰与执行力的交易提供战略性法律意见。"
+      },
+      "dispute-resolution": {
+        "eyebrow": "争议解决",
+        "lines": ["审慎。"],
+        "supporting": "在商业利益要求自律判断之处，提供克制的代理意见。"
+      },
+      "regulatory-government": {
+        "eyebrow": "监管与政府事务",
+        "lines": ["商业判断。"],
+        "supporting": "驾驭监管、机构与复杂的商业环境。"
+      },
+      "technology-innovation": {
+        "eyebrow": "科技与创新",
+        "lines": ["下一步。"],
+        "supporting": "为在科技、数据与监管交汇处运营的企业提供法律战略。"
+      },
+      "strategic-advisory": {
+        "eyebrow": "战略咨询",
+        "lines": ["为重大后果而生。"],
+        "supporting": "围绕塑造企业的关键决策设计法律意见。"
+      }
+    }
+  },
+  "home": {
+    "positioning": {
+      "overline": "我们是谁",
+      "heading": "Sure Path Attorneys 是一家将严谨的技术分析与<emph>商业直觉</emph>相结合的尼日利亚律师事务所——就决定企业如何设立、治理、融资与辩护的事项提供法律意见。",
+      "approachLabel": "工作方法",
+      "body": "我们相信，最有价值的法律意见应当精准、坦诚，并围绕一条清晰的前进路径来设计。我们的律师兼具专业深度与对客户所处商业现实的务实理解。"
+    },
+    "practiceAreas": {
+      "overline": "业务领域",
+      "heading": "我们提供咨询的专业领域。",
+      "body": "全面的商事执业，以一贯、自律的方式交付。",
+      "cta": "查看全部业务领域 →"
+    },
+    "approach": {
+      "overline": "工作方法",
+      "heading": "我们如何执业。",
+      "lead": "我们的方法易于描述却难以践行：通晓法律、理解客户目标，并以最高效的路径达成可靠结果。",
+      "pillars": [
+        {
+          "title": "精准",
+          "body": "我们把细节做对，因为在法律领域，细节决定结果。"
+        },
+        {
+          "title": "响应及时",
+          "body": "事项进展迅速；我们的客户从不担心进度不明。"
+        },
+        {
+          "title": "商业理解",
+          "body": "我们在提供法律意见时，始终着眼于其对背后企业的影响。"
+        },
+        {
+          "title": "保密",
+          "body": "信任是律师与客户关系的基石。我们始终将保密视为当然。"
+        },
+        {
+          "title": "战略思维",
+          "body": "我们超越眼前问题，着眼长远以保护客户立场。"
+        }
+      ]
+    },
+    "people": {
+      "overline": "我们的团队",
+      "heading": "提供法律意见的律师团队。",
+      "body": "一支在事务所各级别交付精准、以商业为导向意见的团队。",
+      "cta": "认识我们的团队 →"
+    },
+    "insights": {
+      "overline": "观点文章",
+      "heading": "关于法律业务的评论。",
+      "body": "精选分析，涵盖治理、争议、监管以及塑造尼日利亚商业的现实议题。",
+      "cta": "查看全部观点 →"
+    },
+    "report": {
+      "overline": "月度洞察报告",
+      "body": "每月精选分析，涵盖治理、争议、监管以及塑造尼日利亚商业的现实议题。",
+      "readReport": "阅读报告",
+      "viewArchive": "查看存档"
+    },
+    "careers": {
+      "overline": "职业发展",
+      "heading": "加入我们。",
+      "body": "我们致力于培养下一代商业律师。当前职位机会如下。"
+    },
+    "contactCta": {
+      "overline": "联系我们",
+      "heading": "让我们找到清晰的前行之路。"
+    }
+  },
+  "jobTypes": {
+    "fullTime": "全职",
+    "partTime": "兼职",
+    "contract": "合同制",
+    "internship": "实习"
+  },
+  "practiceAreas": {
+    "page": {
+      "overline": "业务领域",
+      "heading": "我们提供咨询的专业领域。",
+      "lead": "全面的商事执业，以一贯、自律的方式交付。业务领域内容为暂定，最终以事务所确认为准。",
+      "body": "各领域的详细信息载于对应页面。",
+      "needHelp": "需要讨论某个事项？",
+      "needHelpBody": "如果您不确定哪一业务领域适用于您的具体情况，我们很乐意为您指明方向。",
+      "contactUs": "联系我们"
+    },
+    "detail": {
+      "breadcrumb": "业务领域",
+      "overline": "业务领域",
+      "approachHeading": "我们的方法",
+      "servicesOverline": "该领域内的服务",
+      "cta": "与我们讨论该领域"
+    }
+  },
+  "insights": {
+    "page": {
+      "overline": "观点文章",
+      "heading": "关于法律业务的评论。",
+      "lead": "精选分析，涵盖治理、争议、监管以及塑造尼日利亚商业的现实议题。",
+      "categoriesAria": "观点分类",
+      "filterAll": "全部",
+      "empty": "尚未发布任何观点。敬请期待。"
+    },
+    "detail": {
+      "articleBreadcrumb": "文章",
+      "relatedHeading": "相关观点",
+      "relatedAria": "相关观点",
+      "browseTopics": "浏览更多主题",
+      "browseAria": "全部观点分类"
+    },
+    "category": {
+      "overline": "观点文章",
+      "heading": "关于{name}事项的评论。",
+      "empty": "该分类下尚未发布观点。敬请期待。"
+    }
+  },
+  "reports": {
+    "page": {
+      "overline": "月度洞察报告",
+      "heading": "事务所的月度刊物。",
+      "lead": "聚焦塑造尼日利亚商业的主题与发展动态——由我们的律师撰写，可在线阅读或下载 PDF。",
+      "editionsNotice": "当前期次为事务所的真实刊物，随着新月份的出版而替换。",
+      "currentEdition": "本期",
+      "readReport": "阅读报告",
+      "viewArchive": "查看存档",
+      "noCurrent": "尚无可用的本期",
+      "noCurrentBody": "事务所的第一期月度洞察报告将在出版后展示于此。",
+      "previousEditions": "往期"
+    },
+    "detail": {
+      "reportBreadcrumb": "报告",
+      "overline": "月度洞察报告",
+      "pdfHeading": "PDF 版本",
+      "pdfBody": "阅读或下载本报告的可打印 PDF 版本。",
+      "downloadPdf": "下载 PDF",
+      "pdfComingSoon": "PDF 版本即将推出。",
+      "otherEditions": "其他期次",
+      "otherEditionsAria": "其他报告期次"
+    },
+    "archive": {
+      "overline": "月度洞察报告",
+      "heading": "存档",
+      "lead": "事务所月度刊物的此前各期。",
+      "breadcrumb": "存档",
+      "currentEdition": "本期",
+      "readReport": "阅读报告",
+      "previousEditions": "往期",
+      "empty": "往期将在出版后显示于此。"
+    },
+    "currentTitle": "本期报告"
+  },
+  "about": {
+    "overline": "关于我们",
+    "heading": "为清晰、自信的前进而建立的律师事务所。",
+    "lead": "Sure Path Attorneys 是一家尼日利亚律师事务所，创立信念是：最有价值的法律意见应当精准、坦诚，并围绕一条清晰的前进路径设计。",
+    "approachOverline": "我们的方法",
+    "approachBody1": "我们是一家提供全方位服务的律所，业务涵盖商事交易、争议解决与监管事务。我们的工作以专业严谨为根基，并切实理解尼日利亚企业的实际运作方式。",
+    "approachBody2": "事务所的律师兼具深厚的法律功底与商业直觉。我们不只是描述法律立场——我们还阐明其对客户目标的意义，以及达成可靠结果的最有效路径。这就是我们所说的“清晰的前进路径”。",
+    "approachBody3": "关于事务所历史、资质与领导层的详细信息正在准备中，将在网站完成后发布于此。",
+    "valuesOverline": "价值观",
+    "valuesHeading": "我们的信念。",
+    "values": [
+      {
+        "title": "精准",
+        "body": "法律结果由细节决定。我们以严格的标准要求自己。"
+      },
+      {
+        "title": "商业判断",
+        "body": "法律意见只有在服务于客户的根本目标时才有价值。"
+      },
+      {
+        "title": "审慎",
+        "body": "我们以客户所期望的保密性与关怀处理其事务。"
+      },
+      {
+        "title": "响应及时",
+        "body": "事项进展迅速；我们让客户随时知情，从不令其揣测。"
+      }
+    ],
+    "ctaHeading": "与我们合作。",
+    "ctaBody": "无论您是正在筹划交易、面临争议，还是需要应对监管问题，我们都很乐意与您讨论如何提供帮助。",
+    "ctaButton": "联系我们"
+  },
+  "people": {
+    "page": {
+      "overline": "我们的团队",
+      "heading": "提供法律意见的律师团队。",
+      "lead": "一支在事务所各级别交付精准、以商业为导向意见的团队。",
+      "body": "团队简介目前为占位内容，将在上线前完成。",
+      "joiningHeading": "加入我们",
+      "joiningBody": "我们致力于培养下一代商业律师。欢迎查看我们的<careersLink>职业发展页面</careersLink>了解当前空缺。",
+      "careersLinkLabel": "职业发展页面"
+    },
+    "detail": {
+      "breadcrumb": "我们的团队",
+      "profileHeading": "简介",
+      "practicesOverline": "业务领域",
+      "monogramFallback": "SP"
+    }
+  },
+  "contact": {
+    "overline": "联系我们",
+    "heading": "让我们谈谈。",
+    "lead": "无论您是正在筹划交易、面临争议，还是需要应对监管问题，我们都很乐意与您讨论如何提供帮助。",
+    "formOverline": "发送消息",
+    "formBody": "请勿在本表单中包含敏感或机密信息。",
+    "officeOverline": "我们的办公室",
+    "phoneOverline": "电话",
+    "emailOverline": "电子邮件",
+    "hoursOverline": "工作时间",
+    "careersOverline": "职业发展"
+  },
+  "contactForm": {
+    "success": "谢谢——您的消息已收到。事务所成员将与您联系。",
+    "nameLabel": "姓名",
+    "namePlaceholder": "您的全名",
+    "emailLabel": "电子邮件",
+    "emailPlaceholder": "you@example.com",
+    "phoneLabel": "电话（可选）",
+    "phonePlaceholder": "+234 801 234 5678",
+    "subjectLabel": "主题（可选）",
+    "subjectPlaceholder": "关于何事？",
+    "messageLabel": "消息",
+    "messagePlaceholder": "我们如何提供帮助？",
+    "sendButton": "发送消息",
+    "sendingButton": "正在发送…"
+  },
+  "searchPage": {
+    "overline": "搜索",
+    "heading": "搜索网站",
+    "lead": "搜索 Sure Path Attorneys 网站上的文章、月度报告、业务领域、职位与团队简介。",
+    "rateLimit": "搜索功能暂时受限。请稍后重试。",
+    "idleHint": "输入一个词语或短语以搜索全站。搜索结果不会被搜索引擎收录。",
+    "resultsFor": "“{query}”的搜索结果",
+    "noMatches": "无匹配结果",
+    "matchCount": "{count} 条匹配",
+    "matchCountPlural": "{count} 条匹配"
+  },
+  "searchForm": {
+    "label": "搜索",
+    "placeholder": "例如：仲裁、公司咨询、争议解决",
+    "hint": "文章、报告、业务领域、职位与团队简介。",
+    "button": "搜索"
+  },
+  "searchResults": {
+    "article": "文章",
+    "monthlyReport": "月度报告",
+    "practiceArea": "业务领域",
+    "job": "职位",
+    "teamMember": "团队成员",
+    "empty": "没有与您的搜索相匹配的内容。请尝试其他词语或短语，或使用上方菜单浏览您需要的内容。"
+  },
+  "searchPagination": {
+    "ariaLabel": "分页",
+    "previous": "上一页",
+    "next": "下一页"
+  },
+  "careers": {
+    "page": {
+      "overline": "职业发展",
+      "heading": "在商法领域开启职业生涯。",
+      "lead": "我们致力于培养下一代律师与法律专业人士。以下为当前职位机会。",
+      "whyJoinOverline": "为何加入",
+      "whyJoinHeading": "一个成长之地。",
+      "whyJoinBody": "我们提供有意义的工作、密切的指导以及接触塑造尼日利亚商业的事项的机会。具体福利与条款将由事务所确认。",
+      "openPositions": "空缺职位",
+      "empty": "目前没有空缺职位。请稍后再查看新的机会。"
+    },
+    "detail": {
+      "breadcrumb": "职业发展",
+      "overline": "职业发展",
+      "requirementsOverline": "任职要求",
+      "applyOverline": "如何申请",
+      "applyBody": "请在下方提交您的申请。我们将审核您的资料，若您的资质符合我们的需求，我们会与您联系。"
+    }
+  },
+  "applicationForm": {
+    "successHeading": "申请已提交",
+    "successBody": "感谢您对{jobTitle}职位的关注。我们将审核您的申请，若您的资质符合我们的需求，我们会与您联系。",
+    "nameLabel": "全名",
+    "namePlaceholder": "例如：Adaeze Chukwu",
+    "emailLabel": "电子邮件地址",
+    "emailPlaceholder": "adaeze@example.com",
+    "phoneLabel": "电话（可选）",
+    "phonePlaceholder": "+234 801 234 5678",
+    "coverLetterLabel": "求职信（可选）",
+    "coverLetterPlaceholder": "告诉我们您为何对这一职位感兴趣，以及您能为这份工作带来的价值…",
+    "cvLabel": "简历（可选）",
+    "cvHint": "仅限 PDF，最大 15 MB。您的简历将私密保存，仅招聘团队可见。",
+    "submitButton": "提交申请",
+    "submittingButton": "正在提交…"
+  },
+  "newsletter": {
+    "confirm": {
+      "checking": "正在检查您的链接",
+      "missingToken": "找不到此确认链接。它可能已过期或已被使用。如果您仍想订阅，请使用页面页脚中的电子期刊表单。",
+      "invalidToken": "此确认链接无效或已被使用。如果您仍想订阅，请使用页面页脚中的电子期刊表单。",
+      "expiredTitle": "此链接已过期",
+      "expiredBody": "此确认链接已超过七日。请重新订阅以获取新的确认邮件。",
+      "alreadyConfirmedTitle": "已确认",
+      "alreadyConfirmedBody": "您已确认订阅——感谢您订阅电子期刊。",
+      "unsubscribedTitle": "订阅已取消",
+      "unsubscribedBody": "此订阅已被取消。如果您愿意，可以在页面页脚使用电子期刊表单重新订阅。",
+      "readyNote": "最后一步——请点击下方按钮，确认您希望接收电子期刊。",
+      "overline": "电子期刊",
+      "heading": "确认您的订阅"
+    },
+    "unsubscribe": {
+      "checking": "正在检查您的链接",
+      "notFoundTitle": "正在检查您的链接",
+      "notFoundBody": "找不到此退订链接。它可能已过期或已被使用。如果您不再希望接收电子期刊，请联系事务所，我们将手动移除您的地址。",
+      "invalidTitle": "正在检查您的链接",
+      "invalidBody": "此退订链接无效或已过期。如果您不再希望接收电子期刊，请联系事务所，我们将手动移除您的地址。",
+      "alreadyTitle": "已退订",
+      "alreadyBody": "您已退订电子期刊。我们不会再向您发送邮件。",
+      "readyNote": "请点击下方按钮，停止接收 Sure Path Attorneys 电子期刊。",
+      "overline": "电子期刊",
+      "heading": "退订"
+    },
+    "confirmForm": {
+      "successHeading": "订阅已确认",
+      "confirmButton": "确认我的订阅",
+      "confirmingButton": "正在确认…"
+    },
+    "unsubscribeForm": {
+      "successHeading": "已退订",
+      "unsubscribeButton": "退订电子期刊",
+      "unsubscribingButton": "正在退订…"
+    }
+  },
+  "legal": {
+    "overline": "法律",
+    "pendingBody": "最近审查的占位内容——事务所的最终声明尚待批准，将在网站上线前发布于此。"
+  },
+  "errors": {
+    "notFoundOverline": "错误 404",
+    "notFoundHeading": "找不到此页面。",
+    "notFoundBody": "您访问的地址可能已过时，或页面已迁移。请使用上方导航或返回首页继续浏览。",
+    "errorOverline": "发生错误",
+    "errorHeading": "渲染此页面时出现问题。",
+    "searchEmpty": "请输入一个词语或短语以搜索网站。",
+    "searchTooLong": "请将搜索内容控制在 {max} 个字符以内。"
+  },
+  "legalDefinitions": {
+    "privacy": {
+      "title": "隐私声明",
+      "description": "Sure Path Attorneys 如何处理通过本网站提交的个人信息。",
+      "section1Heading": "本页涵盖内容",
+      "section1Body": "本页将说明事务所如何处理通过本网站收集的个人信息，包括咨询、电子期刊订阅、求职申请以及高级报告下载。",
+      "section2Heading": "当前状态",
+      "section2Body": "事务所的完整隐私声明正在准备批准中，将在网站公开上线前发布于此。"
+    },
+    "terms": {
+      "title": "使用条款",
+      "description": "规范您使用 Sure Path Attorneys 网站的各项条款。",
+      "section1Heading": "本页涵盖内容",
+      "section1Body": "本页将说明您使用本网站所依据的条款、我们责任的限制，以及我们在此发布材料的规则。",
+      "section2Heading": "当前状态",
+      "section2Body": "事务所的完整使用条款正在准备批准中，将在网站公开上线前发布于此。"
+    }
+  },
+  "personContent": {
+    "profileHeading": "简介",
+    "practicesOverline": "业务领域",
+    "education": "教育背景",
+    "qualifications": "资质",
+    "memberships": "会员资格",
+    "publications": "著作",
+    "barAdmissions": "执业资格",
+    "languages": "语言"
+  },
+  "reportDownload": {
+    "readyBody": "您的下载已就绪。此链接即将过期。",
+    "downloadButton": "下载高级 PDF",
+    "preparingButton": "正在准备下载…",
+    "formBody": "请填写下方简短表单以下载此高级版本。",
+    "nameLabel": "姓名",
+    "emailLabel": "工作邮箱",
+    "organisationLabel": "机构（可选）"
+  },
+  "emails": {
+    "newsletterConfirmation": {
+      "subject": "确认订阅 {siteName} 时事通讯",
+      "receiving": "您收到此邮件是因为您申请订阅 {siteName} 时事通讯。",
+      "didNotRequest": "如果您没有提出此请求，可以放心忽略此邮件——未经下方确认，我们不会向您发送任何内容。",
+      "confirmLabel": "确认订阅：",
+      "linkHint": "如果上方链接无法使用，请复制粘贴到您的浏览器中。",
+      "expiresHint": "该链接在您提出请求后的 {expires} 内有效。",
+      "unsubscribeLabel": "您可以随时退订：",
+      "questions": "如有疑问，请回复此邮件联系 {brand}。",
+      "validity": "{count} 天"
+    },
+    "enquiry": {
+      "firmSubject": "来自 {name} 的新网站咨询",
+      "firmIntro": "已通过 Sure Path Attorneys 网站提交新咨询。",
+      "from": "发件人：{name}",
+      "emailLine": "邮箱：{email}",
+      "phoneLine": "电话：{phone}",
+      "subjectLine": "主题：{subject}",
+      "message": "留言：",
+      "loggedAt": "记录时间：{time}",
+      "reference": "咨询编号：{enquiryId}",
+      "review": "请从律师事务所的管理后台查看和管理此咨询。",
+      "ackSubject": "感谢您联系 Sure Path Attorneys",
+      "ackDear": "尊敬的 {name}，",
+      "ackIntro": "感谢您联系 Sure Path Attorneys。我们已收到您的留言，律师事务所的工作人员将尽快与您联系。",
+      "ackNote": "请注意，这是一封自动确认邮件——它不构成法律意见，也不代表律师与客户关系的建立。"
+    },
+    "application": {
+      "firmSubject": "来自 {jobTitle} 的新求职申请",
+      "firmIntro": "已通过 Sure Path Attorneys 网站提交新求职申请。",
+      "positionLine": "职位：{jobTitle}",
+      "applicantLine": "申请人：{applicantName}",
+      "receivedLine": "收到时间：{time}",
+      "reviewLine": "查看申请：{adminUrl}",
+      "ackSubject": "您对 {jobTitle} 的申请——已收到",
+      "ackDear": "尊敬的 {applicantName}，",
+      "ackIntro": "感谢您申请 Sure Path Attorneys 的 {jobTitle} 职位。",
+      "ackBody": "我们已收到您的申请，并将仔细审阅。如需进一步信息或有进展，我们将与您取得联系。",
+      "ackNote": "请注意，这是一封自动确认邮件——它不代表面试邀请，也不保证聘用结果。该邮件同样不构成律师与客户关系的建立。",
+      "ackContact": "如需一般咨询，请联系 {contactEmail}。"
+    },
+    "assignment": {
+      "subject": "咨询已分配给您——Sure Path Attorneys",
+      "dear": "尊敬的 {assignedToName}，",
+      "assigned": "咨询 {enquiryId} 已由 {assignedByName} 分配给您。",
+      "summaryLine": "摘要：来自 {name}。",
+      "assignedAtLine": "分配时间：{time}",
+      "openLine": "打开此咨询：{adminUrl}"
+    }
+  },
+  "validation": {
+    "newsletter": {
+      "emailRequired": "请输入邮箱地址。",
+      "emailInvalid": "请输入有效的邮箱地址。",
+      "ipLimitError": "来自您网络的订阅尝试过多。请在片刻后重试。",
+      "ipLimitField": "您的网络已达频率限制。",
+      "emailLimitError": "此邮箱地址的订阅尝试过多。请稍后重试。",
+      "emailLimitField": "此邮箱地址已达频率限制。",
+      "alreadySubscribed": "此邮箱地址已订阅我们的时事通讯。",
+      "registerFailed": "无法注册订阅。请稍后重试。",
+      "confirmSent": "谢谢——请查看收件箱以确认订阅。",
+      "confirmDeferred": "订阅已注册，但暂时无法发送确认邮件。请稍后重试或联系律师事务所。",
+      "confirmInvalid": "此确认链接无效或已过期。",
+      "confirmInvalidUnchanged": "此确认链接无效或已过期。您的订阅状态保持不变。",
+      "confirmExpired": "此确认链接已过期。请重新订阅以获取新的确认邮件。",
+      "alreadyConfirmed": "您已确认订阅——感谢您的订阅。",
+      "subscriptionUnsubscribed": "此订阅已退订。请使用网站上的订阅表单重新订阅。",
+      "confirmed": "订阅已确认。谢谢——您已在名单上。",
+      "confirmFailed": "我们现在无法确认您的订阅。请重试。",
+      "unsubscribeLinkInvalid": "此链接无效或已过期。如果您不再希望收到时事通讯，请联系律师事务所，我们将协助您手动处理。",
+      "alreadyUnsubscribed": "您已退订时事通讯。",
+      "unsubscribed": "您已退订时事通讯。",
+      "unsubscribeFailed": "我们现在无法处理您的退订。请重试。"
+    },
+    "enquiry": {
+      "nameRequired": "请提供您的姓名。",
+      "nameTooLong": "姓名不得超过 {max} 个字符。",
+      "emailRequired": "请输入邮箱地址。",
+      "emailTooLong": "邮箱不得超过 {max} 个字符。",
+      "emailInvalid": "请输入有效的邮箱地址。",
+      "phoneTooLong": "电话不得超过 {max} 个字符。",
+      "subjectTooLong": "主题不得超过 {max} 个字符。",
+      "messageRequired": "请写上一段简短留言。",
+      "messageTooLong": "留言不得超过 {max} 个字符。",
+      "fixFields": "请修正高亮显示的字段。",
+      "ipLimitError": "来自您网络的消息过多。请稍等几分钟再试。",
+      "ipLimitField": "您的网络已达频率限制。",
+      "emailLimitError": "此邮箱地址发送的消息过多。请稍后重试。",
+      "emailLimitField": "此邮箱地址已达频率限制。",
+      "failed": "您的消息无法发送。请稍后重试。"
+    },
+    "application": {
+      "jobRequired": "必须选择一个职位。",
+      "nameRequired": "请输入全名。",
+      "nameTooLong": "全名不得超过 {max} 个字符。",
+      "emailRequired": "请输入邮箱地址。",
+      "emailTooLong": "邮箱不得超过 {max} 个字符。",
+      "emailInvalid": "请输入有效的邮箱地址。",
+      "phoneTooLong": "电话不得超过 {max} 个字符。",
+      "coverLetterTooLong": "求职信不得超过 {max} 个字符。",
+      "fixFields": "请修正高亮显示的字段。",
+      "ipLimitError": "来自您网络的申请过多。请在 {count, plural, one {1 分钟} other {# 分钟}} 后重试。",
+      "emailLimitError": "此邮箱地址提交的申请过多。请稍后重试。",
+      "jobMissing": "该职位已不存在。",
+      "jobClosed": "该职位已停止接收申请。",
+      "cvLimitError": "简历提交过多。请在 {count, plural, one {1 分钟} other {# 分钟}} 后重试。",
+      "cvNotPdf": "简历必须为 PDF 格式。",
+      "cvTooLarge": "简历必须为不超过 15 MB 的 PDF。",
+      "cvStoreFailed": "简历无法存储。",
+      "cvSaveFailed": "简历无法保存。",
+      "failed": "您的申请无法提交。请稍后重试。"
+    },
+    "download": {
+      "unavailable": "下载暂时不可用。",
+      "missingReport": "缺少报告引用。",
+      "nameRequired": "请输入您的姓名。",
+      "nameTooLong": "姓名不得超过 {max} 个字符。",
+      "emailRequired": "请输入您的邮箱地址。",
+      "emailInvalid": "请输入有效的邮箱地址。",
+      "organisationTooLong": "机构名称不得超过 {max} 个字符。",
+      "fixFields": "请修正高亮显示的字段。",
+      "ipLimitError": "来自您网络的下载请求过多。请在 {count, plural, one {1 分钟} other {# 分钟}} 后重试。",
+      "emailLimitError": "此邮箱地址的下载请求过多。请稍后重试。",
+      "reportMissing": "此高级报告目前无法下载。",
+      "pdfMissing": "此报告的 PDF 尚不可用。",
+      "startFailed": "无法开始下载。请重试。",
+      "prepareFailed": "无法准备下载。请重试。"
+    }
+  }
+}

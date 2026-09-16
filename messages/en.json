@@ -1,0 +1,645 @@
+{
+  "common": {
+    "skipToContent": "Skip to main content",
+    "loading": "Loading",
+    "home": "Home",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "optional": "(optional)",
+    "submit": "Submit",
+    "submitting": "Submitting…",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "search": "Search",
+    "searchAria": "Search the site",
+    "viewAll": "View all",
+    "viewRole": "View role →",
+    "allCareers": "All careers →",
+    "contactUs": "Contact Us",
+    "getInTouch": "Get in touch",
+    "returnHome": "Return home",
+    "tryAgain": "Try again",
+    "breadcrumbHome": "Home",
+    "breadcrumbAria": "Breadcrumb",
+    "surePathAttorneys": "Sure Path Attorneys",
+    "allRightsReserved": "All rights reserved."
+  },
+  "seo": {
+    "homeTitle": "A full-service Nigerian law firm",
+    "homeDescription": "Sure Path Attorneys is a full-service Nigerian law firm delivering precise, commercially-minded legal counsel and advocacy across corporate, dispute resolution and advisory practices.",
+    "searchTitle": "Search",
+    "searchDescription": "Find articles, monthly reports, practice areas, careers and team profiles across the Sure Path Attorneys website.",
+    "aboutTitle": "About — Sure Path Attorneys",
+    "aboutDescription": "Learn about Sure Path Attorneys, our values, approach and the team behind the advice.",
+    "ourPeopleTitle": "Our People — Sure Path Attorneys",
+    "ourPeopleDescription": "Meet the lawyers and professionals behind Sure Path Attorneys.",
+    "practiceAreasTitle": "Practice Areas — Sure Path Attorneys",
+    "practiceAreasDescription": "Explore the legal disciplines Sure Path Attorneys advises across.",
+    "insightsTitle": "Insights — Sure Path Attorneys",
+    "insightsDescription": "Legal commentary and analysis from Sure Path Attorneys.",
+    "reportsTitle": "Monthly Insight Report — Sure Path Attorneys",
+    "reportsDescription": "Read the firm's monthly insight report on the business of law.",
+    "currentReportTitle": "Current Report",
+    "careersTitle": "Careers — Sure Path Attorneys",
+    "careersDescription": "Join Sure Path Attorneys. Explore open positions and build a career in commercial law.",
+    "contactTitle": "Contact — Sure Path Attorneys",
+    "contactDescription": "Get in touch with Sure Path Attorneys. Office address, phone numbers and enquiry form.",
+    "newsletterConfirmTitle": "Confirm your subscription",
+    "newsletterUnsubscribeTitle": "Unsubscribe from the newsletter",
+    "notFoundTitle": "Page not found",
+    "categoryInsightsTitle": "{name} Insights",
+    "categoryInsightsDescription": "Insights on {name} from Sure Path Attorneys."
+  },
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "about": "About",
+    "ourPeople": "Our People",
+    "practiceAreas": "Practice Areas",
+    "insights": "Insights",
+    "articles": "Articles",
+    "articlesDescription": "Legal commentary and analysis.",
+    "monthlyInsightReport": "Monthly Insight Report",
+    "monthlyReportDescription": "Our monthly publication, available to read online and as PDF.",
+    "careers": "Careers",
+    "contact": "Contact"
+  },
+  "header": {
+    "mobileMenuOpen": "Open menu",
+    "mobileMenuClose": "Close menu",
+    "mainNav": "Main",
+    "mobileNav": "Mobile"
+  },
+  "languages": {
+    "label": "Select language",
+    "en": "English",
+    "zh": "中文",
+    "fr": "Français"
+  },
+  "footer": {
+    "explore": "Explore",
+    "practice": "Practice",
+    "contactOverline": "Contact",
+    "newsletterOverline": "Newsletter",
+    "newsletterHeading": "Insight from the firm, in your inbox.",
+    "newsletterBody": "Subscribe for legal commentary, market analysis and firm news.",
+    "newsletterConsent": "By subscribing, you agree to receive email communications from Sure Path Attorneys. You can unsubscribe at any time.",
+    "subscribe": "Subscribe",
+    "subscribing": "Subscribing…",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "Your email address",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "legalDisclaimer": "The content of this website is provided for general information only and does not constitute legal advice. It is not intended to create a lawyer–client relationship. You should obtain legal advice on your specific circumstances.",
+    "linkedin": "LinkedIn",
+    "x": "X",
+    "instagram": "Instagram",
+    "facebook": "Facebook"
+  },
+  "hero": {
+    "ariaLabel": "Sure Path Attorneys — practice overview",
+    "explorePractice": "Explore Our Practice",
+    "speakWithUs": "Speak With Us",
+    "slideProgress": "Slide progress",
+    "slideOf": "Slide {current} of {total}.",
+    "goToSlide": "Go to slide {n}: {label}",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "slides": {
+      "corporate-commercial": {
+        "eyebrow": "Corporate & Commercial",
+        "lines": ["Precision.", "Discretion.", "Commercial judgement."],
+        "supporting": "Strategic legal counsel for transactions that demand clarity and execution."
+      },
+      "dispute-resolution": {
+        "eyebrow": "Dispute Resolution",
+        "lines": ["Discretion."],
+        "supporting": "Measured advocacy where commercial interests require disciplined judgment."
+      },
+      "regulatory-government": {
+        "eyebrow": "Regulatory & Government",
+        "lines": ["Commercial judgement."],
+        "supporting": "Navigating regulation, institutions and complex commercial environments."
+      },
+      "technology-innovation": {
+        "eyebrow": "Technology & Innovation",
+        "lines": ["The next move."],
+        "supporting": "Legal strategy for businesses operating at the intersection of technology, data and regulation."
+      },
+      "strategic-advisory": {
+        "eyebrow": "Strategic Advisory",
+        "lines": ["Built for consequence."],
+        "supporting": "Counsel designed around the decisions that shape businesses."
+      }
+    }
+  },
+  "home": {
+    "positioning": {
+      "overline": "Who we are",
+      "heading": "Sure Path Attorneys is a Nigerian legal practice that pairs rigorous technical analysis with a <emph>commercial instinct</emph> — advising on the matters that shape how businesses are formed, governed, financed and defended.",
+      "approachLabel": "Approach",
+      "body": "We believe the most valuable legal advice is precise, honest and designed around a clear path forward. Our lawyers combine technical depth with a working understanding of the commercial realities our clients face."
+    },
+    "practiceAreas": {
+      "overline": "Practice Areas",
+      "heading": "The disciplines we advise across.",
+      "body": "A breadth of commercial practice, delivered with a consistent, disciplined approach.",
+      "cta": "View all practice areas →"
+    },
+    "approach": {
+      "overline": "Approach",
+      "heading": "How we practise.",
+      "lead": "Our approach is simple to describe and demanding to deliver: know the law, understand the client's objective, and pursue the most efficient path to a sound result.",
+      "pillars": [
+        {
+          "title": "Precision",
+          "body": "We get the detail right because, in the law, detail is where outcomes are decided."
+        },
+        {
+          "title": "Responsiveness",
+          "body": "Matters move quickly; our clients are never left wondering where things stand."
+        },
+        {
+          "title": "Commercial understanding",
+          "body": "We advise on the law with an eye to what it means for the business behind it."
+        },
+        {
+          "title": "Confidentiality",
+          "body": "Trust is the foundation of the lawyer–client relationship. We protect it as a matter of course."
+        },
+        {
+          "title": "Strategic thinking",
+          "body": "We look beyond the immediate question to the position that protects the client over time."
+        }
+      ]
+    },
+    "people": {
+      "overline": "Our People",
+      "heading": "The lawyers behind the advice.",
+      "body": "A team built to deliver precise, commercially minded counsel at every level of the firm.",
+      "cta": "Meet our team →"
+    },
+    "insights": {
+      "overline": "Insights",
+      "heading": "Commentary on the business of law.",
+      "body": "Selected analysis on governance, disputes, regulation and the commercial realities shaping Nigerian business.",
+      "cta": "View all insights →"
+    },
+    "report": {
+      "overline": "Monthly Insight Report",
+      "body": "Selected analysis each month on governance, disputes, regulation and the commercial realities shaping Nigerian business.",
+      "readReport": "Read the report",
+      "viewArchive": "View archive"
+    },
+    "careers": {
+      "overline": "Careers",
+      "heading": "Join the practice.",
+      "body": "We are invested in developing the next generation of commercial lawyers. Current opportunities are listed below."
+    },
+    "contactCta": {
+      "overline": "Contact",
+      "heading": "Let's find the clear path forward."
+    }
+  },
+  "jobTypes": {
+    "fullTime": "Full-time",
+    "partTime": "Part-time",
+    "contract": "Contract",
+    "internship": "Internship"
+  },
+  "practiceAreas": {
+    "page": {
+      "overline": "Practice Areas",
+      "heading": "The disciplines we advise across.",
+      "lead": "A breadth of commercial practice delivered with a consistent, disciplined approach. Practice areas are provisional and will be confirmed by the firm.",
+      "body": "Detailed information on each area is provided on its page.",
+      "needHelp": "Need to discuss a matter?",
+      "needHelpBody": "If you are unsure which practice area applies to your situation, we would be glad to point you in the right direction.",
+      "contactUs": "Contact us"
+    },
+    "detail": {
+      "breadcrumb": "Practice Areas",
+      "overline": "Practice Area",
+      "approachHeading": "Our approach",
+      "servicesOverline": "Services within this area",
+      "cta": "Discuss this area with us"
+    }
+  },
+  "insights": {
+    "page": {
+      "overline": "Insights",
+      "heading": "Commentary on the business of law.",
+      "lead": "Selected analysis on governance, disputes, regulation and the commercial realities shaping Nigerian business.",
+      "categoriesAria": "Insight categories",
+      "filterAll": "All",
+      "empty": "No insights have been published yet. Check back soon."
+    },
+    "detail": {
+      "articleBreadcrumb": "Article",
+      "relatedHeading": "Related insights",
+      "relatedAria": "Related insights",
+      "browseTopics": "Browse more topics",
+      "browseAria": "All insight categories"
+    },
+    "category": {
+      "overline": "Insights",
+      "heading": "Commentary across {name} matters.",
+      "empty": "No insights have been published in this category yet. Check back soon."
+    }
+  },
+  "reports": {
+    "page": {
+      "overline": "Monthly Insight Report",
+      "heading": "The firm's monthly publication.",
+      "lead": "A focused look at the themes and developments shaping Nigerian business — written by our lawyers and available to read online or as a PDF.",
+      "editionsNotice": "Current editions are the firm's genuine publication and are replaced as new months are published.",
+      "currentEdition": "Current edition",
+      "readReport": "Read the report",
+      "viewArchive": "View archive",
+      "noCurrent": "No current edition yet",
+      "noCurrentBody": "The firm's first Monthly Insight Report will appear here once it is published.",
+      "previousEditions": "Previous editions"
+    },
+    "detail": {
+      "reportBreadcrumb": "Reports",
+      "overline": "Monthly Insight Report",
+      "pdfHeading": "PDF edition",
+      "pdfBody": "Read or download a printable PDF edition of this report.",
+      "downloadPdf": "Download PDF",
+      "pdfComingSoon": "PDF edition coming soon.",
+      "otherEditions": "Other editions",
+      "otherEditionsAria": "Other report editions"
+    },
+    "archive": {
+      "overline": "Monthly Insight Report",
+      "heading": "Archive",
+      "lead": "Previous editions of the firm's monthly publication.",
+      "breadcrumb": "Archive",
+      "currentEdition": "Current edition",
+      "readReport": "Read the report",
+      "previousEditions": "Previous editions",
+      "empty": "Previous editions will appear here as they are published."
+    },
+    "currentTitle": "Current Report"
+  },
+  "about": {
+    "overline": "About",
+    "heading": "A legal practice built for clear, confident progress.",
+    "lead": "Sure Path Attorneys is a Nigerian law firm founded on the belief that the most valuable legal advice is precise, honest and designed around a clear path forward.",
+    "approachOverline": "Our approach",
+    "approachBody1": "We are a full-service practice advising across commercial transactions, dispute resolution and regulatory matters. Our work is grounded in technical rigour and a working understanding of how Nigerian enterprises actually operate.",
+    "approachBody2": "The firm’s lawyers combine a deep command of the law with commercial instinct. We do not simply describe the legal position — we explain what it means for the client’s objective, and the most efficient route to a sound result. This is what we mean by a clear path forward.",
+    "approachBody3": "Detailed information on the firm’s history, credentials and leadership is being prepared and will be published here as the website is completed.",
+    "valuesOverline": "Values",
+    "valuesHeading": "What we stand for.",
+    "values": [
+      {
+        "title": "Precision",
+        "body": "Detail is where legal outcomes are decided. We hold ourselves to an exacting standard."
+      },
+      {
+        "title": "Commercial judgment",
+        "body": "Legal advice is only valuable when it serves the client's underlying objective."
+      },
+      {
+        "title": "Discretion",
+        "body": "We handle our clients' affairs with the confidentiality and care they expect."
+      },
+      {
+        "title": "Responsiveness",
+        "body": "Matters move quickly; we keep our clients informed and never leave them guessing."
+      }
+    ],
+    "ctaHeading": "Work with us.",
+    "ctaBody": "Whether you are structuring a transaction, facing a dispute or navigating a regulatory question, we would be glad to discuss how we can help.",
+    "ctaButton": "Get in touch"
+  },
+  "people": {
+    "page": {
+      "overline": "Our People",
+      "heading": "The lawyers behind the advice.",
+      "lead": "A team built to deliver precise, commercially minded counsel at every level of the firm.",
+      "body": "Team profiles are currently placeholders and will be completed before launch.",
+      "joiningHeading": "Joining the practice",
+      "joiningBody": "We are committed to developing the next generation of commercial lawyers. Explore current openings on our <careersLink>careers page</careersLink>.",
+      "careersLinkLabel": "careers page"
+    },
+    "detail": {
+      "breadcrumb": "Our People",
+      "profileHeading": "Profile",
+      "practicesOverline": "Practice areas",
+      "monogramFallback": "SP"
+    }
+  },
+  "contact": {
+    "overline": "Contact",
+    "heading": "Let’s talk.",
+    "lead": "Whether you are structuring a transaction, facing a dispute or navigating a regulatory question, we would be glad to discuss how we can help.",
+    "formOverline": "Send a message",
+    "formBody": "Please do not include sensitive or confidential information in this form.",
+    "officeOverline": "Our office",
+    "phoneOverline": "By phone",
+    "emailOverline": "By email",
+    "hoursOverline": "Working hours",
+    "careersOverline": "Careers"
+  },
+  "contactForm": {
+    "success": "Thank you — your message has been received. A member of the firm will be in touch.",
+    "nameLabel": "Name",
+    "namePlaceholder": "Your full name",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "phoneLabel": "Phone (optional)",
+    "phonePlaceholder": "+234 801 234 5678",
+    "subjectLabel": "Subject (optional)",
+    "subjectPlaceholder": "What is this about?",
+    "messageLabel": "Message",
+    "messagePlaceholder": "How can we help?",
+    "sendButton": "Send message",
+    "sendingButton": "Sending…"
+  },
+  "searchPage": {
+    "overline": "Search",
+    "heading": "Search the site",
+    "lead": "Find articles, monthly reports, practice areas, careers and team profiles across the Sure Path Attorneys website.",
+    "rateLimit": "Search is temporarily limited. Please try again shortly.",
+    "idleHint": "Enter a word or phrase to search across the site. Results are not indexed by search engines.",
+    "resultsFor": "Results for “{query}”",
+    "noMatches": "no matches",
+    "matchCount": "{count} match",
+    "matchCountPlural": "{count} matches"
+  },
+  "searchForm": {
+    "label": "Search",
+    "placeholder": "e.g. arbitration, corporate advisory, dispute resolution",
+    "hint": "Articles, reports, practice areas, jobs and team profiles.",
+    "button": "Search"
+  },
+  "searchResults": {
+    "article": "Article",
+    "monthlyReport": "Monthly Report",
+    "practiceArea": "Practice Area",
+    "job": "Job",
+    "teamMember": "Team Member",
+    "empty": "Nothing matched your search. Try a different word or phrase, or browse the menus above for what you need."
+  },
+  "searchPagination": {
+    "ariaLabel": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "careers": {
+    "page": {
+      "overline": "Careers",
+      "heading": "Build a career in commercial law.",
+      "lead": "We are invested in developing the next generation of lawyers and legal professionals. Explore current opportunities below.",
+      "whyJoinOverline": "Why join",
+      "whyJoinHeading": "A place to grow.",
+      "whyJoinBody": "We offer meaningful work, close mentorship and exposure to the matters that shape Nigerian commerce. Specific benefits and terms will be confirmed by the firm.",
+      "openPositions": "Open positions",
+      "empty": "There are no open positions at this time. Please check back later for new opportunities."
+    },
+    "detail": {
+      "breadcrumb": "Careers",
+      "overline": "Careers",
+      "requirementsOverline": "Requirements",
+      "applyOverline": "How to apply",
+      "applyBody": "Submit your application below. We will review your details and contact you if your qualifications match our needs."
+    }
+  },
+  "applicationForm": {
+    "successHeading": "Application submitted",
+    "successBody": "Thank you for your interest in the {jobTitle} position. We will review your application and get in touch if your qualifications match our needs.",
+    "nameLabel": "Full name",
+    "namePlaceholder": "e.g. Adaeze Chukwu",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "adaeze@example.com",
+    "phoneLabel": "Phone (optional)",
+    "phonePlaceholder": "+234 801 234 5678",
+    "coverLetterLabel": "Cover letter (optional)",
+    "coverLetterPlaceholder": "Tell us why you are interested in this position and what you would bring to the role\u2026",
+    "cvLabel": "CV (optional)",
+    "cvHint": "PDF up to 15 MB. Your CV is stored privately and only seen by our recruitment team.",
+    "submitButton": "Submit application",
+    "submittingButton": "Submitting…"
+  },
+  "newsletter": {
+    "confirm": {
+      "checking": "Checking your link",
+      "missingToken": "This confirmation link could not be found. It may have expired or already been used. If you would still like to subscribe, use the newsletter form in the page footer.",
+      "invalidToken": "This confirmation link is invalid or has already been used. If you would still like to subscribe, use the newsletter form in the page footer.",
+      "expiredTitle": "This link has expired",
+      "expiredBody": "This confirmation link is over seven days old. Please subscribe again to receive a fresh confirmation email.",
+      "alreadyConfirmedTitle": "Already confirmed",
+      "alreadyConfirmedBody": "You're already confirmed — thank you for subscribing to the newsletter.",
+      "unsubscribedTitle": "Subscription cancelled",
+      "unsubscribedBody": "This subscription was cancelled. Use the newsletter form in the page footer to subscribe again if you'd like.",
+      "readyNote": "One last step — press the button below to confirm that you would like to receive the newsletter.",
+      "overline": "Newsletter",
+      "heading": "Confirm your subscription"
+    },
+    "unsubscribe": {
+      "checking": "Checking your link",
+      "notFoundTitle": "Checking your link",
+      "notFoundBody": "This unsubscribe link could not be found. It may have expired or already been used. If you no longer wish to receive the newsletter, contact the firm and we will remove your address manually.",
+      "invalidTitle": "Checking your link",
+      "invalidBody": "This unsubscribe link is invalid or has expired. If you no longer wish to receive the newsletter, contact the firm and we will remove your address manually.",
+      "alreadyTitle": "Already unsubscribed",
+      "alreadyBody": "You're already unsubscribed from the newsletter. No further emails will be sent to you.",
+      "readyNote": "Press the button below to stop receiving the Sure Path Attorneys newsletter.",
+      "overline": "Newsletter",
+      "heading": "Unsubscribe"
+    },
+    "confirmForm": {
+      "successHeading": "Subscription confirmed",
+      "confirmButton": "Confirm my subscription",
+      "confirmingButton": "Confirming…"
+    },
+    "unsubscribeForm": {
+      "successHeading": "Unsubscribed",
+      "unsubscribeButton": "Unsubscribe from the newsletter",
+      "unsubscribingButton": "Unsubscribing…"
+    }
+  },
+  "legal": {
+    "overline": "Legal",
+    "pendingBody": "Last reviewed as a placeholder — the firm’s final statement is pending approval and will be published here before launch."
+  },
+  "errors": {
+    "notFoundOverline": "Error 404",
+    "notFoundHeading": "This page could not be found.",
+    "notFoundBody": "The address you followed may be outdated, or the page may have moved. Use the navigation above or return to the home page to continue.",
+    "errorOverline": "An error occurred",
+    "errorHeading": "Something went wrong while rendering this page.",
+    "searchEmpty": "Enter a word or phrase to search the site.",
+    "searchTooLong": "Please keep your search to {max} characters or fewer."
+  },
+  "legalDefinitions": {
+    "privacy": {
+      "title": "Privacy Notice",
+      "description": "How Sure Path Attorneys handles personal information submitted through this website.",
+      "section1Heading": "What this page covers",
+      "section1Body": "This page will set out how the firm processes personal information collected through this website, including enquiries, newsletter subscriptions, job applications and premium report downloads.",
+      "section2Heading": "Current status",
+      "section2Body": "The firm's full privacy notice is being prepared for approval and will be published here before the website launches publicly."
+    },
+    "terms": {
+      "title": "Terms of Use",
+      "description": "The terms that govern your use of the Sure Path Attorneys website.",
+      "section1Heading": "What this page covers",
+      "section1Body": "This page will set out the terms on which you may use this website, the limits on our liability, and the ground rules for the material we publish here.",
+      "section2Heading": "Current status",
+      "section2Body": "The firm's full terms of use are being prepared for approval and will be published here before the website launches publicly."
+    }
+  },
+  "personContent": {
+    "profileHeading": "Profile",
+    "practicesOverline": "Practice areas",
+    "education": "Education",
+    "qualifications": "Qualifications",
+    "memberships": "Memberships",
+    "publications": "Publications",
+    "barAdmissions": "Bar admissions",
+    "languages": "Languages"
+  },
+  "reportDownload": {
+    "readyBody": "Your download is ready. This link expires shortly.",
+    "downloadButton": "Download premium PDF",
+    "preparingButton": "Preparing download…",
+    "formBody": "Complete the short form below to download this premium edition.",
+    "nameLabel": "Name",
+    "emailLabel": "Work email",
+    "organisationLabel": "Organisation (optional)"
+  },
+  "emails": {
+    "newsletterConfirmation": {
+      "subject": "Confirm your {siteName} newsletter subscription",
+      "receiving": "Receiving this email because you asked to subscribe to the {siteName} newsletter.",
+      "didNotRequest": "If you did not request this, you can safely ignore this email — nothing\nwill be sent to you without the confirmation below.",
+      "confirmLabel": "Confirm your subscription:",
+      "linkHint": "If the link above does not work, copy and paste it into your browser.",
+      "expiresHint": "It expires {expires} after you requested it.",
+      "unsubscribeLabel": "You can unsubscribe at any time:",
+      "questions": "Questions? Contact {brand} by replying to this email.",
+      "validity": "{count} days"
+    },
+    "enquiry": {
+      "firmSubject": "New website enquiry from {name}",
+      "firmIntro": "A new enquiry has been submitted through the Sure Path Attorneys website.",
+      "from": "From: {name}",
+      "emailLine": "Email: {email}",
+      "phoneLine": "Phone: {phone}",
+      "subjectLine": "Subject: {subject}",
+      "message": "Message:",
+      "loggedAt": "Logged at: {time}",
+      "reference": "Enquiry reference: {enquiryId}",
+      "review": "Review and manage this enquiry from the firm's admin console.",
+      "ackSubject": "Thank you for contacting Sure Path Attorneys",
+      "ackDear": "Dear {name},",
+      "ackIntro": "Thank you for contacting Sure Path Attorneys. We have received your\nmessage and a member of the firm will be in touch shortly.",
+      "ackNote": "Please note that this is an automated acknowledgement — it does not\nconstitute legal advice or the formation of a lawyer–client relationship."
+    },
+    "application": {
+      "firmSubject": "New job application for {jobTitle}",
+      "firmIntro": "A new application has been submitted through the Sure Path Attorneys website.",
+      "positionLine": "Position: {jobTitle}",
+      "applicantLine": "Applicant: {applicantName}",
+      "receivedLine": "Received: {time}",
+      "reviewLine": "Review the application: {adminUrl}",
+      "ackSubject": "Your application for {jobTitle} — received",
+      "ackDear": "Dear {applicantName},",
+      "ackIntro": "Thank you for applying for the position of {jobTitle} at Sure Path Attorneys.",
+      "ackBody": "We have received your application and will review it carefully. We will be\nin touch if we need anything further or wish to progress your application.",
+      "ackNote": "Please note that this is an automated acknowledgement — it is not an\ninvitation to interview and does not guarantee employment. It also does not\ncreate a lawyer–client relationship.",
+      "ackContact": "For general enquiries, contact {contactEmail}."
+    },
+    "assignment": {
+      "subject": "Enquiry assigned to you — Sure Path Attorneys",
+      "dear": "Dear {assignedToName},",
+      "assigned": "Enquiry {enquiryId} has been assigned to you by {assignedByName}.",
+      "summaryLine": "Summary: from {name}.",
+      "assignedAtLine": "Assigned: {time}",
+      "openLine": "Open this enquiry: {adminUrl}"
+    }
+  },
+  "validation": {
+    "newsletter": {
+      "emailRequired": "Email is required.",
+      "emailInvalid": "Please enter a valid email address.",
+      "ipLimitError": "Too many subscription attempts from your network. Please try again in a little while.",
+      "ipLimitField": "Rate limit reached for your network.",
+      "emailLimitError": "Too many subscription attempts for this email address. Please try again later.",
+      "emailLimitField": "Rate limit reached for this email address.",
+      "alreadySubscribed": "This email address is already subscribed to our newsletter.",
+      "registerFailed": "The subscription could not be registered. Please try again shortly.",
+      "confirmSent": "Thank you — please check your inbox to confirm your subscription.",
+      "confirmDeferred": "Your subscription is registered, but the confirmation email could not be sent right now. Please try again shortly or contact the firm.",
+      "confirmInvalid": "This confirmation link is invalid or has expired.",
+      "confirmInvalidUnchanged": "This confirmation link is invalid or has expired. Your subscription status is unchanged.",
+      "confirmExpired": "This confirmation link has expired. Please subscribe again to receive a fresh confirmation email.",
+      "alreadyConfirmed": "You're already confirmed — thank you for subscribing.",
+      "subscriptionUnsubscribed": "This subscription was unsubscribed. Use the newsletter form on the site to subscribe again.",
+      "confirmed": "Subscription confirmed. Thank you — you're on the list.",
+      "confirmFailed": "We couldn't confirm your subscription right now. Please try again.",
+      "unsubscribeLinkInvalid": "This link is invalid or has expired. If you no longer wish to receive the newsletter, contact the firm and we will help you manually.",
+      "alreadyUnsubscribed": "You're already unsubscribed from the newsletter.",
+      "unsubscribed": "You've been unsubscribed from the newsletter.",
+      "unsubscribeFailed": "We couldn't process your unsubscribe right now. Please try again."
+    },
+    "enquiry": {
+      "nameRequired": "Please provide your name.",
+      "nameTooLong": "Name must be {max} characters or fewer.",
+      "emailRequired": "Email is required.",
+      "emailTooLong": "Email must be {max} characters or fewer.",
+      "emailInvalid": "Please enter a valid email address.",
+      "phoneTooLong": "Phone must be {max} characters or fewer.",
+      "subjectTooLong": "Subject must be {max} characters or fewer.",
+      "messageRequired": "Please include a short message.",
+      "messageTooLong": "Message must be {max} characters or fewer.",
+      "fixFields": "Please correct the highlighted fields.",
+      "ipLimitError": "Too many messages from your network. Please wait a few minutes and try again.",
+      "ipLimitField": "Rate limit reached for your network.",
+      "emailLimitError": "Too many messages from this email address. Please try again later.",
+      "emailLimitField": "Rate limit reached for this email address.",
+      "failed": "Your message could not be sent. Please try again shortly."
+    },
+    "application": {
+      "jobRequired": "A job must be selected.",
+      "nameRequired": "Full name is required.",
+      "nameTooLong": "Full name must be {max} characters or fewer.",
+      "emailRequired": "Email is required.",
+      "emailTooLong": "Email must be {max} characters or fewer.",
+      "emailInvalid": "Please enter a valid email address.",
+      "phoneTooLong": "Phone must be {max} characters or fewer.",
+      "coverLetterTooLong": "Cover letter must be {max} characters or fewer.",
+      "fixFields": "Please correct the highlighted fields.",
+      "ipLimitError": "Too many applications from your network. Please try again in {count, plural, one {1 minute} other {# minutes}}.",
+      "emailLimitError": "Too many applications from this email address. Please try again later.",
+      "jobMissing": "This position no longer exists.",
+      "jobClosed": "This position is no longer accepting applications.",
+      "cvLimitError": "Too many CV submissions. Please try again in {count, plural, one {1 minute} other {# minutes}}.",
+      "cvNotPdf": "The CV must be a PDF.",
+      "cvTooLarge": "The CV must be a PDF up to 15 MB.",
+      "cvStoreFailed": "The CV could not be stored.",
+      "cvSaveFailed": "The CV could not be saved.",
+      "failed": "Your application could not be submitted. Please try again."
+    },
+    "download": {
+      "unavailable": "Downloads are temporarily unavailable.",
+      "missingReport": "Missing report reference.",
+      "nameRequired": "Your name is required.",
+      "nameTooLong": "Name must be {max} characters or fewer.",
+      "emailRequired": "Your email is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "organisationTooLong": "Organisation must be {max} characters or fewer.",
+      "fixFields": "Please correct the highlighted fields.",
+      "ipLimitError": "Too many download requests from your network. Please try again in {count, plural, one {1 minute} other {# minutes}}.",
+      "emailLimitError": "Too many download requests from this email address. Please try again later.",
+      "reportMissing": "This premium report is not available for download.",
+      "pdfMissing": "This report's PDF is not yet available.",
+      "startFailed": "The download could not be started. Please try again.",
+      "prepareFailed": "The download could not be prepared. Please try again."
+    }
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { requestPremiumPdfDownload } from "@/lib/reports/download";
 import { inputClass } from "@/components/admin/team/fields";
 
@@ -14,13 +15,14 @@ import { inputClass } from "@/components/admin/team/fields";
  * 5-minute signature; real object storage uses its presigned URL machinery).
  */
 export function ReportDownloadForm({ slug }: { slug: string }) {
+  const t = useTranslations("reportDownload");
   const [state, formAction, pending] = useActionState(requestPremiumPdfDownload, {});
 
   if (state.ok && state.downloadUrl) {
     return (
       <div className="mt-5">
         <p className="text-[0.9375rem] text-ink-soft">
-          Your download is ready. This link expires shortly.
+          {t("readyBody")}
         </p>
         <a
           href={state.downloadUrl}
@@ -28,7 +30,7 @@ export function ReportDownloadForm({ slug }: { slug: string }) {
           rel="noopener noreferrer"
           className="mt-4 inline-flex items-center gap-2 rounded-[var(--radius-blob)] border border-gold-600 bg-gold-600 px-5 py-2.5 text-sm font-medium text-navy-900 transition-colors hover:bg-gold-500"
         >
-          Download premium PDF
+          {t("downloadButton")}
         </a>
       </div>
     );
@@ -38,7 +40,7 @@ export function ReportDownloadForm({ slug }: { slug: string }) {
     <form action={formAction} className="mt-5 space-y-4" noValidate>
       <input type="hidden" name="slug" value={slug} />
       <p className="text-[0.9375rem] text-ink-soft">
-        Complete the short form below to download this premium edition.
+        {t("formBody")}
       </p>
 
       {state.error && (
@@ -53,7 +55,7 @@ export function ReportDownloadForm({ slug }: { slug: string }) {
             htmlFor={`lead-name-${slug}`}
             className="mb-1.5 block text-xs font-medium uppercase tracking-[var(--tracking-overline)] text-ink-soft"
           >
-            Name
+            {t("nameLabel")}
           </label>
           <input
             id={`lead-name-${slug}`}
@@ -74,7 +76,7 @@ export function ReportDownloadForm({ slug }: { slug: string }) {
             htmlFor={`lead-email-${slug}`}
             className="mb-1.5 block text-xs font-medium uppercase tracking-[var(--tracking-overline)] text-ink-soft"
           >
-            Work email
+            {t("emailLabel")}
           </label>
           <input
             id={`lead-email-${slug}`}
@@ -97,7 +99,7 @@ export function ReportDownloadForm({ slug }: { slug: string }) {
           htmlFor={`lead-organisation-${slug}`}
           className="mb-1.5 block text-xs font-medium uppercase tracking-[var(--tracking-overline)] text-ink-soft"
         >
-          Organisation <span className="normal-case text-ink-faint">(optional)</span>
+          {t("organisationLabel")}
         </label>
         <input
           id={`lead-organisation-${slug}`}
@@ -119,7 +121,7 @@ export function ReportDownloadForm({ slug }: { slug: string }) {
         disabled={pending}
         className="inline-flex items-center gap-2 rounded-[var(--radius-blob)] border border-gold-600 bg-gold-600 px-5 py-2.5 text-sm font-medium text-navy-900 transition-colors hover:bg-gold-500 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Preparing download…" : "Download premium PDF"}
+        {pending ? t("preparingButton") : t("downloadButton")}
       </button>
     </form>
   );

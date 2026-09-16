@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { MediaVisibility } from "@prisma/client";
 import type { MediaPickerItem } from "@/lib/admin/media-picker";
-import { placementLabel, type PlacementKind } from "@/lib/admin/media-placement";
+import {
+  MEDIA_PLACEMENTS,
+  placementLabel,
+  placementUploadTarget,
+  type PlacementKind,
+} from "@/lib/admin/media-placement";
 import { AdminDialog } from "@/components/admin/ui/admin-dialog";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { AdminEmptyState } from "@/components/admin/ui/admin-empty-state";
@@ -21,6 +27,8 @@ export type AdminMediaPickerProps = {
   onSelect: (item: MediaPickerItem) => void;
   /** Inline upload availability, gated by MEDIA_UPLOAD. */
   allowUpload: boolean;
+  /** Upload visibility override (e.g. premium reports upload PRIVATE PDFs). */
+  uploadVisibility?: MediaVisibility;
 };
 
 const PAGE_SIZE = 24;
@@ -56,11 +64,12 @@ async function fetchPage(
 }
 
 /**
- * Media Picker dialog. Reads PUBLIC image assets through GET /api/admin/media
- * (server-authorised by placement), supports search and bounded pagination,
- * and lets an authorised administrator upload a new image inline. Selection is
- * confirmed explicitly; the chosen item is handed to the parent form, which is
- * responsible for writing the hidden inputs the server actions read.
+ * Media Picker dialog. Reads library assets through GET /api/admin/media
+ * (server-authorised by placement, visibility and MIME driven by the placement
+ * rule), supports search and bounded pagination, and lets an authorised
+ * administrator upload a new asset inline. Selection is confirmed explicitly;
+ * the chosen item is handed to the parent form, which is responsible for
+ * writing the hidden inputs the server actions read.
  *
  * State changes from the auto-loading effects happen only after the awaited
  * fetch resolves (house pattern, see media-preview); handlers may flip the
@@ -72,6 +81,7 @@ export function AdminMediaPicker({
   onClose,
   onSelect,
   allowUpload,
+  uploadVisibility,
 }: AdminMediaPickerProps) {
   const [items, setItems] = useState<MediaPickerItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -164,8 +174,10 @@ export function AdminMediaPicker({
     try {
       const body = new FormData();
       body.set("file", file);
-      body.set("kind", placement === "article-cover" ? "ARTICLE_COVER" : "TEAM_PHOTO");
-      body.set("visibility", "PUBLIC");
+      const target = placementUploadTarget(placement);
+      body.set("kind", target.kind);
+      body.set("visibility", uploadVisibility ?? target.visibility);
+      body.set("title", file.name.replace(/\.[^.]+$/, ""));
       const res = await fetch("/api/admin/media", { method: "POST", body });
       const data = (await res.json()) as { id?: string; error?: string };
       if (!res.ok || !data.id) {
@@ -190,6 +202,9 @@ export function AdminMediaPicker({
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const isPdf = Boolean(MEDIA_PLACEMENTS[placement].requirePdf);
+  const noun = isPdf ? "PDFs" : "images";
+  const uploadAccept = isPdf ? "application/pdf" : "image/*";
 
   return (
     <AdminDialog
@@ -198,8 +213,8 @@ export function AdminMediaPicker({
       title={`Choose ${placementLabel(placement)}`}
       description={
         allowUpload
-          ? "Pick from public images in the media library, or upload a new one here."
-          : "Pick from public images in the media library."
+          ? `Pick from ${noun} in the media library, or upload a new one here.`
+          : `Pick from ${noun} in the media library.`
       }
       footer={
         <>
@@ -218,7 +233,7 @@ export function AdminMediaPicker({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search images…"
+            placeholder="Search media library…"
             aria-label="Search media library"
             className="w-full rounded-[var(--radius-blob)] border border-line bg-paper px-3.5 py-2 text-sm text-ink outline-none placeholder:text-ink-faint transition-colors focus:border-gold-500"
           />
@@ -249,8 +264,12 @@ export function AdminMediaPicker({
           </p>
         ) : items.length === 0 ? (
           <AdminEmptyState
-            title="No eligible images"
-            description="Try a different search term, or upload a new public image."
+            title={`No eligible ${isPdf ? "PDFs" : "images"}`}
+            description={
+              allowUpload
+                ? "Try a different search term, or upload a new one here."
+                : "Try a different search term."
+            }
           />
         ) : (
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4" aria-label="Media choices">
@@ -271,13 +290,21 @@ export function AdminMediaPicker({
                     }
                   >
                     <span className="relative block aspect-[4/3] w-full overflow-hidden bg-sand">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.url}
-                        alt={item.alt ?? item.title ?? "Image choice"}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
+                      {item.mimeType?.toLowerCase().startsWith("image/") ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.url}
+                          alt={item.alt ?? item.title ?? "Media choice"}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center bg-navy-800 text-paper/80">
+                          <span className="px-3 text-center text-[0.6875rem] uppercase tracking-[0.14em]">
+                            PDF
+                          </span>
+                        </span>
+                      )}
                     </span>
                     <span className="block truncate px-2 py-1.5 text-xs text-ink">
                       {item.title ?? item.originalFilename ?? "Untitled"}
@@ -321,7 +348,7 @@ export function AdminMediaPicker({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept={uploadAccept}
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
                 if (file) void handleUpload(file);
@@ -344,6 +371,9 @@ function humanizeUploadError(code: string | undefined): string {
     MISSING_FILE: "Choose a file to upload.",
     UNSUPPORTED_FILE: "That file type is not supported.",
     MIME_MISMATCH: "The file type could not be verified.",
+    EXTENSION_MISMATCH: "The file type doesn't match its file name.",
+    SIZE_EXCEEDED: "The file is too large to upload.",
+    UNSUPPORTED_CATEGORY: "This media category does not accept uploads.",
     STORAGE_UPLOAD_FAILED: "The file could not be stored. Please try again.",
     PUBLIC_URL_NOT_CONFIGURED: "Public storage is not configured.",
   };

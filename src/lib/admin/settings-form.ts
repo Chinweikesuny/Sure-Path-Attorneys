@@ -1,4 +1,5 @@
 import type { SiteSettings } from "@/lib/site-settings";
+import { HERO_POSITIONS, type HeroPosition } from "@/lib/home/hero-positions";
 import {
   MAX_ADDRESS_LINE,
   MAX_BUSINESS_HOURS,
@@ -40,6 +41,17 @@ export type SettingsFormValues = {
   instagram: string;
   facebook: string;
   legalDisclaimer: string;
+  /**
+   * Homepage hero cover overrides, keyed by slide position. Each value is the
+   * selected Media id, or "" for "use the default image". The server
+   * re-validates every non-empty id against the media library before saving.
+   */
+  heroImages: Record<HeroPosition, string>;
+  /**
+   * The site logo. A Media id, or "" to keep the bundled /logo.png. The server
+   * re-validates a non-empty id against the media library before saving.
+   */
+  logoMediaId: string;
 };
 
 export type SettingsFormState = {
@@ -53,11 +65,19 @@ export type SettingsFormState = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9][0-9 ()\-]{5,}$/;
 const URL_PATTERN = /^https?:\/\/[^\s]+$/i;
+const MEDIA_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export const ADDRESS_LINE_COUNT = 3;
 
 /** Map the effective public settings into editable form values. */
 export function toFormValues(settings: SiteSettings): SettingsFormValues {
+  const heroImages = Object.fromEntries(
+    HERO_POSITIONS.map((position) => [position, ""]),
+  ) as Record<HeroPosition, string>;
+  for (const override of settings.heroImageOverrides) {
+    heroImages[override.position] = override.mediaId;
+  }
+
   return {
     siteName: settings.name,
     tagline: settings.tagline,
@@ -74,6 +94,8 @@ export function toFormValues(settings: SiteSettings): SettingsFormValues {
     instagram: settings.social.instagram.url,
     facebook: settings.social.facebook.url,
     legalDisclaimer: settings.legalDisclaimer,
+    heroImages,
+    logoMediaId: settings.logo.mediaId ?? "",
   };
 }
 
@@ -136,6 +158,20 @@ export function validateSettings(values: SettingsFormValues): SettingsFormState 
   if (!values.legalDisclaimer.trim()) fieldErrors.legalDisclaimer = "A legal disclaimer is required.";
   else if (values.legalDisclaimer.length > MAX_LEGAL_DISCLAIMER)
     fieldErrors.legalDisclaimer = `Legal disclaimer must be ${MAX_LEGAL_DISCLAIMER.toLocaleString()} characters or fewer.`;
+
+  for (const position of HERO_POSITIONS) {
+    const id = values.heroImages[position];
+    if (id && (id.length > 64 || !MEDIA_ID_PATTERN.test(id))) {
+      fieldErrors.heroImages =
+        "A selected cover image is not valid — choose it again from the media library.";
+      break;
+    }
+  }
+
+  if (values.logoMediaId && (values.logoMediaId.length > 80 || !MEDIA_ID_PATTERN.test(values.logoMediaId))) {
+    fieldErrors.logoMediaId =
+      "The selected logo is not valid — choose it again from the media library.";
+  }
 
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Please correct the highlighted fields.", fieldErrors };

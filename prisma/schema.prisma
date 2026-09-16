@@ -136,6 +136,14 @@ model SiteSetting {
   socialInstagram  String?
   socialFacebook   String?
   legalDisclaimer String
+  /// Admin-editable site logo. A public image id from the media library;
+  /// `null` (the default) falls back to the bundled /logo.png.
+  logoMediaId String?
+  logoMedia   Media?   @relation("SiteLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  /// Per-position homepage hero cover overrides: an array of
+  /// { position, mediaId, changedAt } entries that replace the default hero
+  /// slides' images. `null` (or any unparsable value) means the defaults win.
+  landingPageHeroOverrides Json?
   updatedAt      DateTime @updatedAt
 
   @@map("site_settings")
@@ -568,6 +576,7 @@ model Media {
   reportPdfs   MonthlyReport[] @relation("ReportPdf")
   articleCovers Article[]    @relation("ArticleCover")
   teamPhotos    TeamMember[] @relation("TeamPhoto")
+  siteLogoSettings SiteSetting[] @relation("SiteLogo")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

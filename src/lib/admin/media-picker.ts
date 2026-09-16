@@ -12,10 +12,11 @@ import {
  * Server-side query backing the admin Media Picker (GET /api/admin/media).
  *
  * Contract (approved scope):
- *   - PUBLIC image assets only. PRIVATE media, report cover/PDF assets and any
- *     other kind are never returned, regardless of what the client asks for.
- *   - The server maps `placement` to the allowed Media kinds; the client cannot
- *     pass arbitrary kind/visibility filters.
+ *   - Visibility and MIME filters are driven by the placement rule
+ *     (`visibilityFilter`/`requireImage`/`requirePdf`) in `media-placement.ts`.
+ *     The client cannot pass arbitrary kind/visibility filters.
+ *   - The server maps `placement` to the allowed Media kinds; assets outside
+ *     the placement's kinds are never returned.
  *   - No object keys, no signed URLs — only stable render URLs.
  *   - Bounded page size (24); the list is ordered newest-first.
  *
@@ -75,9 +76,18 @@ export async function listPickableMedia(
 
   const where: Prisma.MediaWhereInput = {
     kind: { in: placementAllowedKinds(params.placement) },
-    visibility: MediaVisibility.PUBLIC,
-    ...(query ? { OR: [{ title: { contains: query, mode: "insensitive" } }, { alt: { contains: query, mode: "insensitive" } }, { originalFilename: { contains: query, mode: "insensitive" } }] } : {}),
+    ...(rule.visibilityFilter === "public" ? { visibility: MediaVisibility.PUBLIC } : {}),
+    ...(query
+      ? {
+          OR: [
+            { title: { contains: query, mode: "insensitive" } },
+            { alt: { contains: query, mode: "insensitive" } },
+            { originalFilename: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {}),
     ...(rule.requireImage ? { mimeType: { startsWith: "image/" } } : {}),
+    ...(rule.requirePdf ? { mimeType: "application/pdf" } : {}),
   };
 
   const page = Math.max(1, params.page ?? 1);

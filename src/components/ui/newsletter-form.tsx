@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import {
   subscribeToNewsletter,
@@ -24,6 +25,7 @@ export function NewsletterForm({
   onDark?: boolean;
   className?: string;
 }) {
+  const t = useTranslations("footer");
   const [state, formAction, pending] = useActionState(subscribeToNewsletter, initialState);
 
   if (state?.ok) {
@@ -43,7 +45,7 @@ export function NewsletterForm({
     <form action={formAction} className={cn("flex flex-col gap-3 sm:flex-row", className)} noValidate>
       <div className="flex-1">
         <label htmlFor="newsletter-email" className="sr-only">
-          Email address
+          {t("emailLabel")}
         </label>
         <input
           id="newsletter-email"
@@ -51,7 +53,7 @@ export function NewsletterForm({
           type="email"
           autoComplete="email"
           required
-          placeholder="Your email address"
+          placeholder={t("emailPlaceholder")}
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? "newsletter-email-error" : undefined}
           className={cn(
@@ -81,7 +83,7 @@ export function NewsletterForm({
             : "bg-navy-800 text-paper hover:bg-navy-700",
         )}
       >
-        {pending ? "Subscribing…" : "Subscribe"}
+        {pending ? t("subscribing") : t("subscribe")}
       </button>
       {globalError && !emailError ? (
         <p

@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { MediaKind, MediaVisibility, PublishStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
@@ -75,28 +76,29 @@ export async function requestPremiumPdfDownload(
   formData: FormData,
 ): Promise<PremiumDownloadState> {
   const configError = storageConfigError();
+  const t = await getTranslations("validation");
   if (configError) {
     console.error("[reports] storage misconfiguration during premium download", configError);
-    return { error: "Downloads are temporarily unavailable." };
+    return { error: t("download.unavailable") };
   }
 
   const slug = trim(formData, "slug");
-  if (!slug) return { error: "Missing report reference." };
+  if (!slug) return { error: t("download.missingReport") };
 
   const name = trim(formData, "name");
   const email = trim(formData, "email");
   const organisation = trim(formData, "organisation") || null;
 
   const fieldErrors: PremiumDownloadFieldErrors = {};
-  if (!name) fieldErrors.name = "Your name is required.";
+  if (!name) fieldErrors.name = t("download.nameRequired");
   else if (name.length > PREMIUM_LEAD_FIELD_LIMITS.name)
-    fieldErrors.name = `Name must be ${PREMIUM_LEAD_FIELD_LIMITS.name} characters or fewer.`;
-  if (!email) fieldErrors.email = "Your email is required.";
-  else if (!isValidEmail(email)) fieldErrors.email = "Enter a valid email address.";
+    fieldErrors.name = t("download.nameTooLong", { max: PREMIUM_LEAD_FIELD_LIMITS.name });
+  if (!email) fieldErrors.email = t("download.emailRequired");
+  else if (!isValidEmail(email)) fieldErrors.email = t("download.emailInvalid");
   if (organisation && organisation.length > PREMIUM_LEAD_FIELD_LIMITS.organisation)
-    fieldErrors.organisation = `Organisation must be ${PREMIUM_LEAD_FIELD_LIMITS.organisation} characters or fewer.`;
+    fieldErrors.organisation = t("download.organisationTooLong", { max: PREMIUM_LEAD_FIELD_LIMITS.organisation });
   if (Object.keys(fieldErrors).length > 0) {
-    return { error: "Please correct the highlighted fields.", fieldErrors };
+    return { error: t("download.fixFields"), fieldErrors };
   }
 
   const requestHeaders = await headers();
@@ -106,9 +108,7 @@ export async function requestPremiumPdfDownload(
   const ipLimit = consumeRateLimit(`premium-lead:ip:${ip}`, PREMIUM_LEAD_LIMITS.perIp);
   if (!ipLimit.ok) {
     return {
-      error: `Too many download requests from your network. Please try again in ${Math.ceil(
-        ipLimit.retryAfterSeconds / 60,
-      )} minute${ipLimit.retryAfterSeconds > 60 ? "s" : ""}.`,
+      error: t("download.ipLimitError", { count: Math.ceil(ipLimit.retryAfterSeconds / 60) }),
     };
   }
 
@@ -116,7 +116,7 @@ export async function requestPremiumPdfDownload(
   const emailLimit = consumeRateLimit(`premium-lead:email:${normalizedEmail}`, PREMIUM_LEAD_LIMITS.perEmail);
   if (!emailLimit.ok) {
     return {
-      error: "Too many download requests from this email address. Please try again later.",
+      error: t("download.emailLimitError"),
     };
   }
 
@@ -135,7 +135,7 @@ export async function requestPremiumPdfDownload(
   // Read-side gating: PUBLISHED + premium. An unlisted/draft/archived or
   // non-premium report is indistinguishable from "not available".
   if (!report || report.status !== PublishStatus.PUBLISHED || !report.isPremium) {
-    return { fieldErrors: { report: "This premium report is not available for download." } };
+    return { fieldErrors: { report: t("download.reportMissing") } };
   }
 
   const media = await db.media.findUnique({
@@ -156,7 +156,7 @@ export async function requestPremiumPdfDownload(
     media.visibility !== MediaVisibility.PRIVATE ||
     !media.objectKey
   ) {
-    return { fieldErrors: { report: "This report's PDF is not yet available." } };
+    return { fieldErrors: { report: t("download.pdfMissing") } };
   }
 
   // Durable lead/entitlement record. A re-download by the same email within the
@@ -182,7 +182,7 @@ export async function requestPremiumPdfDownload(
       leadId = lead.id;
     } catch (error) {
       console.error("[reports] failed to record premium download lead", error);
-      return { error: "The download could not be started. Please try again." };
+      return { error: t("download.startFailed") };
     }
 
     // Attention layer for NEW leads only. A re-download within the dedup
@@ -227,6 +227,6 @@ export async function requestPremiumPdfDownload(
     return { ok: true, downloadUrl: url, filename: media.originalFilename ?? undefined };
   } catch (error) {
     console.error("[reports] failed to sign premium PDF URL", error);
-    return { error: "The download could not be prepared. Please try again." };
+    return { error: t("download.prepareFailed") };
   }
 }

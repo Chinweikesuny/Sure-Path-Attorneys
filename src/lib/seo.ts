@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "./site";
+import { locales as routingLocales, defaultLocale } from "@/i18n/routing";
 
 type SeoArgs = {
   title?: string;
@@ -73,6 +74,41 @@ export function buildMetadata({
     robots: {
       index: noindex ? false : true,
       follow: true,
+    },
+  };
+}
+
+/**
+ * Locale-aware metadata: prefixed canonical + hreflang alternates for every
+ * configured locale, composed on top of `buildMetadata`. Page metadata always
+ * overrides the root layout's alternates, so every localized page must emit its
+ * own canonical/hreflang set.
+ */
+export function buildLocalizedMetadata({
+  locale,
+  ...args
+}: SeoArgs & { locale: string }): Metadata {
+  const path = args.path ?? "/";
+  const meta = buildMetadata(args);
+
+  const prefixed = (l: string) =>
+    new URL(path === "/" ? `/${l}` : `/${l}${path.startsWith("/") ? path : `/${path}`}`, siteConfig.url);
+
+  const languages = Object.fromEntries(
+    routingLocales.map((l) => [l, prefixed(l).toString()]),
+  ) as Record<string, string> & { "x-default": string };
+  languages["x-default"] = prefixed(defaultLocale).toString();
+
+  return {
+    ...meta,
+    alternates: {
+      ...meta.alternates,
+      canonical: prefixed(locale).toString(),
+      languages,
+    },
+    openGraph: {
+      ...meta.openGraph,
+      url: prefixed(locale).toString(),
     },
   };
 }

@@ -17,6 +17,7 @@ import { saveArticle } from "@/lib/admin/insights-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, inputClass } from "@/components/admin/team/fields";
 import { MediaPickerField } from "@/components/admin/media/media-picker-field";
+import { MarkdownToolbar } from "@/components/admin/ui/markdown-toolbar";
 
 const STATUS_LABEL: Record<PublishStatus, string> = {
   [PublishStatus.DRAFT]: "Draft",
@@ -76,6 +77,7 @@ export function ArticleEditor({
   const [coverItem, setCoverItem] = useState<MediaPickerItem | null>(initialCover);
   const [slugTouched, setSlugTouched] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const canCreate = hasPermission(role, "INSIGHT_CREATE");
   const canEdit = hasPermission(role, "INSIGHT_EDIT");
@@ -229,15 +231,21 @@ export function ArticleEditor({
             error={fieldErrors.body}
             hint="Write in Markdown — headings, lists, links and blockquotes. Rendered and sanitized on the public site."
           >
+            <MarkdownToolbar
+              textareaRef={bodyRef}
+              value={draft.body}
+              onChange={(v) => setField("body", v)}
+            />
             <textarea
               id="body"
+              ref={bodyRef}
               name="body"
               value={draft.body}
               onChange={(e) => setField("body", e.target.value)}
               rows={16}
               spellCheck
               aria-invalid={!!fieldErrors.body}
-              className={inputClass(!!fieldErrors.body)}
+              className={`${inputClass(!!fieldErrors.body)} rounded-t-none border-t-0`}
               placeholder={"## Introduction\n\nStart writing your analysis here…"}
             />
           </Field>

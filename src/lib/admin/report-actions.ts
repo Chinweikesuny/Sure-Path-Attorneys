@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import {
-  MediaKind,
   MediaVisibility,
   PublishStatus,
   Prisma,
@@ -11,6 +10,7 @@ import {
 } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
+import { placementAllowedKinds } from "@/lib/admin/media-placement";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
@@ -224,8 +224,8 @@ async function resolveMediaForDraft(
       select: { kind: true, visibility: true, url: true, objectKey: true },
     });
     if (!media) return { state: { fieldErrors: { coverMediaId: "The selected cover asset no longer exists." } }, coverUrl, pdfUrl };
-    if (media.kind !== MediaKind.MONTHLY_REPORT)
-      return { state: { fieldErrors: { coverMediaId: "Cover media must be a Monthly Report asset." } }, coverUrl, pdfUrl };
+    if (!placementAllowedKinds("report-cover").includes(media.kind))
+      return { state: { fieldErrors: { coverMediaId: "The selected image is not eligible for a report cover." } }, coverUrl, pdfUrl };
     if (media.visibility !== MediaVisibility.PUBLIC)
       return { state: { fieldErrors: { coverMediaId: "Cover media must be public — covers render on the public site." } }, coverUrl, pdfUrl };
     coverUrl = renderUrlFor(media);
@@ -237,7 +237,7 @@ async function resolveMediaForDraft(
       select: { kind: true, visibility: true, url: true, objectKey: true },
     });
     if (!media) return { state: { fieldErrors: { pdfMediaId: "The selected PDF asset no longer exists." } }, coverUrl, pdfUrl };
-    if (media.kind !== MediaKind.MONTHLY_REPORT)
+    if (!placementAllowedKinds("report-pdf").includes(media.kind))
       return { state: { fieldErrors: { pdfMediaId: "PDF media must be a Monthly Report asset." } }, coverUrl, pdfUrl };
 
     if (draft.isPremium) {

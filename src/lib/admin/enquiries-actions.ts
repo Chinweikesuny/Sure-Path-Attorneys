@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { getLocale, getTranslations } from "next-intl/server";
 import { EnquiryStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/auth/session";
@@ -55,31 +56,33 @@ function parseDraft(formData: FormData): PublicEnquiryDraft {
   };
 }
 
-function validateDraft(draft: PublicEnquiryDraft): EnquiryFormState | null {
+type Translate = (key: string, values?: Record<string, string | number | Date>) => string;
+
+function validateDraft(draft: PublicEnquiryDraft, t: Translate): EnquiryFormState | null {
   const fieldErrors: NonNullable<EnquiryFormState["fieldErrors"]> = {};
 
-  if (!draft.name) fieldErrors.name = "Please provide your name.";
+  if (!draft.name) fieldErrors.name = t("enquiry.nameRequired");
   else if (draft.name.length > ENQUIRY_LIMITS.name)
-    fieldErrors.name = `Name must be ${ENQUIRY_LIMITS.name} characters or fewer.`;
+    fieldErrors.name = t("enquiry.nameTooLong", { max: ENQUIRY_LIMITS.name });
 
-  if (!draft.email) fieldErrors.email = "Email is required.";
+  if (!draft.email) fieldErrors.email = t("enquiry.emailRequired");
   else if (draft.email.length > ENQUIRY_LIMITS.email)
-    fieldErrors.email = `Email must be ${ENQUIRY_LIMITS.email} characters or fewer.`;
+    fieldErrors.email = t("enquiry.emailTooLong", { max: ENQUIRY_LIMITS.email });
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email))
-    fieldErrors.email = "Please enter a valid email address.";
+    fieldErrors.email = t("enquiry.emailInvalid");
 
   if (draft.phone && draft.phone.length > ENQUIRY_LIMITS.phone)
-    fieldErrors.phone = `Phone must be ${ENQUIRY_LIMITS.phone} characters or fewer.`;
+    fieldErrors.phone = t("enquiry.phoneTooLong", { max: ENQUIRY_LIMITS.phone });
 
   if (draft.subject && draft.subject.length > ENQUIRY_LIMITS.subject)
-    fieldErrors.subject = `Subject must be ${ENQUIRY_LIMITS.subject} characters or fewer.`;
+    fieldErrors.subject = t("enquiry.subjectTooLong", { max: ENQUIRY_LIMITS.subject });
 
-  if (!draft.message) fieldErrors.message = "Please include a short message.";
+  if (!draft.message) fieldErrors.message = t("enquiry.messageRequired");
   else if (draft.message.length > ENQUIRY_LIMITS.message)
-    fieldErrors.message = `Message must be ${ENQUIRY_LIMITS.message} characters or fewer.`;
+    fieldErrors.message = t("enquiry.messageTooLong", { max: ENQUIRY_LIMITS.message });
 
   if (Object.keys(fieldErrors).length > 0) {
-    return { error: "Please correct the highlighted fields.", fieldErrors };
+    return { error: t("enquiry.fixFields"), fieldErrors };
   }
   return null;
 }
@@ -112,7 +115,8 @@ export async function submitEnquiry(
   formData: FormData,
 ): Promise<EnquiryFormState> {
   const draft = parseDraft(formData);
-  const validation = validateDraft(draft);
+  const t = await getTranslations("validation");
+  const validation = validateDraft(draft, t);
   if (validation) return validation;
 
   const requestHeaders = await headers();
@@ -124,8 +128,8 @@ export async function submitEnquiry(
   });
   if (!ipLimit.ok) {
     return {
-      error: `Too many messages from your network. Please wait a few minutes and try again.`,
-      fieldErrors: { form: "Rate limit reached for your network." },
+      error: t("enquiry.ipLimitError"),
+      fieldErrors: { form: t("enquiry.ipLimitField") },
     };
   }
 
@@ -137,8 +141,8 @@ export async function submitEnquiry(
   });
   if (!emailLimit.ok) {
     return {
-      error: `Too many messages from this email address. Please try again later.`,
-      fieldErrors: { form: "Rate limit reached for this email address." },
+      error: t("enquiry.emailLimitError"),
+      fieldErrors: { form: t("enquiry.emailLimitField") },
     };
   }
 
@@ -160,22 +164,25 @@ export async function submitEnquiry(
     });
   } catch (error) {
     console.error("[enquiries] failed to persist public enquiry", error);
-    return { error: "Your message could not be sent. Please try again shortly." };
+    return { error: t("enquiry.failed") };
   }
 
   // Best-effort notification pass. A failure here must NEVER roll back the
   // enquiry or surface provider details to the public.
   if (status !== "SPAM") {
     try {
-      await sendEnquiryNotifications({
-        enquiryId: enquiry.id,
-        name: draft.name,
-        email: draft.email,
-        phone: draft.phone,
-        subject: draft.subject,
-        message: draft.message,
-        createdAt: enquiry.createdAt,
-      });
+      await sendEnquiryNotifications(
+        {
+          enquiryId: enquiry.id,
+          name: draft.name,
+          email: draft.email,
+          phone: draft.phone,
+          subject: draft.subject,
+          message: draft.message,
+          createdAt: enquiry.createdAt,
+        },
+        await getLocale(),
+      );
     } catch (error) {
       console.error("[enquiries] notification pass failed unexpectedly", error);
     }

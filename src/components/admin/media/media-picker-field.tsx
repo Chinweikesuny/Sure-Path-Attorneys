@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import type { MediaPickerItem } from "@/lib/admin/media-picker";
-import { placementLabel, type PlacementKind } from "@/lib/admin/media-placement";
+import type { MediaVisibility } from "@prisma/client";
+import {
+  MEDIA_PLACEMENTS,
+  placementLabel,
+  type PlacementKind,
+} from "@/lib/admin/media-placement";
 import { AdminMediaPicker } from "@/components/admin/ui/admin-media-picker";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { inputClass } from "@/components/admin/team/fields";
@@ -17,6 +22,8 @@ export type MediaPickerFieldProps = {
   /** MEDIA_VIEW gates opening the picker; MEDIA_UPLOAD gates inline upload. */
   allowBrowse: boolean;
   allowUpload: boolean;
+  /** Upload visibility for the inline upload (defaults to the placement rule). */
+  uploadVisibility?: MediaVisibility;
   /**
    * Show the collapsible "legacy image URL" editor. Only relevant when there is
    * no selected media (the raw-URL migration path for legacy rows).
@@ -43,6 +50,7 @@ export function MediaPickerField({
   onChange,
   allowBrowse,
   allowUpload,
+  uploadVisibility,
   canUseLegacyUrl = false,
   legacyUrl,
   onLegacyUrlChange,
@@ -50,6 +58,7 @@ export function MediaPickerField({
   hint,
 }: MediaPickerFieldProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const noun = MEDIA_PLACEMENTS[placement].requirePdf ? "PDFs" : "images";
 
   return (
     <div>
@@ -60,15 +69,21 @@ export function MediaPickerField({
       {selected ? (
         <div className="flex items-center gap-4 rounded-[var(--radius-blob)] border border-line bg-paper p-3">
           <span className="relative block h-16 w-24 shrink-0 overflow-hidden rounded-[var(--radius-blob)] bg-sand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={selected.url}
-              alt={selected.alt ?? selected.title ?? label}
-              className="h-full w-full object-cover"
-            />
-          </span>
+                {selected.mimeType?.toLowerCase().startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={selected.url}
+                    alt={selected.alt ?? selected.title ?? label}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-navy-800 text-[0.625rem] uppercase tracking-[0.14em] text-paper/80">
+                    PDF
+                  </span>
+                )}
+              </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-ink">{selected.title ?? "Untitled image"}</p>
+            <p className="truncate text-sm text-ink">{selected.title ?? "Untitled"}</p>
             <p className="text-xs text-ink-faint">
               {selected.kind.toLowerCase().replace(/_/g, " ")}
             </p>
@@ -104,29 +119,27 @@ export function MediaPickerField({
               Choose {placementLabel(placement)}
             </span>
             <span className="text-xs text-ink-faint">
-              {allowBrowse
-                ? "Pick from public images in the media library"
-                : "You don't have permission to browse the media library"}
+              {allowBrowse ? `Pick from ${noun} in the media library` : "You don't have permission to browse the media library"}
             </span>
           </button>
 
           {canUseLegacyUrl && onLegacyUrlChange && (
             <details className="group rounded-[var(--radius-blob)] border border-line bg-paper/60">
               <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-medium text-ink-soft transition-colors hover:text-navy-800">
-                Use a legacy image URL instead
+                Use a legacy URL instead
               </summary>
               <div className="border-t border-line px-4 py-3">
                 <input
                   type="url"
                   value={legacyUrl ?? ""}
                   onChange={(e) => onLegacyUrlChange(e.target.value || null)}
-                  placeholder="https://assets.surepath.ng/insights/cover.jpg"
+                  placeholder="https://assets.surepath.ng/reports/cover.jpg"
                   className={inputClass(Boolean(error))}
-                  aria-label="Legacy image URL"
+                  aria-label="Legacy asset URL"
                 />
                 <p className="mt-1.5 text-xs text-ink-faint">
                   For existing legacy URLs that have no media-library entry. Left
-                  blank, no cover is used.
+                  blank, no asset is used.
                 </p>
               </div>
             </details>
@@ -148,6 +161,7 @@ export function MediaPickerField({
         onClose={() => setPickerOpen(false)}
         onSelect={(item) => onChange(item)}
         allowUpload={allowUpload}
+        uploadVisibility={uploadVisibility}
       />
     </div>
   );

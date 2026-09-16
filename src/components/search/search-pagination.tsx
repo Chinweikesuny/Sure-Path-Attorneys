@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 
 function paginationHref(query: string, page: number): string {
@@ -38,8 +39,10 @@ type SearchPaginationProps = {
  * "current" carries `aria-current="page"`. Hidden when there is nothing to page
  * through.
  */
-export function SearchPagination({ query, currentPage, totalPages }: SearchPaginationProps) {
+export async function SearchPagination({ query, currentPage, totalPages }: SearchPaginationProps) {
   if (totalPages <= 1) return null;
+
+  const t = await getTranslations("searchPagination");
 
   const linkClass = cn(
     "inline-flex items-center justify-center rounded-[var(--radius-blob)] border px-3 py-2",
@@ -53,12 +56,12 @@ export function SearchPagination({ query, currentPage, totalPages }: SearchPagin
   );
 
   return (
-    <nav aria-label="Pagination" className="mt-14">
+    <nav aria-label={t("ariaLabel")} className="mt-14">
       <ol className="flex flex-wrap items-center justify-center gap-2">
         {currentPage > 1 ? (
           <li>
             <Link href={paginationHref(query, currentPage - 1)} className={linkClass}>
-              Previous
+              {t("previous")}
             </Link>
           </li>
         ) : null}
@@ -90,7 +93,7 @@ export function SearchPagination({ query, currentPage, totalPages }: SearchPagin
         {currentPage < totalPages ? (
           <li>
             <Link href={paginationHref(query, currentPage + 1)} className={linkClass}>
-              Next
+              {t("next")}
             </Link>
           </li>
         ) : null}

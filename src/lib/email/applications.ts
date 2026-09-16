@@ -20,6 +20,7 @@ import {
 
 export async function sendApplicationNotifications(
   input: ApplicationNotificationInput,
+  locale = "en",
 ): Promise<ApplicationNotificationsResult> {
   const config = getEmailConfig();
 
@@ -48,7 +49,7 @@ export async function sendApplicationNotifications(
   let acknowledgement: AcknowledgementAttempt = null;
   if (config.ackEnabled && input.applicantEmail) {
     const ackResult = await sendEmail({
-      ...buildApplicationAcknowledgementMessage(input),
+      ...buildApplicationAcknowledgementMessage(input, locale),
       to: [input.applicantEmail],
     });
     acknowledgement = {

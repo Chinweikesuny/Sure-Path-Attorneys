@@ -1,12 +1,15 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { ArticleMarkdown } from "@/components/content/article-markdown";
 
 /**
  * Shared rendering of a team member's editable profile. Used both by the
  * public `/our-people/[slug]` page and the guarded admin preview so the two
  * always agree.
  *
- * The biography is stored as plain text (each non-blank line is a paragraph)
- * — see the Phase 5B report for why this is preferred over raw HTML.
+ * The full biography is authored as Markdown and rendered through the same
+ * sanitized pipeline as article bodies; `shortBio` stays plain text (it feeds
+ * the page lead and SEO description).
  */
 
 export type PersonProfileContentProps = {
@@ -28,13 +31,6 @@ export type PersonProfileContentProps = {
   showCredentials?: boolean;
 };
 
-function bioParagraphs(bio: string): string[] {
-  return bio
-    .split(/\r?\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
-
 function Section({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
@@ -53,7 +49,7 @@ function Section({ label, items }: { label: string; items: string[] }) {
  * The profile body (mirrors the informative sections on the public page).
  * `lead` renders the short biography; `bio` renders as its own block.
  */
-export function PersonProfileContent({
+export async function PersonProfileContent({
   shortBio,
   bio,
   education,
@@ -65,24 +61,21 @@ export function PersonProfileContent({
   practiceAreas,
   showCredentials = false,
 }: PersonProfileContentProps) {
-  const paragraphs = bioParagraphs(bio);
-
+  const t = await getTranslations("personContent");
   return (
     <div>
-      <h2 className="h2 text-navy-900">Profile</h2>
+      <h2 className="h2 text-navy-900">{t("profileHeading")}</h2>
       {shortBio && <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink-soft">{shortBio}</p>}
 
-      {paragraphs.length > 0 && (
-        <div className="prose-editorial mt-6 max-w-3xl">
-          {paragraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+      {bio.trim() && (
+        <div className="mt-6 max-w-3xl">
+          <ArticleMarkdown source={bio} />
         </div>
       )}
 
       {practiceAreas.length > 0 && (
         <div className="mt-8 border-t border-line pt-6">
-          <p className="overline text-gold-600">Practice areas</p>
+          <p className="overline text-gold-600">{t("practicesOverline")}</p>
           <ul className="mt-4 flex flex-col gap-2 text-[0.9375rem] text-ink-soft">
             {practiceAreas.map((area) => (
               <li key={area.slug}>
@@ -100,12 +93,12 @@ export function PersonProfileContent({
 
       {showCredentials && (
         <div className="mt-10 flex flex-col gap-5">
-          <Section label="Education" items={education} />
-          <Section label="Qualifications" items={qualifications} />
-          <Section label="Memberships" items={memberships} />
-          <Section label="Publications" items={publications} />
-          <Section label="Bar admissions" items={barAdmissions} />
-          <Section label="Languages" items={languages} />
+          <Section label={t("education")} items={education} />
+          <Section label={t("qualifications")} items={qualifications} />
+          <Section label={t("memberships")} items={memberships} />
+          <Section label={t("publications")} items={publications} />
+          <Section label={t("barAdmissions")} items={barAdmissions} />
+          <Section label={t("languages")} items={languages} />
         </div>
       )}
     </div>

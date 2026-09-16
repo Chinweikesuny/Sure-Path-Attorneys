@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
  * cards.
  */
 export async function PracticeAreas() {
+  const t = await getTranslations("home.practiceAreas");
   const areas = await getPublishedPracticeAreas();
 
   return (
@@ -17,15 +19,14 @@ export async function PracticeAreas() {
       <Container className="py-[var(--spacing-section)]">
         <div className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
-            <Overline>Practice Areas</Overline>
+            <Overline>{t("overline")}</Overline>
             <h2 className="h1 mt-6 text-navy-900">
-              The disciplines we advise across.
+              {t("heading")}
             </h2>
           </div>
           <div className="lg:col-span-4 lg:justify-self-end">
             <p className="max-w-sm text-[0.9375rem] text-ink-soft">
-              A breadth of commercial practice, delivered with a consistent,
-              disciplined approach.
+              {t("body")}
             </p>
           </div>
         </div>
@@ -34,7 +35,7 @@ export async function PracticeAreas() {
 
         <div className="mt-12">
           <Button href="/practice-areas" variant="ghost">
-            View all practice areas →
+            {t("cta")}
           </Button>
         </div>
       </Container>

@@ -7,6 +7,12 @@ import { ADDRESS_LINE_COUNT } from "@/lib/admin/settings-form";
 import { updateSettings } from "@/lib/admin/settings-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, ReversibleList, inputClass } from "@/components/admin/team/fields";
+import type { MediaPickerItem } from "@/lib/admin/media-picker";
+import {
+  CoverImagesSection,
+  type CoverSlot,
+} from "@/components/admin/settings/cover-images-section";
+import { SiteLogoSection } from "@/components/admin/settings/site-logo-section";
 
 const ADDRESS_LINE_KEYS = ["addressLine1", "addressLine2", "addressLine3"] as const;
 
@@ -22,9 +28,13 @@ type SettingsEditorProps = {
   canEdit: boolean;
   url: string;
   locale: string;
+  heroSlots: CoverSlot[];
+  /** The saved site logo (if any), resolved for preview in the logo editor. */
+  logoItem: MediaPickerItem | null;
+  allowUpload: boolean;
 };
 
-export function SettingsEditor({ initial, canEdit, url, locale }: SettingsEditorProps) {
+export function SettingsEditor({ initial, canEdit, url, locale, heroSlots, logoItem, allowUpload }: SettingsEditorProps) {
   const [state, formAction, pending] = useActionState(
     updateSettings,
     {} as SettingsFormState,
@@ -142,6 +152,15 @@ export function SettingsEditor({ initial, canEdit, url, locale }: SettingsEditor
         </div>
       </FormSection>
 
+      <FormSection title="Site logo">
+        <SiteLogoSection
+          current={logoItem}
+          canEdit={canEdit}
+          allowUpload={allowUpload}
+          error={fieldErrors.logoMediaId}
+        />
+      </FormSection>
+
       <FormSection title="Contact details">
         <div className="grid gap-5 sm:grid-cols-3">
           {ADDRESS_LINE_KEYS.map((key, index) => (
@@ -244,6 +263,15 @@ export function SettingsEditor({ initial, canEdit, url, locale }: SettingsEditor
             className={inputClass(!!fieldErrors.legalDisclaimer)}
           />
         </Field>
+      </FormSection>
+
+      <FormSection title="Homepage cover images">
+        <CoverImagesSection
+          slots={heroSlots}
+          canEdit={canEdit}
+          allowUpload={allowUpload}
+          error={fieldErrors.heroImages}
+        />
       </FormSection>
 
       <FormSection title="Public metadata">

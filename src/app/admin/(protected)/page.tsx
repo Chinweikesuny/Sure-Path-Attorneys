@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/rbac";
 import { getDashboardStats, getRecentActivity } from "@/lib/admin/dashboard";
@@ -85,12 +86,12 @@ export default async function AdminDashboardPage() {
       <section aria-label="Lead operations">
         <div className="flex items-baseline justify-between">
           <h2 className="font-serif text-lg text-navy-900">Lead operations</h2>
-          <a
+          <Link
             href="/admin/analytics"
             className="text-sm text-gold-600 underline underline-offset-2 hover:text-navy-800"
           >
             View analytics →
-          </a>
+          </Link>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <AdminStat
@@ -103,13 +104,13 @@ export default async function AdminDashboardPage() {
             value={stats.followUpDue}
             hint="By today, open enquiries"
           />
-          <a href="/admin/notifications" className="block">
+          <Link href="/admin/notifications" className="block">
             <AdminStat
               label="Unread notifications"
               value={unreadCount}
               hint={unreadCount > 0 ? "Needs your attention" : "All caught up"}
             />
-          </a>
+          </Link>
           <AdminStat
             label="Pending applications"
             value={stats.pendingApplications}

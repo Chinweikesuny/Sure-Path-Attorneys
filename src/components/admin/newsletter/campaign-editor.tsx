@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveCampaign, type CampaignFormState } from "@/lib/admin/campaign-actions";
 import { AdminButton } from "@/components/admin/ui/admin-button";
 import { Field, TextInput, inputClass } from "@/components/admin/team/fields";
 import { CampaignEmailPreview } from "@/components/admin/newsletter/campaign-email-preview";
+import { MarkdownToolbar } from "@/components/admin/ui/markdown-toolbar";
 
 export type CampaignDraft = {
   id?: string;
@@ -41,6 +42,7 @@ export function CampaignEditor({ mode, initial }: CampaignEditorProps) {
   const [subject, setSubject] = useState(initial?.subject ?? "");
   const [body, setBody] = useState(initial?.bodyMarkdown ?? "");
   const [showPreview, setShowPreview] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const fieldErrors = state.fieldErrors ?? {};
 
@@ -103,15 +105,21 @@ export function CampaignEditor({ mode, initial }: CampaignEditorProps) {
               error={fieldErrors.bodyMarkdown}
               hint="Headings, lists, links and blockquotes. Sanitized before sending."
             >
+              <MarkdownToolbar
+                textareaRef={bodyRef}
+                value={body}
+                onChange={setBody}
+              />
               <textarea
                 id="body"
+                ref={bodyRef}
                 name="bodyMarkdown"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={16}
                 spellCheck
                 aria-invalid={!!fieldErrors.bodyMarkdown}
-                className={inputClass(!!fieldErrors.bodyMarkdown)}
+                className={`${inputClass(!!fieldErrors.bodyMarkdown)} rounded-t-none border-t-0`}
                 placeholder={"## Highlights\n\n- Item one\n- Item two\n\nRead more: [link](https://example.com)"}
               />
             </Field>

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { MediaKind, MediaVisibility, type Prisma } from "@prisma/client";
+import { placementAllowedKinds } from "@/lib/admin/media-placement";
 
 /**
  * Admin media query layer.
@@ -147,15 +148,24 @@ export function allMediaKinds(): MediaKind[] {
 }
 
 /**
- * Phase 8 — MONTHLY_REPORT assets for the report editor's media picker.
- * Returns everything relevant to select a cover or PDF: id, labels, mime type,
- * visibility and the render URL. Visibility is re-validated on save against the
- * DB (never trusted from the client), so public/private is shown only to help
- * the editor choose correctly.
+ * Phase 8 — Media assets backing the report editor's unified Media Picker
+ * (cover + PDF edition). Returns the same kind range the picker browsed when
+ * the selection was made (see the `report-cover`/`report-pdf` placements), so
+ * reopening an existing report still resolves its current selection into a
+ * preview. Visibility is re-validated on save against the DB (never trusted
+ * from the client), so public/private is shown only to help the editor choose
+ * correctly.
  */
 export async function listReportMedia(): Promise<MediaListItem[]> {
   const rows = await db.media.findMany({
-    where: { kind: MediaKind.MONTHLY_REPORT },
+    where: {
+      kind: {
+        in: [
+          ...placementAllowedKinds("report-cover"),
+          ...placementAllowedKinds("report-pdf"),
+        ],
+      },
+    },
     orderBy: [{ updatedAt: "desc" }],
     select: listSelect,
   });

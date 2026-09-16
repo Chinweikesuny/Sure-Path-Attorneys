@@ -1,6 +1,7 @@
 import type { EmailMessage } from "@/lib/email";
 import { siteConfig } from "@/lib/site";
 import { adminUrl } from "@/lib/email/links";
+import { emailMessages, formatEmail } from "@/lib/i18n/email-messages";
 
 /**
  * Job-application email templates (Phase 19).
@@ -46,16 +47,19 @@ export type ApplicationNotificationsResult = {
 export function buildApplicationFirmMessage(
   input: ApplicationNotificationInput,
 ): Omit<EmailMessage, "to"> {
+  const m = emailMessages("en").application;
   return {
-    subject: `New job application for ${input.jobTitle}`,
+    subject: formatEmail(m.firmSubject, { jobTitle: input.jobTitle }),
     text: [
-      "A new application has been submitted through the Sure Path Attorneys website.",
+      m.firmIntro,
       "",
-      `Position: ${input.jobTitle}`,
-      `Applicant: ${input.applicantName}`,
-      `Received: ${input.submittedAt.toUTCString()}`,
+      formatEmail(m.positionLine, { jobTitle: input.jobTitle }),
+      formatEmail(m.applicantLine, { applicantName: input.applicantName }),
+      formatEmail(m.receivedLine, { time: input.submittedAt.toUTCString() }),
       "",
-      `Review the application: ${adminUrl(`careers/applications/${input.applicationId}`)}`,
+      formatEmail(m.reviewLine, {
+        adminUrl: adminUrl(`careers/applications/${input.applicationId}`),
+      }),
     ].join("\n"),
   };
 }
@@ -63,22 +67,21 @@ export function buildApplicationFirmMessage(
 /** Applicant acknowledgement (never a guarantee of progress). */
 export function buildApplicationAcknowledgementMessage(
   input: ApplicationNotificationInput,
+  locale = "en",
 ): Omit<EmailMessage, "to"> {
+  const m = emailMessages(locale).application;
   return {
-    subject: `Your application for ${input.jobTitle} — received`,
+    subject: formatEmail(m.ackSubject, { jobTitle: input.jobTitle }),
     text: [
-      `Dear ${input.applicantName},`,
+      formatEmail(m.ackDear, { applicantName: input.applicantName }),
       "",
-      `Thank you for applying for the position of ${input.jobTitle} at Sure Path Attorneys.`,
+      formatEmail(m.ackIntro, { jobTitle: input.jobTitle }),
       "",
-      "We have received your application and will review it carefully. We will be",
-      "in touch if we need anything further or wish to progress your application.",
+      m.ackBody,
       "",
-      "Please note that this is an automated acknowledgement — it is not an",
-      "invitation to interview and does not guarantee employment. It also does not",
-      "create a lawyer–client relationship.",
+      m.ackNote,
       "",
-      `For general enquiries, contact ${siteConfig.contact.email}.`,
+      formatEmail(m.ackContact, { contactEmail: siteConfig.contact.email }),
     ].join("\n"),
   };
 }

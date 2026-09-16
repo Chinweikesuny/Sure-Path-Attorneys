@@ -62,16 +62,23 @@ export type OrganizationJsonLd = {
   sameAs?: string[];
 };
 
+export type OrganizationJsonLdOverrides = {
+  name?: string;
+  description?: string;
+  /** Custom logo URL from site settings; defaults to the bundled /logo.png. */
+  logo?: string;
+};
+
 /** Firm-level schema for the home and about pages. */
-export function organizationJsonLd(): OrganizationJsonLd {
+export function organizationJsonLd(overrides?: OrganizationJsonLdOverrides): OrganizationJsonLd {
   const { contact, social } = siteConfig;
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: siteConfig.legalName,
+    name: overrides?.name ?? siteConfig.legalName,
     url: siteConfig.url,
-    logo: absoluteUrl("/logo.png"),
-    description: siteConfig.description,
+    logo: overrides?.logo ? absoluteUrl(overrides.logo) : absoluteUrl("/logo.png"),
+    description: overrides?.description ?? siteConfig.description,
     email: contact.email,
     telephone: [...contact.phones],
     address: {

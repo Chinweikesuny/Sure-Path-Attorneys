@@ -12,6 +12,8 @@ export const UPLOADABLE_KINDS: MediaKind[] = [
   "TEAM_PHOTO",
   "ARTICLE_COVER",
   "GENERAL_IMAGE",
+  "VIDEO",
+  "AUDIO",
   "DOCUMENT",
   "MONTHLY_REPORT",
   "CV",

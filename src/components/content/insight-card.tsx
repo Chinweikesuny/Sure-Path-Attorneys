@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { MediaImage } from "@/components/content/media-image";
 import type { ArticlePublic } from "@/lib/queries/insights";
 
 type InsightCardProps = {
@@ -33,6 +34,12 @@ export function InsightCard({ article, className, featured = false }: InsightCar
         className,
       )}
     >
+      {article.coverUrl && (
+        <div className="relative mb-6 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-blob)]">
+          <MediaImage src={article.coverUrl} alt={article.coverAlt ?? ""} className="object-cover" />
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3 text-small text-ink-faint">
         <Link
           href={`/insights/category/${article.category.slug}`}

@@ -1,7 +1,8 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Link } from "@/i18n/navigation";
 
-type Variant = "solid" | "outline" | "ghost" | "gold" | "on-dark";
+type Variant = "solid" | "outline" | "ghost" | "gold" | "on-dark" | "outline-dark";
 type Size = "sm" | "md" | "lg";
 
 const base =
@@ -20,6 +21,8 @@ const variants: Record<Variant, string> = {
     "text-navy-800 hover:bg-navy-800/5",
   "on-dark":
     "bg-paper text-navy-800 hover:bg-gold-300 hover:text-navy-900",
+  "outline-dark":
+    "border border-line-on-dark text-paper hover:border-paper/70 hover:bg-paper/10",
 };
 
 const sizes: Record<Size, string> = {
@@ -53,27 +56,36 @@ export type ButtonProps = ButtonAsButton | ButtonAsLink;
  * restrained; gold is reserved for select primary actions.
  */
 export function Button(props: ButtonProps) {
-  const { children, variant = "solid", size = "md", className } = props;
+  const { children, variant = "solid", size = "md", className, ...rest } = props;
 
   if (typeof props.href === "string") {
-    const { href, target, rel, ...rest } = props as ButtonAsLink;
-    const external = target === "_blank";
+    const { href, target, rel, ...anchorAttrs } = rest as ButtonAsLink;
+    const external =
+      target === "_blank" || /^https?:\/\//.test(href) || href.startsWith("//");
+    if (external) {
+      return (
+        <a
+          href={href}
+          target={target}
+          rel={external ? "noopener noreferrer" : rel}
+          className={buttonClasses(variant, size, className)}
+          {...anchorAttrs}
+        >
+          {children}
+        </a>
+      );
+    }
+    // Internal links go through next-intl so the active locale is prefixed.
     return (
-      <a
-        href={href}
-        target={target}
-        rel={external ? "noopener noreferrer" : rel}
-        className={buttonClasses(variant, size, className)}
-        {...rest}
-      >
+      <Link href={href} className={buttonClasses(variant, size, className)} {...anchorAttrs}>
         {children}
-      </a>
+      </Link>
     );
   }
 
-  const { type = "button", ...rest } = props as ButtonAsButton;
+  const { type = "button", ...buttonAttrs } = rest as ButtonAsButton;
   return (
-    <button type={type} className={buttonClasses(variant, size, className)} {...rest}>
+    <button type={type} className={buttonClasses(variant, size, className)} {...buttonAttrs}>
       {children}
     </button>
   );

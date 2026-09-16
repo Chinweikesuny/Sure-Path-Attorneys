@@ -13,6 +13,7 @@
 
 import "server-only";
 import { getEmailConfig, isEmailConfigured, sendEmail, type EmailMessage } from "@/lib/email";
+import { emailMessages, formatEmail } from "@/lib/i18n/email-messages";
 import type {
   AcknowledgementAttempt,
   EnquiryNotificationResult,
@@ -30,49 +31,52 @@ export type EnquiryNotificationInput = {
 };
 
 function firmSubjectLine(name: string, subject: string | null): string {
-  const base = `New website enquiry from ${name}`;
+  const base = formatEmail(emailMessages("en").enquiry.firmSubject, { name });
   if (subject) return `${base} — ${subject.slice(0, 80)}`;
   return base;
 }
 
 function firmNotificationText(input: EnquiryNotificationInput): string {
+  const m = emailMessages("en").enquiry;
   const lines = [
-    "A new enquiry has been submitted through the Sure Path Attorneys website.",
+    m.firmIntro,
     "",
-    `From: ${input.name}`,
-    `Email: ${input.email}`,
-    input.phone ? `Phone: ${input.phone}` : null,
-    input.subject ? `Subject: ${input.subject}` : null,
+    formatEmail(m.from, { name: input.name }),
+    formatEmail(m.emailLine, { email: input.email }),
+    input.phone ? formatEmail(m.phoneLine, { phone: input.phone }) : null,
+    input.subject ? formatEmail(m.subjectLine, { subject: input.subject }) : null,
     "",
-    "Message:",
+    m.message,
     input.message,
     "",
-    `Logged at: ${input.createdAt.toUTCString()}`,
-    `Enquiry reference: ${input.enquiryId}`,
+    formatEmail(m.loggedAt, { time: input.createdAt.toUTCString() }),
+    formatEmail(m.reference, { enquiryId: input.enquiryId }),
     "",
-    "Review and manage this enquiry from the firm's admin console.",
+    m.review,
   ];
   return lines.filter((line): line is string => line !== null).join("\n");
 }
 
-function acknowledgementText(name: string): string {
+function acknowledgementText(name: string, locale = "en"): string {
+  const m = emailMessages(locale).enquiry;
   return [
-    `Dear ${name},`,
+    formatEmail(m.ackDear, { name }),
     "",
-    "Thank you for contacting Sure Path Attorneys. We have received your",
-    "message and a member of the firm will be in touch shortly.",
+    m.ackIntro,
     "",
-    "Please note that this is an automated acknowledgement — it does not",
-    "constitute legal advice or the formation of a lawyer–client relationship.",
+    m.ackNote,
   ].join("\n");
 }
 
 /**
  * Attempt firm notification + submitter acknowledgement for a persisted enquiry.
  * Never throws: every transport failure is captured in the returned result.
+ * `locale` localizes the submitter-facing acknowledgement (the firm-facing
+ * message is always English).
  */
 export async function sendEnquiryNotifications(
   input: EnquiryNotificationInput,
+  locale = "en",
 ): Promise<EnquiryNotificationResult> {
   const config = getEmailConfig();
 
@@ -104,8 +108,8 @@ export async function sendEnquiryNotifications(
   if (config.ackEnabled && input.email) {
     const ackResult = await sendEmail({
       to: [input.email],
-      subject: "Thank you for contacting Sure Path Attorneys",
-      text: acknowledgementText(input.name),
+      subject: emailMessages(locale).enquiry.ackSubject,
+      text: acknowledgementText(input.name, locale),
     });
     acknowledgement = {
       to: input.email,
