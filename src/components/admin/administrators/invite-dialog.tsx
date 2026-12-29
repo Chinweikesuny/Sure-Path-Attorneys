@@ -10,12 +10,14 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
   EDITOR: "Editor",
+  LEGAL_USER: "Legal User",
 };
 
 const ROLE_HINTS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Full administrative control, including security surfaces.",
   ADMIN: "Broad content management; can invite and view the audit log.",
   EDITOR: "Content management only; cannot administer or manage security.",
+  LEGAL_USER: "No CMS access. Legal Operations permissions are determined by the linked internal staff role.",
 };
 
 const INVITE_REASONS: Record<string, string> = {
@@ -109,13 +111,13 @@ export function InviteDialog({ manageableRoles }: InviteDialogProps) {
   return (
     <>
       <AdminButton size="sm" onClick={() => setState({ type: "open" })}>
-        <span aria-hidden="true">+</span> Invite administrator
+        <span aria-hidden="true">+</span> Invite user
       </AdminButton>
 
       <AdminDialog
         open={open}
         onClose={close}
-        title="Invite an administrator"
+        title="Invite a user"
         description="Creates a single-use invitation link for the email address. The token is shown once and must be delivered out-of-band — email delivery is not wired up yet."
       >
         {state.type === "success" ? (
