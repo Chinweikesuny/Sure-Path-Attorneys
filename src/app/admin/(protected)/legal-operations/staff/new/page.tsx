@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { LegalStaffRole } from "@prisma/client";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
 import { createLegalStaff } from "../../actions";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function NewLegalStaffPage() {
-  await requirePermission("LEGAL_STAFF_MANAGE");
+  await requireLegalPermission("LEGAL_STAFF_MANAGE");
   return <div className="mx-auto w-full max-w-3xl space-y-6">
     <div><Link href="/admin/legal-operations/staff" className="text-sm text-ink-soft hover:text-navy-900">← Staff Directory</Link><h1 className="mt-3 font-serif text-3xl text-navy-900">Add staff member</h1><p className="mt-2 text-sm text-ink-soft">Create an internal personnel record. This does not publish a website biography or create a login.</p></div>
     <form action={createLegalStaff} className="space-y-5 rounded-xl border border-line bg-paper p-6">
