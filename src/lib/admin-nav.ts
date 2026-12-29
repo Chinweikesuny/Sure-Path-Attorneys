@@ -1,5 +1,6 @@
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
-import type { AdminRole } from "@prisma/client";
+import type { AdminRole, LegalStaffRole } from "@prisma/client";
+import { legalRoleHasPermission } from "@/lib/auth/legal-access";
 
 /**
  * Single source of truth for the admin (CMS) navigation. Each entry declares
@@ -188,10 +189,19 @@ export const ADMIN_NAV: AdminNavGroup[] = [
  * lacks permission for are omitted; this is passed once from the server-side
  * shell so nothing is hidden purely client-side.
  */
-export function navGroupsForRole(role: AdminRole): AdminNavGroup[] {
+export function navGroupsForRole(
+  role: AdminRole,
+  legalRole: LegalStaffRole | "SUPER_ADMIN" | null = null,
+): AdminNavGroup[] {
   return ADMIN_NAV.map((group) => ({
     ...group,
-    items: group.items.filter((item) => hasPermission(role, item.permission)),
+    items: group.items.filter((item) => {
+      if (group.section === "Legal Operations") {
+        if (role === "SUPER_ADMIN" || legalRole === "SUPER_ADMIN") return true;
+        return legalRole !== null && legalRoleHasPermission(legalRole, item.permission);
+      }
+      return hasPermission(role, item.permission);
+    }),
   })).filter((group) => group.items.length > 0);
 }
 
