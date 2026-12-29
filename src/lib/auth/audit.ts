@@ -97,7 +97,9 @@ export type AuditAction =
   // Admin notifications (Phase 19 — attention layer). Only administrator-driven
   // state changes are audited; automatic notification creation is not.
   | "NOTIFICATION_READ"
-  | "NOTIFICATION_DISMISSED";
+  | "NOTIFICATION_DISMISSED"
+  | "MATTER_DOCUMENT_UPLOADED"
+  | "MATTER_DOCUMENT_DOWNLOADED";
 
 export type AuditEntityType =
   | "AdminUser"
@@ -115,7 +117,8 @@ export type AuditEntityType =
   | "Enquiry"
   | "EnquiryNote"
   | "Subscriber"
-  | "AdminNotification";
+  | "AdminNotification"
+  | "MatterDocument";
 
 export type LogAuditInput = {
   actorId?: string | null;
