@@ -14,12 +14,14 @@ const links = [
 
 export default async function LegalOperationsPage() {
   await requirePermission("MATTER_VIEW");
-  const [staff, clients, matters, activeMatters, courts] = await Promise.all([
+  const [staff, clients, matters, activeMatters, courts, upcomingDiary, openTasks] = await Promise.all([
     db.legalStaff.count({ where: { status: "ACTIVE" } }),
     db.client.count(),
     db.matter.count(),
     db.matter.count({ where: { status: "ACTIVE" } }),
     db.court.count(),
+    db.diaryEvent.count({ where: { startsAt: { gte: new Date() }, status: "SCHEDULED" } }),
+    db.matterTask.count({ where: { status: { in: ["TODO", "IN_PROGRESS", "BLOCKED"] } } }),
   ]);
   const recent = await db.matter.findMany({
     take: 6, orderBy: { updatedAt: "desc" },
@@ -28,8 +30,8 @@ export default async function LegalOperationsPage() {
 
   return <div className="mx-auto w-full max-w-6xl space-y-8">
     <header><p className="text-xs font-medium uppercase tracking-widest text-gold-700">Sure Path Attorneys</p><h1 className="mt-2 font-serif text-3xl text-navy-900">Legal Operations</h1><p className="mt-2 max-w-2xl text-sm text-ink-soft">A central workspace for the firm’s personnel, clients, matters and court records.</p></header>
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {([["Active staff",staff],["Clients",clients],["All matters",matters],["Active matters",activeMatters],["Courts",courts]] as const).map(([label,value]) => <div key={label} className="rounded-xl border border-line bg-paper p-5"><p className="text-xs text-ink-faint">{label}</p><p className="mt-2 font-serif text-3xl text-navy-900">{value}</p></div>)}
+    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-7">
+      {([["Active staff",staff],["Clients",clients],["All matters",matters],["Active matters",activeMatters],["Courts",courts],["Upcoming diary",upcomingDiary],["Open tasks",openTasks]] as const).map(([label,value]) => <div key={label} className="rounded-xl border border-line bg-paper p-5"><p className="text-xs text-ink-faint">{label}</p><p className="mt-2 font-serif text-3xl text-navy-900">{value}</p></div>)}
     </section>
     <section className="grid gap-4 sm:grid-cols-2">
       {links.map(([title,description,href]) => <Link key={href} href={href} className="rounded-xl border border-line bg-paper p-5 transition hover:border-navy-700"><h2 className="font-medium text-navy-900">{title}</h2><p className="mt-2 text-sm text-ink-soft">{description}</p><span className="mt-4 inline-block text-xs font-medium text-gold-700">Open module →</span></Link>)}
