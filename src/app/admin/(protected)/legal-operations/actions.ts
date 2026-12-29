@@ -53,26 +53,37 @@ export async function createLegalStaff(data: FormData) {
 export async function linkLegalStaffAccount(data: FormData) {
   const current = await requireLegalPermission("LEGAL_STAFF_MANAGE");
   const staffId = value(data, "staffId");
+  const adminUserId = value(data, "adminUserId");
   if (!staffId) throw new Error("Select a staff record.");
-  const staff = await db.legalStaff.findUnique({ where: { id: staffId } });
-  if (!staff || !staff.workEmail) throw new Error("A work email is required before linking an account.");
-  if (staff.adminUserId) throw new Error("This staff record is already linked to an account.");
 
-  const account = await db.adminUser.findUnique({ where: { email: staff.workEmail.toLowerCase() } });
-  if (!account || account.role !== "ADMIN" || account.status !== "ACTIVE" || account.userId === null) {
-    throw new Error("An active administrator account with the same work email must exist before linking.");
+  const staff = await db.legalStaff.findUnique({ where: { id: staffId }, select: { id: true } });
+  if (!staff) throw new Error("Staff record not found.");
+
+  let linkedAccountId: string | null = null;
+  if (adminUserId) {
+    const account = await db.adminUser.findUnique({
+      where: { id: adminUserId },
+      select: { id: true, email: true, role: true, status: true },
+    });
+    if (!account || account.role !== "LEGAL_USER" || !["ACTIVE", "INVITED"].includes(account.status)) {
+      throw new Error("Only active or invited Legal User accounts may be linked.");
+    }
+    const existingProfile = await db.legalStaff.findFirst({
+      where: { adminUserId: account.id, id: { not: staffId } },
+      select: { id: true },
+    });
+    if (existingProfile) throw new Error("This login is already linked to another staff record.");
+    linkedAccountId = account.id;
   }
-  const existingLink = await db.legalStaff.findUnique({ where: { adminUserId: account.id }, select: { id: true } });
-  if (existingLink) throw new Error("This administrator account is already linked to another staff record.");
 
-  await db.legalStaff.update({ where: { id: staff.id }, data: { adminUserId: account.id } });
+  await db.legalStaff.update({ where: { id: staffId }, data: { adminUserId: linkedAccountId } });
   await db.auditLog.create({
     data: {
       actorId: current.admin.id,
-      action: "LEGAL_STAFF_ACCOUNT_LINKED",
+      action: linkedAccountId ? "LEGAL_STAFF_ACCOUNT_LINKED" : "LEGAL_STAFF_ACCOUNT_UNLINKED",
       entityType: "LegalStaff",
-      entityId: staff.id,
-      metadata: { adminUserId: account.id, email: account.email },
+      entityId: staffId,
+      metadata: { adminUserId: linkedAccountId },
     },
   });
   revalidatePath("/admin/legal-operations");
