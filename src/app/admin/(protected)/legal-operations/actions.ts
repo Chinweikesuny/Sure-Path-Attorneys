@@ -186,3 +186,18 @@ export async function updateMatterTaskStatus(data: FormData) {
   revalidatePath("/admin/legal-operations/tasks");
   redirect("/admin/legal-operations/tasks");
 }
+
+export async function addMatterNote(data: FormData) {
+  const current = await requirePermission("ACTIVITY_MANAGE");
+  const matterId = value(data, "matterId");
+  const summary = value(data, "summary");
+  const details = value(data, "details");
+  if (!matterId || !summary) throw new Error("A matter and activity summary are required.");
+  const activity = await db.matterActivity.create({ data: {
+    matterId, authorId: current.admin.id, activityType: "NOTE",
+    summary, details: details || null,
+  }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_NOTE_ADDED", entityType: "MatterActivity", entityId: activity.id }});
+  revalidatePath("/admin/legal-operations/matters/" + matterId);
+  redirect("/admin/legal-operations/matters/" + matterId);
+}
