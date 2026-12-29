@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission, matterScopeWhere } from "@/lib/auth/legal-access";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -15,18 +15,19 @@ const links = [
 ] as const;
 
 export default async function LegalOperationsPage() {
-  await requirePermission("MATTER_VIEW");
+  const current = await requireLegalPermission("MATTER_VIEW");
+  const matterWhere = matterScopeWhere(current);
   const [staff, clients, matters, activeMatters, courts, upcomingDiary, openTasks] = await Promise.all([
     db.legalStaff.count({ where: { status: "ACTIVE" } }),
     db.client.count(),
-    db.matter.count(),
-    db.matter.count({ where: { status: "ACTIVE" } }),
+    db.matter.count({ where: matterWhere }),
+    db.matter.count({ where: { AND: [matterWhere, { status: "ACTIVE" }] } }),
     db.court.count(),
     db.diaryEvent.count({ where: { startsAt: { gte: new Date() }, status: "SCHEDULED" } }),
     db.matterTask.count({ where: { status: { in: ["TODO", "IN_PROGRESS", "BLOCKED"] } } }),
   ]);
   const recent = await db.matter.findMany({
-    take: 6, orderBy: { updatedAt: "desc" },
+    where: matterWhere, take: 6, orderBy: { updatedAt: "desc" },
     select: { id: true, referenceNumber: true, title: true, status: true, matterType: true, client: { select: { name: true } } },
   });
 
