@@ -6,7 +6,7 @@ import { signedObjectUrl } from "@/lib/storage";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   const actor = await assertPermission("DOCUMENT_VIEW");
   if (!actor) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   const { id } = await params;
@@ -14,9 +14,9 @@ export async function GET(_request: Request, { params }: Context) {
   if (!document) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   try {
     const url = await signedObjectUrl(document.storageKey, { expiresIn: 60, filename: document.originalFilename });
-    const { ipAddress, userAgent } = describeRequest(_request.headers);
+    const { ipAddress, userAgent } = describeRequest(request.headers);
     await logAudit({ actorId: actor.admin.id, action: "MATTER_DOCUMENT_DOWNLOADED", entityType: "MatterDocument", entityId: document.id, ipAddress, userAgent });
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(new URL(url, request.url));
   } catch (error) {
     console.error("[legal-ops] secure document retrieval failed", error);
     return NextResponse.json({ error: "DOCUMENT_UNAVAILABLE" }, { status: 503 });
