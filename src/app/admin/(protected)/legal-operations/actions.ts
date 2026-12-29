@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { LegalStaffRole, MatterType } from "@prisma/client";
+import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 
@@ -89,4 +89,100 @@ export async function createLegalMatter(data: FormData) {
   revalidatePath("/admin/legal-operations");
   revalidatePath("/admin/legal-operations/matters");
   redirect("/admin/legal-operations/matters");
+}
+
+export async function createCourt(data: FormData) {
+  const current = await requirePermission("COURT_MANAGE");
+  const name = value(data, "name");
+  if (!name) throw new Error("Court name is required.");
+  const court = await db.court.create({ data: {
+    name, level: value(data, "level") || null, division: value(data, "division") || null,
+    city: value(data, "city") || null, state: value(data, "state") || null,
+    address: value(data, "address") || null, registryPhone: value(data, "registryPhone") || null,
+    registryEmail: value(data, "registryEmail") || null,
+  }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "COURT_CREATED", entityType: "Court", entityId: court.id }});
+  revalidatePath("/admin/legal-operations/courts");
+  redirect("/admin/legal-operations/courts");
+}
+
+export async function createJudge(data: FormData) {
+  const current = await requirePermission("COURT_MANAGE");
+  const fullName = value(data, "fullName");
+  if (!fullName) throw new Error("Judge name is required.");
+  const courtId = value(data, "courtId");
+  const judge = await db.judge.create({ data: {
+    fullName, title: value(data, "title") || null,
+    court: courtId ? { connect: { id: courtId } } : undefined,
+    notes: value(data, "notes") || null,
+  }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "JUDGE_CREATED", entityType: "Judge", entityId: judge.id }});
+  revalidatePath("/admin/legal-operations/courts");
+  redirect("/admin/legal-operations/courts");
+}
+
+export async function createDiaryEvent(data: FormData) {
+  const current = await requirePermission("DIARY_MANAGE");
+  const title = value(data, "title");
+  const eventType = value(data, "eventType");
+  const startsAt = new Date(value(data, "startsAt"));
+  if (!title || !Object.values(DiaryEventType).includes(eventType as DiaryEventType) || Number.isNaN(startsAt.getTime())) {
+    throw new Error("Provide a title, event type and valid start date/time.");
+  }
+  const endsRaw = value(data, "endsAt");
+  const reminderRaw = value(data, "reminderAt");
+  const matterId = value(data, "matterId");
+  const courtId = value(data, "courtId");
+  const judgeId = value(data, "judgeId");
+  const assignedStaffId = value(data, "assignedStaffId");
+  const event = await db.diaryEvent.create({ data: {
+    title, eventType: eventType as DiaryEventType, startsAt,
+    endsAt: endsRaw ? new Date(endsRaw) : null,
+    reminderAt: reminderRaw ? new Date(reminderRaw) : null,
+    description: value(data, "description") || null,
+    location: value(data, "location") || null,
+    courtroom: value(data, "courtroom") || null,
+    matter: matterId ? { connect: { id: matterId } } : undefined,
+    court: courtId ? { connect: { id: courtId } } : undefined,
+    judge: judgeId ? { connect: { id: judgeId } } : undefined,
+    assignedStaff: assignedStaffId ? { connect: { id: assignedStaffId } } : undefined,
+    createdBy: { connect: { id: current.admin.id }},
+  }});
+  if (event.matterId) await db.matterActivity.create({ data: { matterId: event.matterId, authorId: current.admin.id, activityType: "DIARY_EVENT_CREATED", summary: "Diary event created: " + title, details: event.startsAt.toISOString() }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "DIARY_EVENT_CREATED", entityType: "DiaryEvent", entityId: event.id }});
+  revalidatePath("/admin/legal-operations/diary");
+  redirect("/admin/legal-operations/diary");
+}
+
+export async function createMatterTask(data: FormData) {
+  const current = await requirePermission("TASK_MANAGE");
+  const title = value(data, "title");
+  if (!title) throw new Error("Task title is required.");
+  const dueRaw = value(data, "dueAt");
+  const matterId = value(data, "matterId");
+  const assignedStaffId = value(data, "assignedStaffId");
+  const task = await db.matterTask.create({ data: {
+    title, description: value(data, "description") || null,
+    priority: Object.values(TaskPriority).includes(value(data, "priority") as TaskPriority) ? value(data, "priority") as TaskPriority : "NORMAL",
+    dueAt: dueRaw ? new Date(dueRaw) : null,
+    matter: matterId ? { connect: { id: matterId } } : undefined,
+    assignedStaff: assignedStaffId ? { connect: { id: assignedStaffId } } : undefined,
+    createdBy: { connect: { id: current.admin.id }},
+  }});
+  if (task.matterId) await db.matterActivity.create({ data: { matterId: task.matterId, authorId: current.admin.id, activityType: "TASK_CREATED", summary: "Task created: " + title, details: task.dueAt?.toISOString() ?? null }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_TASK_CREATED", entityType: "MatterTask", entityId: task.id }});
+  revalidatePath("/admin/legal-operations/tasks");
+  redirect("/admin/legal-operations/tasks");
+}
+
+export async function updateMatterTaskStatus(data: FormData) {
+  const current = await requirePermission("TASK_MANAGE");
+  const id = value(data, "taskId");
+  const status = value(data, "status");
+  if (!id || !["TODO","IN_PROGRESS","BLOCKED","COMPLETED","CANCELLED"].includes(status)) throw new Error("Invalid task update.");
+  const task = await db.matterTask.update({ where: { id }, data: { status: status as "TODO" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "CANCELLED", completedAt: status === "COMPLETED" ? new Date() : null }});
+  if (task.matterId) await db.matterActivity.create({ data: { matterId: task.matterId, authorId: current.admin.id, activityType: "TASK_STATUS_CHANGED", summary: "Task status changed: " + task.title, details: status }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_TASK_STATUS_CHANGED", entityType: "MatterTask", entityId: task.id, metadata: { status }}});
+  revalidatePath("/admin/legal-operations/tasks");
+  redirect("/admin/legal-operations/tasks");
 }
