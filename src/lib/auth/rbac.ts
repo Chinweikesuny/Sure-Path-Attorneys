@@ -89,6 +89,11 @@ export const PERMISSIONS = [
   // gated by `requireAdmin()` (any ACTIVE administrator) because a password is
   // personal to the administrator themselves — never managed by another admin.
   "SECURITY_MANAGE",
+  // Legal operations: client and matter information is restricted to the administrator tier.
+  "LEGAL_STAFF_VIEW", "LEGAL_STAFF_MANAGE",
+  "CLIENT_VIEW", "CLIENT_MANAGE",
+  "MATTER_VIEW", "MATTER_MANAGE",
+  "COURT_VIEW", "COURT_MANAGE",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -212,6 +217,10 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ADMIN_INVITE",
     "AUDIT_VIEW",
     "SECURITY_MANAGE",
+    "LEGAL_STAFF_VIEW", "LEGAL_STAFF_MANAGE",
+    "CLIENT_VIEW", "CLIENT_MANAGE",
+    "MATTER_VIEW", "MATTER_MANAGE",
+    "COURT_VIEW", "COURT_MANAGE",
   ],
   EDITOR: [...CONTENT_NON_DESTRUCTIVE, ...TAXONOMY_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW", "SECURITY_MANAGE"],
 };
