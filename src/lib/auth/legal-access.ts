@@ -86,7 +86,8 @@ async function resolveLegalAccess(current: CurrentAdmin): Promise<LegalAccessCon
   if (current.admin.role === "SUPER_ADMIN") {
     return { ...current, legalStaff: null, legalRole: "SUPER_ADMIN", permissions: SUPER_ADMIN_PERMISSIONS };
   }
-  if (current.admin.role !== "ADMIN") return null;
+  // LEGAL_USER has no CMS grants. ADMIN remains supported for existing firm administrators.
+  if (current.admin.role !== "ADMIN" && current.admin.role !== "LEGAL_USER") return null;
 
   const legalStaff = await db.legalStaff.findUnique({ where: { adminUserId: current.admin.id } });
   if (!legalStaff || legalStaff.status !== "ACTIVE") return null;
