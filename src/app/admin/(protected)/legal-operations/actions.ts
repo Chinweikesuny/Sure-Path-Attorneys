@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority, MatterPartyRole, MatterStatus } from "@prisma/client";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
 
 function parseLocalDateTime(raw: string): Date | null {
   if (!raw) return null;
@@ -24,7 +24,7 @@ function value(data: FormData, key: string) {
 }
 
 export async function createLegalStaff(data: FormData) {
-  const current = await requirePermission("LEGAL_STAFF_MANAGE");
+  const current = await requireLegalPermission("LEGAL_STAFF_MANAGE");
   const firstName = value(data, "firstName");
   const lastName = value(data, "lastName");
   const jobTitle = value(data, "jobTitle");
@@ -50,7 +50,7 @@ export async function createLegalStaff(data: FormData) {
 }
 
 export async function createLegalClient(data: FormData) {
-  const current = await requirePermission("CLIENT_MANAGE");
+  const current = await requireLegalPermission("CLIENT_MANAGE");
   const name = value(data, "name");
   if (!name) throw new Error("Client name is required.");
   const client = await db.client.create({
@@ -74,7 +74,7 @@ export async function createLegalClient(data: FormData) {
 }
 
 export async function createLegalMatter(data: FormData) {
-  const current = await requirePermission("MATTER_MANAGE");
+  const current = await requireLegalPermission("MATTER_MANAGE");
   const referenceNumber = value(data, "referenceNumber");
   const title = value(data, "title");
   const matterType = value(data, "matterType");
@@ -109,7 +109,7 @@ export async function createLegalMatter(data: FormData) {
 }
 
 export async function createCourt(data: FormData) {
-  const current = await requirePermission("COURT_MANAGE");
+  const current = await requireLegalPermission("COURT_MANAGE");
   const name = value(data, "name");
   if (!name) throw new Error("Court name is required.");
   const court = await db.court.create({ data: {
@@ -124,7 +124,7 @@ export async function createCourt(data: FormData) {
 }
 
 export async function createJudge(data: FormData) {
-  const current = await requirePermission("COURT_MANAGE");
+  const current = await requireLegalPermission("COURT_MANAGE");
   const fullName = value(data, "fullName");
   if (!fullName) throw new Error("Judge name is required.");
   const courtId = value(data, "courtId");
@@ -139,7 +139,7 @@ export async function createJudge(data: FormData) {
 }
 
 export async function createDiaryEvent(data: FormData) {
-  const current = await requirePermission("DIARY_MANAGE");
+  const current = await requireLegalPermission("DIARY_MANAGE");
   const title = value(data, "title");
   const eventType = value(data, "eventType");
   const startsAt = parseLocalDateTime(value(data, "startsAt"));
@@ -149,6 +149,7 @@ export async function createDiaryEvent(data: FormData) {
   const endsRaw = value(data, "endsAt");
   const reminderRaw = value(data, "reminderAt");
   const matterId = value(data, "matterId");
+  if (matterId) await requireLegalPermission("DIARY_MANAGE", { matterId });
   const courtId = value(data, "courtId");
   const judgeId = value(data, "judgeId");
   const assignedStaffId = value(data, "assignedStaffId");
@@ -172,11 +173,12 @@ export async function createDiaryEvent(data: FormData) {
 }
 
 export async function createMatterTask(data: FormData) {
-  const current = await requirePermission("TASK_MANAGE");
+  const current = await requireLegalPermission("TASK_MANAGE");
   const title = value(data, "title");
   if (!title) throw new Error("Task title is required.");
   const dueRaw = value(data, "dueAt");
   const matterId = value(data, "matterId");
+  if (matterId) await requireLegalPermission("TASK_MANAGE", { matterId });
   const assignedStaffId = value(data, "assignedStaffId");
   const task = await db.matterTask.create({ data: {
     title, description: value(data, "description") || null,
@@ -193,10 +195,13 @@ export async function createMatterTask(data: FormData) {
 }
 
 export async function updateMatterTaskStatus(data: FormData) {
-  const current = await requirePermission("TASK_MANAGE");
+  const current = await requireLegalPermission("TASK_MANAGE");
   const id = value(data, "taskId");
   const status = value(data, "status");
   if (!id || !["TODO","IN_PROGRESS","BLOCKED","COMPLETED","CANCELLED"].includes(status)) throw new Error("Invalid task update.");
+  const existingTask = await db.matterTask.findUnique({ where: { id }, select: { id: true, matterId: true } });
+  if (!existingTask) throw new Error("Task not found.");
+  await requireLegalPermission("TASK_MANAGE", { matterId: existingTask.matterId ?? undefined });
   const task = await db.matterTask.update({ where: { id }, data: { status: status as "TODO" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "CANCELLED", completedAt: status === "COMPLETED" ? new Date() : null }});
   if (task.matterId) await db.matterActivity.create({ data: { matterId: task.matterId, authorId: current.admin.id, activityType: "TASK_STATUS_CHANGED", summary: "Task status changed: " + task.title, details: status }});
   await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_TASK_STATUS_CHANGED", entityType: "MatterTask", entityId: task.id, metadata: { status }}});
@@ -205,11 +210,12 @@ export async function updateMatterTaskStatus(data: FormData) {
 }
 
 export async function addMatterNote(data: FormData) {
-  const current = await requirePermission("ACTIVITY_MANAGE");
+  const current = await requireLegalPermission("ACTIVITY_MANAGE");
   const matterId = value(data, "matterId");
   const summary = value(data, "summary");
   const details = value(data, "details");
   if (!matterId || !summary) throw new Error("A matter and activity summary are required.");
+  await requireLegalPermission("ACTIVITY_MANAGE", { matterId });
   const activity = await db.matterActivity.create({ data: {
     matterId, authorId: current.admin.id, activityType: "NOTE",
     summary, details: details || null,
@@ -220,11 +226,12 @@ export async function addMatterNote(data: FormData) {
 }
 
 export async function assignMatterStaff(data: FormData) {
-  const current = await requirePermission("MATTER_MANAGE");
+  const current = await requireLegalPermission("MATTER_MANAGE");
   const matterId = value(data, "matterId");
   const staffId = value(data, "staffId");
   const isLead = value(data, "isLead") === "on";
   if (!matterId || !staffId) throw new Error("Select a matter and staff member.");
+  await requireLegalPermission("MATTER_MANAGE", { matterId });
   const staff = await db.legalStaff.findUnique({ where: { id: staffId }, select: { id: true, status: true } });
   if (!staff || staff.status !== "ACTIVE") throw new Error("Only active staff can be assigned to a matter.");
   await db.$transaction(async (tx) => {
@@ -243,11 +250,12 @@ export async function assignMatterStaff(data: FormData) {
 }
 
 export async function addMatterParty(data: FormData) {
-  const current = await requirePermission("MATTER_MANAGE");
+  const current = await requireLegalPermission("MATTER_MANAGE");
   const matterId = value(data, "matterId");
   const name = value(data, "name");
   const role = value(data, "role");
   if (!matterId || !name || !Object.values(MatterPartyRole).includes(role as MatterPartyRole)) throw new Error("Provide the party name and role.");
+  await requireLegalPermission("MATTER_MANAGE", { matterId });
   const party = await db.matterParty.create({ data: {
     matterId, name, role: role as MatterPartyRole,
     counselName: value(data, "counselName") || null,
@@ -260,11 +268,12 @@ export async function addMatterParty(data: FormData) {
 }
 
 export async function updateMatterRecord(data: FormData) {
-  const current = await requirePermission("MATTER_MANAGE");
+  const current = await requireLegalPermission("MATTER_MANAGE");
   const matterId = value(data, "matterId");
   const title = value(data, "title");
   const status = value(data, "status");
   if (!matterId || !title || !Object.values(MatterStatus).includes(status as MatterStatus)) throw new Error("Complete the required matter fields.");
+  await requireLegalPermission("MATTER_MANAGE", { matterId });
   const filingDate = parseDateOnly(value(data, "filingDate"));
   const limitationDate = parseDateOnly(value(data, "limitationDate"));
   const matter = await db.matter.update({ where: { id: matterId }, data: {
