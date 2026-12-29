@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/rbac";
-import { addMatterNote, assignMatterStaff, addMatterParty } from "../actions";
+import { addMatterNote, assignMatterStaff, addMatterParty } from "../../actions";
 import { MatterPartyRole, MatterStatus } from "@prisma/client";
 import { updateMatterRecord } from "../actions";
 import { MatterDocumentUpload } from "@/components/admin/legal-operations/matter-document-upload";
