@@ -2,13 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority, MatterPartyRole } from "@prisma/client";
+import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority, MatterPartyRole, MatterStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 
 function parseLocalDateTime(raw: string): Date | null {
   if (!raw) return null;
   const date = new Date(raw.length === 16 ? raw + ":00+01:00" : raw + "+01:00");
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function parseDateOnly(raw: string): Date | null {
+  if (!raw) return null;
+  const date = new Date(raw + "T00:00:00+01:00");
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
@@ -77,12 +83,16 @@ export async function createLegalMatter(data: FormData) {
   }
   const clientId = value(data, "clientId");
   const courtId = value(data, "courtId");
+  const filingDate = parseDateOnly(value(data, "filingDate"));
+  const limitationDate = parseDateOnly(value(data, "limitationDate"));
   const matter = await db.matter.create({
     data: {
       referenceNumber, title, matterType: matterType as MatterType,
       description: value(data, "description") || null,
       areaOfLaw: value(data, "areaOfLaw") || null,
       suitNumber: value(data, "suitNumber") || null,
+      filingDate,
+      limitationDate,
       opposingPartySummary: value(data, "opposingPartySummary") || null,
       opposingCounsel: value(data, "opposingCounsel") || null,
       client: clientId ? { connect: { id: clientId } } : undefined,
@@ -91,6 +101,7 @@ export async function createLegalMatter(data: FormData) {
       status: "INTAKE",
     },
   });
+  await db.matterActivity.create({ data: { matterId: matter.id, authorId: current.admin.id, activityType: "MATTER_CREATED", summary: "Matter registered: " + matter.title, details: matter.referenceNumber }});
   await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_CREATED", entityType: "Matter", entityId: matter.id, metadata: { referenceNumber: matter.referenceNumber, matterType: matter.matterType } } });
   revalidatePath("/admin/legal-operations");
   revalidatePath("/admin/legal-operations/matters");
@@ -245,5 +256,28 @@ export async function addMatterParty(data: FormData) {
   await db.matterActivity.create({ data: { matterId, authorId: current.admin.id, activityType: "PARTY_ADDED", summary: "Party added: " + name, details: role }});
   await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_PARTY_ADDED", entityType: "MatterParty", entityId: party.id }});
   revalidatePath("/admin/legal-operations/matters/" + matterId);
+  redirect("/admin/legal-operations/matters/" + matterId);
+}
+
+export async function updateMatterRecord(data: FormData) {
+  const current = await requirePermission("MATTER_MANAGE");
+  const matterId = value(data, "matterId");
+  const title = value(data, "title");
+  const status = value(data, "status");
+  if (!matterId || !title || !Object.values(MatterStatus).includes(status as MatterStatus)) throw new Error("Complete the required matter fields.");
+  const filingDate = parseDateOnly(value(data, "filingDate"));
+  const limitationDate = parseDateOnly(value(data, "limitationDate"));
+  const matter = await db.matter.update({ where: { id: matterId }, data: {
+    title, status: status as MatterStatus,
+    suitNumber: value(data, "suitNumber") || null,
+    areaOfLaw: value(data, "areaOfLaw") || null,
+    filingDate, limitationDate,
+    dateConcluded: status === "CONCLUDED" ? new Date() : null,
+    archivedAt: status === "ARCHIVED" ? new Date() : null,
+  }});
+  await db.matterActivity.create({ data: { matterId, authorId: current.admin.id, activityType: "MATTER_UPDATED", summary: "Matter details updated", details: "Status: " + matter.status + "; suit number: " + (matter.suitNumber ?? "not recorded") }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_UPDATED", entityType: "Matter", entityId: matterId, metadata: { status: matter.status, suitNumber: matter.suitNumber } }});
+  revalidatePath("/admin/legal-operations/matters/" + matterId);
+  revalidatePath("/admin/legal-operations/matters");
   redirect("/admin/legal-operations/matters/" + matterId);
 }
