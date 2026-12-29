@@ -6,12 +6,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 
 const links = [
-  ["Staff Directory", "Internal personnel records and professional roles.", "/admin/legal-operations/staff", "LEGAL_STAFF_VIEW"],
-  ["Clients", "Client identities and contact records.", "/admin/legal-operations/clients", "CLIENT_VIEW"],
-  ["Matters", "Litigation, arbitration, advisory and transactional engagements.", "/admin/legal-operations/matters", "MATTER_VIEW"],
-  ["Courts & Judges", "Reusable court, division and judicial officer records.", "/admin/legal-operations/courts", "COURT_VIEW"],
-  ["Court Diary", "Hearings, mentions and procedural deadlines.", "/admin/legal-operations/diary", "DIARY_VIEW"],
-  ["Tasks & Assignments", "Work allocation and due-date tracking.", "/admin/legal-operations/tasks", "TASK_VIEW"],
+  { title: "Staff Directory", description: "Internal personnel records and professional roles.", href: "/admin/legal-operations/staff", permission: "LEGAL_STAFF_VIEW" },
+  { title: "Clients", description: "Client identities and contact records.", href: "/admin/legal-operations/clients", permission: "CLIENT_VIEW" },
+  { title: "Matters", description: "Litigation, arbitration, advisory and transactional engagements.", href: "/admin/legal-operations/matters", permission: "MATTER_VIEW" },
+  { title: "Courts & Judges", description: "Reusable court, division and judicial officer records.", href: "/admin/legal-operations/courts", permission: "COURT_VIEW" },
+  { title: "Court Diary", description: "Hearings, mentions and procedural deadlines.", href: "/admin/legal-operations/diary", permission: "DIARY_VIEW" },
+  { title: "Tasks & Assignments", description: "Work allocation and due-date tracking.", href: "/admin/legal-operations/tasks", permission: "TASK_VIEW" },
 ] as const;
 
 export default async function LegalOperationsPage() {
@@ -28,6 +28,16 @@ export default async function LegalOperationsPage() {
     hasLegalPermission(current, "DIARY_VIEW") ? db.diaryEvent.count({ where: { AND: [{ startsAt: { gte: new Date() }, status: "SCHEDULED" }, diaryScopeWhere(current)] } }) : Promise.resolve(null),
     hasLegalPermission(current, "TASK_VIEW") ? db.matterTask.count({ where: { AND: [{ status: { in: ["TODO", "IN_PROGRESS", "BLOCKED"] } }, taskScopeWhere(current)] } }) : Promise.resolve(null),
   ]);
+  const metrics = [
+    ...(hasLegalPermission(current, "LEGAL_STAFF_VIEW") ? [["Active staff", staff] as const] : []),
+    ...(hasLegalPermission(current, "CLIENT_VIEW") ? [["Clients", clients] as const] : []),
+    ["Accessible matters", matters] as const,
+    ["Active matters", activeMatters] as const,
+    ...(hasLegalPermission(current, "COURT_VIEW") ? [["Courts", courts] as const] : []),
+    ...(hasLegalPermission(current, "DIARY_VIEW") ? [["Upcoming diary", upcomingDiary] as const] : []),
+    ...(hasLegalPermission(current, "TASK_VIEW") ? [["Open tasks", openTasks] as const] : []),
+  ];
+  const visibleLinks = links.filter((item) => hasLegalPermission(current, item.permission));
   const recent = await db.matter.findMany({
     where: matterWhere, take: 6, orderBy: { updatedAt: "desc" },
     select: { id: true, referenceNumber: true, title: true, status: true, matterType: true, client: { select: { name: true } } },
