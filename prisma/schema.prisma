@@ -152,6 +152,51 @@ enum MatterStatus {
   ARCHIVED
 }
 
+
+enum DiaryEventType {
+  HEARING
+  MENTION
+  RULING
+  JUDGMENT
+  FILING_DEADLINE
+  MEETING
+  CLIENT_CONFERENCE
+  ARBITRATION_SESSION
+  MEDIATION_SESSION
+  OTHER
+}
+enum DiaryEventStatus {
+  SCHEDULED
+  COMPLETED
+  ADJOURNED
+  CANCELLED
+}
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+  CANCELLED
+}
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+enum MatterDocumentType {
+  COURT_PROCESS
+  COURT_ORDER
+  EVIDENCE
+  CORRESPONDENCE
+  CLIENT_DOCUMENT
+  LEGAL_OPINION
+  AGREEMENT
+  PLEADING
+  BRIEF
+  OTHER
+}
+
 enum MatterPartyRole {
   CLIENT
   CLAIMANT
@@ -672,6 +717,8 @@ model LegalStaff {
   adminUserId String? @unique
   adminUser AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
   matterAssignments MatterAssignment[]
+  diaryAssignments DiaryEvent[] @relation("DiaryEventStaffAssignee")
+  assignedMatterTasks MatterTask[] @relation("MatterTaskStaffAssignee")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([lastName, firstName])
@@ -692,6 +739,7 @@ model Client {
   contactPerson String?
   notes String?
   matters Matter[]
+  diaryEvents DiaryEvent[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([name])
@@ -761,6 +809,10 @@ model Matter {
   archivedAt DateTime?
   assignments MatterAssignment[]
   parties MatterParty[]
+  diaryEvents DiaryEvent[]
+  tasks MatterTask[]
+  activities MatterActivity[]
+  documents MatterDocument[]
   createdById String?
   createdBy AdminUser? @relation("MatterCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
@@ -771,6 +823,100 @@ model Matter {
   @@index([courtId, suitNumber])
   @@index([dateOpened])
   @@map("matters")
+}
+
+
+model DiaryEvent {
+  id String @id @default(cuid())
+  title String
+  description String?
+  eventType DiaryEventType
+  status DiaryEventStatus @default(SCHEDULED)
+  startsAt DateTime
+  endsAt DateTime?
+  allDay Boolean @default(false)
+  location String?
+  courtroom String?
+  reminderAt DateTime?
+  matterId String?
+  matter Matter? @relation(fields: [matterId], references: [id], onDelete: SetNull)
+  courtId String?
+  court Court? @relation(fields: [courtId], references: [id], onDelete: SetNull)
+  judgeId String?
+  judge Judge? @relation(fields: [judgeId], references: [id], onDelete: SetNull)
+  assignedStaffId String?
+  assignedStaff LegalStaff? @relation("DiaryEventStaffAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy AdminUser? @relation("DiaryEventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([startsAt, status])
+  @@index([matterId, startsAt])
+  @@index([assignedStaffId, startsAt])
+  @@index([courtId, startsAt])
+  @@map("diary_events")
+}
+
+model MatterTask {
+  id String @id @default(cuid())
+  title String
+  description String?
+  status TaskStatus @default(TODO)
+  priority TaskPriority @default(NORMAL)
+  dueAt DateTime?
+  completedAt DateTime?
+  matterId String?
+  matter Matter? @relation(fields: [matterId], references: [id], onDelete: SetNull)
+  assignedStaffId String?
+  assignedStaff LegalStaff? @relation("MatterTaskStaffAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  assignedAdminId String?
+  assignedAdmin AdminUser? @relation("MatterTaskAdminAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy AdminUser? @relation("MatterTaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, dueAt])
+  @@index([assignedStaffId, status, dueAt])
+  @@index([assignedAdminId, status, dueAt])
+  @@index([matterId, dueAt])
+  @@map("matter_tasks")
+}
+
+model MatterActivity {
+  id String @id @default(cuid())
+  matterId String
+  matter Matter @relation(fields: [matterId], references: [id], onDelete: Cascade)
+  authorId String?
+  author AdminUser? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  activityType String
+  summary String
+  details String?
+  occurredAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  @@index([matterId, occurredAt])
+  @@index([authorId, occurredAt])
+  @@map("matter_activities")
+}
+
+model MatterDocument {
+  id String @id @default(cuid())
+  matterId String
+  matter Matter @relation(fields: [matterId], references: [id], onDelete: Cascade)
+  title String
+  documentType MatterDocumentType @default(OTHER)
+  description String?
+  storageKey String
+  originalFilename String
+  mimeType String?
+  sizeBytes BigInt?
+  visibility MediaVisibility @default(PRIVATE)
+  uploadedById String?
+  uploadedBy AdminUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([matterId, documentType, createdAt])
+  @@index([uploadedById, createdAt])
+  @@map("matter_documents")
 }
 
 model MatterAssignment {
@@ -829,6 +975,11 @@ model AdminUser {
   adminNotifications AdminNotification[] @relation("AdminNotifications")
   legalStaffProfile LegalStaff?
   createdMatters Matter[] @relation("MatterCreator")
+  createdDiaryEvents DiaryEvent[] @relation("DiaryEventCreator")
+  createdTasks MatterTask[] @relation("MatterTaskCreator")
+  assignedTasks MatterTask[] @relation("MatterTaskAdminAssignee")
+  matterActivities MatterActivity[]
+  uploadedMatterDocuments MatterDocument[]
 
   @@index([status, role])
   @@map("admin_users")
