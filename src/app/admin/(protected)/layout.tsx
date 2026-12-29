@@ -25,7 +25,7 @@ export default async function ProtectedAdminLayout({
   children: ReactNode;
 }) {
   const current = await requireAdmin();
-  const legalStaff = current.admin.role === "ADMIN"
+  const legalStaff = current.admin.role === "ADMIN" || current.admin.role === "LEGAL_USER"
     ? await db.legalStaff.findUnique({ where: { adminUserId: current.admin.id }, select: { role: true, status: true } })
     : null;
   const legalRole = current.admin.role === "SUPER_ADMIN"
