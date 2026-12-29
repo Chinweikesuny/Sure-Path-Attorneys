@@ -7,7 +7,7 @@ import { addMatterNote } from "../actions";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 type Context = { params: Promise<{ id: string }> };
-function date(value: Date | null | undefined) { return value ? value.toLocaleString("en-NG",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"; }
+function date(value: Date | null | undefined) { return value ? value.toLocaleString("en-NG",{timeZone:"Africa/Lagos",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"; }
 export default async function MatterDetailPage({params}:Context) {
   const current=await requirePermission("MATTER_VIEW");
   const {id}=await params;
