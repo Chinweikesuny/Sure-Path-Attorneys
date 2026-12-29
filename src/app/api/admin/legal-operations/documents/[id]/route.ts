@@ -1,0 +1,21 @@
+import { NextResponse } from "next/server";
+import { assertPermission } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { signedObjectUrl } from "@/lib/storage";
+
+export const runtime = "nodejs";
+type Context = { params: Promise<{ id: string }> };
+export async function GET(_request: Request, { params }: Context) {
+  const actor = await assertPermission("DOCUMENT_VIEW");
+  if (!actor) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  const { id } = await params;
+  const document = await db.matterDocument.findUnique({ where: { id }, select: { id: true, storageKey: true, originalFilename: true } });
+  if (!document) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  try {
+    const url = await signedObjectUrl(document.storageKey, { expiresIn: 60, filename: document.originalFilename });
+    return NextResponse.redirect(url);
+  } catch (error) {
+    console.error("[legal-ops] secure document retrieval failed", error);
+    return NextResponse.json({ error: "DOCUMENT_UNAVAILABLE" }, { status: 503 });
+  }
+}
