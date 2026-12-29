@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/session";
+import { db } from "@/lib/db";
 import { navGroupsForRole } from "@/lib/admin-nav";
 import { countUnreadNotifications } from "@/lib/notifications/service";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -24,7 +25,13 @@ export default async function ProtectedAdminLayout({
   children: ReactNode;
 }) {
   const current = await requireAdmin();
-  const groups = navGroupsForRole(current.admin.role);
+  const legalStaff = current.admin.role === "ADMIN"
+    ? await db.legalStaff.findUnique({ where: { adminUserId: current.admin.id }, select: { role: true, status: true } })
+    : null;
+  const legalRole = current.admin.role === "SUPER_ADMIN"
+    ? "SUPER_ADMIN"
+    : legalStaff?.status === "ACTIVE" ? legalStaff.role : null;
+  const groups = navGroupsForRole(current.admin.role, legalRole);
   const unreadCount = await countUnreadNotifications(current.admin.id);
 
   return (
