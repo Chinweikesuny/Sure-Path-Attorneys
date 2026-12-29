@@ -49,6 +49,37 @@ export async function createLegalStaff(data: FormData) {
   redirect("/admin/legal-operations/staff");
 }
 
+
+export async function linkLegalStaffAccount(data: FormData) {
+  const current = await requireLegalPermission("LEGAL_STAFF_MANAGE");
+  const staffId = value(data, "staffId");
+  if (!staffId) throw new Error("Select a staff record.");
+  const staff = await db.legalStaff.findUnique({ where: { id: staffId } });
+  if (!staff || !staff.workEmail) throw new Error("A work email is required before linking an account.");
+  if (staff.adminUserId) throw new Error("This staff record is already linked to an account.");
+
+  const account = await db.adminUser.findUnique({ where: { email: staff.workEmail.toLowerCase() } });
+  if (!account || account.role !== "ADMIN" || account.status !== "ACTIVE" || account.userId === null) {
+    throw new Error("An active administrator account with the same work email must exist before linking.");
+  }
+  const existingLink = await db.legalStaff.findUnique({ where: { adminUserId: account.id }, select: { id: true } });
+  if (existingLink) throw new Error("This administrator account is already linked to another staff record.");
+
+  await db.legalStaff.update({ where: { id: staff.id }, data: { adminUserId: account.id } });
+  await db.auditLog.create({
+    data: {
+      actorId: current.admin.id,
+      action: "LEGAL_STAFF_ACCOUNT_LINKED",
+      entityType: "LegalStaff",
+      entityId: staff.id,
+      metadata: { adminUserId: account.id, email: account.email },
+    },
+  });
+  revalidatePath("/admin/legal-operations");
+  revalidatePath("/admin/legal-operations/staff");
+  redirect("/admin/legal-operations/staff");
+}
+
 export async function createLegalClient(data: FormData) {
   const current = await requireLegalPermission("CLIENT_MANAGE");
   const name = value(data, "name");
