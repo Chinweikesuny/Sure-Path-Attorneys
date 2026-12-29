@@ -56,7 +56,7 @@ export async function linkLegalStaffAccount(data: FormData) {
   const adminUserId = value(data, "adminUserId");
   if (!staffId) throw new Error("Select a staff record.");
 
-  const staff = await db.legalStaff.findUnique({ where: { id: staffId }, select: { id: true } });
+  const staff = await db.legalStaff.findUnique({ where: { id: staffId }, select: { id: true, workEmail: true } });
   if (!staff) throw new Error("Staff record not found.");
 
   let linkedAccountId: string | null = null;
@@ -67,6 +67,9 @@ export async function linkLegalStaffAccount(data: FormData) {
     });
     if (!account || account.role !== "LEGAL_USER" || !["ACTIVE", "INVITED"].includes(account.status)) {
       throw new Error("Only active or invited Legal User accounts may be linked.");
+    }
+    if (!staff.workEmail || staff.workEmail.trim().toLowerCase() !== account.email.trim().toLowerCase()) {
+      throw new Error("The login email must match the staff record work email.");
     }
     const existingProfile = await db.legalStaff.findFirst({
       where: { adminUserId: account.id, id: { not: staffId } },
