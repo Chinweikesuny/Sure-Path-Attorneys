@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
-import { hasPermission } from "@/lib/auth/rbac";
+import { requireLegalPermission, hasLegalPermission } from "@/lib/auth/legal-access";
 import { addMatterNote, assignMatterStaff, addMatterParty } from "../../actions";
 import { MatterPartyRole, MatterStatus } from "@prisma/client";
 import { updateMatterRecord } from "../actions";
@@ -12,8 +11,8 @@ export const metadata = { robots: { index: false, follow: false } };
 type Context = { params: Promise<{ id: string }> };
 function date(value: Date | null | undefined) { return value ? value.toLocaleString("en-NG",{timeZone:"Africa/Lagos",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"; }
 export default async function MatterDetailPage({params}:Context) {
-  const current=await requirePermission("MATTER_VIEW");
   const {id}=await params;
+  const current=await requireLegalPermission("MATTER_VIEW", { matterId: id });
   const matter=await db.matter.findUnique({where:{id},include:{
     client:true,court:true,judge:true,parties:{orderBy:{createdAt:"asc"}},
     assignments:{include:{staff:true},orderBy:{assignedAt:"asc"}},
@@ -23,10 +22,10 @@ export default async function MatterDetailPage({params}:Context) {
     documents:{orderBy:{createdAt:"desc"},select:{id:true,title:true,documentType:true,originalFilename:true,createdAt:true}},
   }});
   if(!matter) notFound();
-  const canUploadDocuments=hasPermission(current.admin.role,"DOCUMENT_MANAGE");
-  const canManageMatter=hasPermission(current.admin.role,"MATTER_MANAGE");
+  const canUploadDocuments=hasLegalPermission(current,"DOCUMENT_MANAGE");
+  const canManageMatter=hasLegalPermission(current,"MATTER_MANAGE");
   const availableStaff=canManageMatter?await db.legalStaff.findMany({where:{status:"ACTIVE"},orderBy:{lastName:"asc"},select:{id:true,firstName:true,lastName:true}}):[];
-  const canNote=hasPermission(current.admin.role,"ACTIVITY_MANAGE");
+  const canNote=hasLegalPermission(current,"ACTIVITY_MANAGE");
   return <div className="mx-auto w-full max-w-6xl space-y-7">
     <div><Link href="/admin/legal-operations/matters" className="text-sm text-ink-soft">← Matters</Link><div className="mt-3 flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-widest text-gold-700">{matter.referenceNumber}</p><h1 className="mt-2 font-serif text-3xl text-navy-900">{matter.title}</h1><p className="mt-2 text-sm text-ink-soft">{matter.matterType.replaceAll("_"," ")} · {matter.status.replaceAll("_"," ")}</p></div><span className="rounded-full bg-sand px-3 py-1 text-xs text-ink-soft">{matter.status.replaceAll("_"," ")}</span></div></div>
     {canManageMatter&&<section className="rounded-xl border border-line bg-paper"><div className="border-b border-line px-5 py-4"><h2 className="font-serif text-xl text-navy-900">Update matter record</h2></div><form action={updateMatterRecord} className="grid gap-4 p-5 sm:grid-cols-2"><input type="hidden" name="matterId" value={matter.id}/><label className="text-sm text-ink-soft sm:col-span-2">Matter title *<input name="title" required defaultValue={matter.title} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label><label className="text-sm text-ink-soft">Matter status<select name="status" defaultValue={matter.status} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink">{Object.values(MatterStatus).map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select></label><label className="text-sm text-ink-soft">Suit / proceeding number<input name="suitNumber" defaultValue={matter.suitNumber??""} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label><label className="text-sm text-ink-soft">Filing date<input name="filingDate" type="date" defaultValue={matter.filingDate?new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(matter.filingDate):""} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label><label className="text-sm text-ink-soft">Limitation / critical date<input name="limitationDate" type="date" defaultValue={matter.limitationDate?new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(matter.limitationDate):""} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label><label className="text-sm text-ink-soft sm:col-span-2">Area of law<input name="areaOfLaw" defaultValue={matter.areaOfLaw??""} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label><div className="sm:col-span-2 flex justify-end"><button className="rounded-lg bg-navy-900 px-4 py-2 text-sm text-white">Save matter changes</button></div></form></section>}
