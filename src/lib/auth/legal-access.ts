@@ -7,53 +7,12 @@ import { requireAdmin, assertAdmin, type CurrentAdmin } from "@/lib/auth/session
 import { db } from "@/lib/db";
 
 /**
- * Legal Operations access is deliberately separate from CMS AdminRole.
- * An active CMS ADMIN must also have an active, linked LegalStaff record.
- * SUPER_ADMIN remains the emergency firm-wide administrator.
+ * Legal Operations access is separate from CMS AdminRole. A Legal User must
+ * have an active, linked LegalStaff record; SUPER_ADMIN is the emergency
+ * firm-wide administrator.
  */
-export const LEGAL_ROLE_PERMISSIONS: Record<LegalStaffRole, readonly Permission[]> = {
-  MANAGING_PARTNER: [
-    "LEGAL_STAFF_VIEW", "LEGAL_STAFF_MANAGE", "CLIENT_VIEW", "CLIENT_MANAGE",
-    "MATTER_VIEW", "MATTER_MANAGE", "COURT_VIEW", "COURT_MANAGE",
-    "DIARY_VIEW", "DIARY_MANAGE", "TASK_VIEW", "TASK_MANAGE",
-    "ACTIVITY_VIEW", "ACTIVITY_MANAGE", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
-  ],
-  PARTNER: [
-    "LEGAL_STAFF_VIEW", "LEGAL_STAFF_MANAGE", "CLIENT_VIEW", "CLIENT_MANAGE",
-    "MATTER_VIEW", "MATTER_MANAGE", "COURT_VIEW", "COURT_MANAGE",
-    "DIARY_VIEW", "DIARY_MANAGE", "TASK_VIEW", "TASK_MANAGE",
-    "ACTIVITY_VIEW", "ACTIVITY_MANAGE", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
-  ],
-  SENIOR_ASSOCIATE: [
-    "MATTER_VIEW", "COURT_VIEW", "DIARY_VIEW", "DIARY_MANAGE",
-    "TASK_VIEW", "TASK_MANAGE", "ACTIVITY_VIEW", "ACTIVITY_MANAGE",
-    "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
-  ],
-  ASSOCIATE: [
-    "MATTER_VIEW", "COURT_VIEW", "DIARY_VIEW", "DIARY_MANAGE",
-    "TASK_VIEW", "TASK_MANAGE", "ACTIVITY_VIEW", "ACTIVITY_MANAGE",
-    "DOCUMENT_VIEW",
-  ],
-  JUNIOR_ASSOCIATE: [
-    "MATTER_VIEW", "COURT_VIEW", "DIARY_VIEW", "TASK_VIEW",
-    "ACTIVITY_VIEW", "DOCUMENT_VIEW",
-  ],
-  TRAINEE: [
-    "MATTER_VIEW", "COURT_VIEW", "DIARY_VIEW", "TASK_VIEW",
-    "ACTIVITY_VIEW", "DOCUMENT_VIEW",
-  ],
-  PARALEGAL: [
-    "MATTER_VIEW", "COURT_VIEW", "DIARY_VIEW", "DIARY_MANAGE",
-    "TASK_VIEW", "TASK_MANAGE", "ACTIVITY_VIEW", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
-  ],
-  LEGAL_SECRETARY: [
-    "MATTER_VIEW", "COURT_VIEW", "DIARY_VIEW", "DIARY_MANAGE",
-    "TASK_VIEW", "TASK_MANAGE", "DOCUMENT_VIEW",
-  ],
-  ADMINISTRATIVE: ["COURT_VIEW"],
-  FINANCE: [],
-  OTHER: [],
-};
+export { LEGAL_ROLE_PERMISSIONS, legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
+import { LEGAL_ROLE_PERMISSIONS, legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
 
 export type LegalAccessContext = CurrentAdmin & {
   legalStaff: LegalStaff | null;
@@ -68,9 +27,6 @@ const SUPER_ADMIN_PERMISSIONS: readonly Permission[] = [
   "ACTIVITY_VIEW", "ACTIVITY_MANAGE", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
 ];
 
-export function legalRoleHasPermission(role: LegalStaffRole, permission: Permission): boolean {
-  return LEGAL_ROLE_PERMISSIONS[role].includes(permission);
-}
 
 export function hasLegalPermission(current: LegalAccessContext, permission: Permission): boolean {
   return current.permissions.includes(permission);
