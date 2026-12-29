@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority } from "@prisma/client";
+import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority, MatterPartyRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 
@@ -204,6 +204,46 @@ export async function addMatterNote(data: FormData) {
     summary, details: details || null,
   }});
   await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_NOTE_ADDED", entityType: "MatterActivity", entityId: activity.id }});
+  revalidatePath("/admin/legal-operations/matters/" + matterId);
+  redirect("/admin/legal-operations/matters/" + matterId);
+}
+
+export async function assignMatterStaff(data: FormData) {
+  const current = await requirePermission("MATTER_MANAGE");
+  const matterId = value(data, "matterId");
+  const staffId = value(data, "staffId");
+  const isLead = value(data, "isLead") === "on";
+  if (!matterId || !staffId) throw new Error("Select a matter and staff member.");
+  const staff = await db.legalStaff.findUnique({ where: { id: staffId }, select: { id: true, status: true } });
+  if (!staff || staff.status !== "ACTIVE") throw new Error("Only active staff can be assigned to a matter.");
+  await db.$transaction(async (tx) => {
+    if (isLead) await tx.matterAssignment.updateMany({ where: { matterId }, data: { isLead: false } });
+    await tx.matterAssignment.upsert({
+      where: { matterId_staffId: { matterId, staffId } },
+      create: { matterId, staffId, isLead },
+      update: { isLead },
+    });
+    await tx.matterActivity.create({ data: { matterId, authorId: current.admin.id, activityType: "STAFF_ASSIGNED", summary: "Matter team updated", details: "Staff member assigned: " + staffId }});
+  });
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_STAFF_ASSIGNED", entityType: "Matter", entityId: matterId, metadata: { staffId, isLead }}});
+  revalidatePath("/admin/legal-operations/matters/" + matterId);
+  revalidatePath("/admin/legal-operations/matters");
+  redirect("/admin/legal-operations/matters/" + matterId);
+}
+
+export async function addMatterParty(data: FormData) {
+  const current = await requirePermission("MATTER_MANAGE");
+  const matterId = value(data, "matterId");
+  const name = value(data, "name");
+  const role = value(data, "role");
+  if (!matterId || !name || !Object.values(MatterPartyRole).includes(role as MatterPartyRole)) throw new Error("Provide the party name and role.");
+  const party = await db.matterParty.create({ data: {
+    matterId, name, role: role as MatterPartyRole,
+    counselName: value(data, "counselName") || null,
+    notes: value(data, "notes") || null,
+  }});
+  await db.matterActivity.create({ data: { matterId, authorId: current.admin.id, activityType: "PARTY_ADDED", summary: "Party added: " + name, details: role }});
+  await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_PARTY_ADDED", entityType: "MatterParty", entityId: party.id }});
   revalidatePath("/admin/legal-operations/matters/" + matterId);
   redirect("/admin/legal-operations/matters/" + matterId);
 }
