@@ -144,6 +144,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { href: "/admin/legal-operations/clients", label: "Clients", description: "Client and contact records", permission: "CLIENT_VIEW", breadcrumb: "Clients" },
       { href: "/admin/legal-operations/matters", label: "Matters", description: "Cases, briefs and engagements", permission: "MATTER_VIEW", breadcrumb: "Matters" },
       { href: "/admin/legal-operations/courts", label: "Courts & Judges", description: "Court and judicial officer directory", permission: "COURT_VIEW", breadcrumb: "Courts & Judges" },
+      { href: "/admin/legal-operations/diary", label: "Court Diary", description: "Hearings, deadlines and appointments", permission: "DIARY_VIEW", breadcrumb: "Court Diary" },
+      { href: "/admin/legal-operations/tasks", label: "Tasks", description: "Matter assignments and deadlines", permission: "TASK_VIEW", breadcrumb: "Tasks" },
     ],
   },
   {
