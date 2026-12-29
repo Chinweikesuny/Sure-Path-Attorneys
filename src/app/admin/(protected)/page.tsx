@@ -526,6 +526,17 @@ export default async function AdminDashboardPage() {
             </section>
           )}
 
+          {legal.totalMatters === null && legal.todayTaskCount === null && legal.upcomingDiaryCount === null && (
+            <section className="flex flex-wrap items-center justify-between gap-4 border border-line bg-white p-5 sm:p-6">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Authorised workspace</p>
+                <h2 className="mt-1 font-serif text-xl text-navy-900">Court & judicial directory</h2>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-ink-soft">Your current role is authorised to consult the firm's court and judicial officer records. Other legal modules remain restricted by your assigned permissions.</p>
+              </div>
+              <Link href="/admin/legal-operations/courts" className="border border-navy-900 bg-navy-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-800">Open court directory ↗</Link>
+            </section>
+          )}
+
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Additional legal operations figures">
             {legal.clientCount !== null && <div className="border border-line bg-[#F7F5EF] px-4 py-4"><p className="text-[10px] uppercase tracking-wider text-ink-faint">Client records</p><p className="mt-1 font-serif text-2xl text-navy-900">{legal.clientCount}</p></div>}
             {legal.staffCount !== null && <div className="border border-line bg-[#F7F5EF] px-4 py-4"><p className="text-[10px] uppercase tracking-wider text-ink-faint">Active personnel</p><p className="mt-1 font-serif text-2xl text-navy-900">{legal.staffCount}</p></div>}
@@ -543,7 +554,7 @@ export default async function AdminDashboardPage() {
               <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Website & content administration</h2>
               <p className="mt-1 text-xs text-ink-faint">The public-facing work of the firm, alongside legal operations.</p>
             </div>
-            <Link href="/admin/analytics" className="text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4">View analytics ↗</Link>
+            {hasPermission(role, "ENQUIRY_VIEW") && <Link href="/admin/analytics" className="text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4">View analytics ↗</Link>}
           </div>
           <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Open enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.openEnquiries}</p></div>
