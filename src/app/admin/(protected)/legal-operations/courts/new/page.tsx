@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
 import { createCourt, createJudge } from "../../actions";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function NewCourtPage() {
-  await requirePermission("COURT_MANAGE");
+  await requireLegalPermission("COURT_MANAGE");
   const courts=await db.court.findMany({orderBy:{name:"asc"},select:{id:true,name:true,division:true,state:true}});
   return <div className="mx-auto w-full max-w-3xl space-y-6"><div><Link href="/admin/legal-operations/courts" className="text-sm text-ink-soft">← Courts & Judges</Link><h1 className="mt-3 font-serif text-3xl text-navy-900">Court and judge records</h1><p className="mt-2 text-sm text-ink-soft">Add the court first, then register its judicial officers.</p></div>
   <form action={createCourt} className="space-y-4 rounded-xl border border-line bg-paper p-6"><h2 className="font-serif text-xl text-navy-900">Add a court</h2><div className="grid gap-4 sm:grid-cols-2">
