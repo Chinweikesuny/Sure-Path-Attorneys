@@ -13,7 +13,8 @@ import type { AdminRole } from "@prisma/client";
 export type AdminNavSection =
   | "Overview"
   | "Content"
-  | "Administration";
+  | "Administration"
+  | "Legal Operations";
 
 export type AdminNavItem = {
   /** URL path, e.g. `/admin/team`. */
@@ -133,6 +134,16 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permission: "NEWSLETTER_VIEW",
         breadcrumb: "Newsletter",
       },
+    ],
+  },
+  {
+    section: "Legal Operations",
+    items: [
+      { href: "/admin/legal-operations", label: "Operations Overview", description: "Firm-wide legal operations", permission: "MATTER_VIEW", breadcrumb: "Legal Operations" },
+      { href: "/admin/legal-operations/staff", label: "Staff Directory", description: "Internal legal personnel", permission: "LEGAL_STAFF_VIEW", breadcrumb: "Staff Directory" },
+      { href: "/admin/legal-operations/clients", label: "Clients", description: "Client and contact records", permission: "CLIENT_VIEW", breadcrumb: "Clients" },
+      { href: "/admin/legal-operations/matters", label: "Matters", description: "Cases, briefs and engagements", permission: "MATTER_VIEW", breadcrumb: "Matters" },
+      { href: "/admin/legal-operations/courts", label: "Courts & Judges", description: "Court and judicial officer directory", permission: "COURT_VIEW", breadcrumb: "Courts & Judges" },
     ],
   },
   {
