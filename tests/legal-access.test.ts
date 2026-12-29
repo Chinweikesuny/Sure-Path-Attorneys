@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AdminRole } from "@prisma/client";
 import { hasPermission, rolePermissions } from "@/lib/auth/rbac";
-import { legalRoleHasPermission, LEGAL_ROLE_PERMISSIONS } from "@/lib/auth/legal-access";
+import { legalRoleHasPermission, LEGAL_ROLE_PERMISSIONS } from "@/lib/auth/legal-role-permissions";
 
 test("Legal User accounts have no CMS permissions", () => {
   assert.deepEqual(rolePermissions(AdminRole.LEGAL_USER), []);
