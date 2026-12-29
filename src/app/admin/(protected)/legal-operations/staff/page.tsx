@@ -45,7 +45,7 @@ export default async function LegalStaffPage() {
                 </select>
                 <button className="self-start rounded-lg border border-line px-3 py-1.5 text-xs">Save access link</button>
                 {s.adminUser&&<span className="text-xs text-ink-faint">Linked login: {s.adminUser.email} · {s.adminUser.status.toLowerCase()}</span>}{!s.workEmail&&!s.adminUser&&<span className="text-xs text-ink-faint">Add a work email matching the invited login before linking.</span>}
-              </form>
+              </form>}
             </td>
           </tr>;
         })}</tbody>
