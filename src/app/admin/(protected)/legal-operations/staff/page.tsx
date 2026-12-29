@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function LegalStaffPage() {
-  await requirePermission("LEGAL_STAFF_VIEW");
+  await requireLegalPermission("LEGAL_STAFF_VIEW");
   const staff = await db.legalStaff.findMany({ orderBy: [{ status: "asc" }, { lastName: "asc" }, { firstName: "asc" }], select: { id: true, staffCode: true, firstName: true, lastName: true, otherNames: true, jobTitle: true, role: true, status: true, workEmail: true } });
   return <div className="mx-auto w-full max-w-6xl space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs uppercase tracking-widest text-gold-700">Legal Operations</p><h1 className="mt-2 font-serif text-3xl text-navy-900">Staff Directory</h1><p className="mt-2 text-sm text-ink-soft">Internal personnel records. These are separate from the public website biographies.</p></div><Link href="/admin/legal-operations/staff/new" className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Add staff member</Link></header>
