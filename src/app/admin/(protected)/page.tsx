@@ -307,7 +307,7 @@ export default async function AdminDashboardPage() {
         : null;
   const legalContext = legalEntryPermission ? await requireLegalPermission(legalEntryPermission) : null;
   const canUseCms = hasPermission(role, "TEAM_VIEW");
-  const canSeeNotifications = role !== "LEGAL_USER" || legalContext !== null;
+  const canSeeNotifications = hasPermission(role, "TEAM_VIEW");
 
   const [legal, cmsStats, unreadCount] = await Promise.all([
     legalContext ? getLegalDashboardData(legalContext, now) : Promise.resolve(null),
