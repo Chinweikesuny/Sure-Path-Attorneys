@@ -160,7 +160,7 @@ export function taskScopeWhere(current: LegalAccessContext): Prisma.MatterTaskWh
   return {
     OR: [
       { matter: { assignments: { some: { staffId: current.legalStaff.id } } } },
-      { assignedStaffId: current.legalStaff.id },
+      { matterId: null, assignedStaffId: current.legalStaff.id },
     ],
   };
 }
