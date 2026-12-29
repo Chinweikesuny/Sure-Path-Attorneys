@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { MatterType } from "@prisma/client";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
 import { createLegalMatter } from "../../actions";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function NewLegalMatterPage() {
-  await requirePermission("MATTER_MANAGE");
+  await requireLegalPermission("MATTER_MANAGE");
   const [clients,courts] = await Promise.all([
     db.client.findMany({orderBy:{name:"asc"},select:{id:true,name:true}}),
     db.court.findMany({orderBy:[{state:"asc"},{name:"asc"}],select:{id:true,name:true,division:true,state:true}}),
