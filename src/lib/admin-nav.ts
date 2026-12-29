@@ -1,6 +1,6 @@
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import type { AdminRole, LegalStaffRole } from "@prisma/client";
-import { legalRoleHasPermission } from "@/lib/auth/legal-access";
+import { legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
 
 /**
  * Single source of truth for the admin (CMS) navigation. Each entry declares
