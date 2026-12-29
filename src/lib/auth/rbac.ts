@@ -227,6 +227,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ACTIVITY_VIEW", "ACTIVITY_MANAGE", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
   ],
   EDITOR: [...CONTENT_NON_DESTRUCTIVE, ...TAXONOMY_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW", "SECURITY_MANAGE"],
+  // Legal personnel receive no CMS permissions; their access is resolved from LegalStaff.role.
+  LEGAL_USER: [],
 };
 
 /** Rank used for hierarchy checks (higher outranks lower). */
@@ -234,6 +236,7 @@ export const ROLE_RANK: Record<AdminRole, number> = {
   SUPER_ADMIN: 3,
   ADMIN: 2,
   EDITOR: 1,
+  LEGAL_USER: 0,
 };
 
 export function rolePermissions(role: AdminRole): readonly Permission[] {
