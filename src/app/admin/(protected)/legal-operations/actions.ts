@@ -6,6 +6,12 @@ import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority } from "@prism
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 
+function parseLocalDateTime(raw: string): Date | null {
+  if (!raw) return null;
+  const date = new Date(raw.length === 16 ? raw + ":00+01:00" : raw + "+01:00");
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function value(data: FormData, key: string) {
   const item = data.get(key);
   return typeof item === "string" ? item.trim() : "";
@@ -125,8 +131,8 @@ export async function createDiaryEvent(data: FormData) {
   const current = await requirePermission("DIARY_MANAGE");
   const title = value(data, "title");
   const eventType = value(data, "eventType");
-  const startsAt = new Date(value(data, "startsAt"));
-  if (!title || !Object.values(DiaryEventType).includes(eventType as DiaryEventType) || Number.isNaN(startsAt.getTime())) {
+  const startsAt = parseLocalDateTime(value(data, "startsAt"));
+  if (!title || !Object.values(DiaryEventType).includes(eventType as DiaryEventType) || !startsAt) {
     throw new Error("Provide a title, event type and valid start date/time.");
   }
   const endsRaw = value(data, "endsAt");
@@ -137,8 +143,8 @@ export async function createDiaryEvent(data: FormData) {
   const assignedStaffId = value(data, "assignedStaffId");
   const event = await db.diaryEvent.create({ data: {
     title, eventType: eventType as DiaryEventType, startsAt,
-    endsAt: endsRaw ? new Date(endsRaw) : null,
-    reminderAt: reminderRaw ? new Date(reminderRaw) : null,
+    endsAt: parseLocalDateTime(endsRaw),
+    reminderAt: parseLocalDateTime(reminderRaw),
     description: value(data, "description") || null,
     location: value(data, "location") || null,
     courtroom: value(data, "courtroom") || null,
@@ -164,7 +170,7 @@ export async function createMatterTask(data: FormData) {
   const task = await db.matterTask.create({ data: {
     title, description: value(data, "description") || null,
     priority: Object.values(TaskPriority).includes(value(data, "priority") as TaskPriority) ? value(data, "priority") as TaskPriority : "NORMAL",
-    dueAt: dueRaw ? new Date(dueRaw) : null,
+    dueAt: parseLocalDateTime(dueRaw),
     matter: matterId ? { connect: { id: matterId } } : undefined,
     assignedStaff: assignedStaffId ? { connect: { id: assignedStaffId } } : undefined,
     createdBy: { connect: { id: current.admin.id }},
