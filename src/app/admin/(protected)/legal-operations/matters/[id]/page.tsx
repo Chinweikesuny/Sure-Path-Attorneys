@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireLegalPermission, hasLegalPermission } from "@/lib/auth/legal-access";
 import { addMatterNote, assignMatterStaff, addMatterParty } from "../../actions";
 import { MatterPartyRole, MatterStatus } from "@prisma/client";
-import { updateMatterRecord } from "../actions";
+import { updateMatterRecord } from "../../actions";
 import { MatterDocumentUpload } from "@/components/admin/legal-operations/matter-document-upload";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
