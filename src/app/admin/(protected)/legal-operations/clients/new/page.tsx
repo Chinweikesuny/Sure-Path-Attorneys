@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
 import { createLegalClient } from "../../actions";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function NewLegalClientPage() {
-  await requirePermission("CLIENT_MANAGE");
+  await requireLegalPermission("CLIENT_MANAGE");
   return <div className="mx-auto w-full max-w-3xl space-y-6"><div><Link href="/admin/legal-operations/clients" className="text-sm text-ink-soft">← Clients</Link><h1 className="mt-3 font-serif text-3xl text-navy-900">Add client</h1><p className="mt-2 text-sm text-ink-soft">Client information is confidential and accessible only to authorised administrators.</p></div>
   <form action={createLegalClient} className="space-y-5 rounded-xl border border-line bg-paper p-6"><div className="grid gap-4 sm:grid-cols-2">
     <label className="text-sm text-ink-soft sm:col-span-2">Client / entity name *<input name="name" required className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink" /></label>
