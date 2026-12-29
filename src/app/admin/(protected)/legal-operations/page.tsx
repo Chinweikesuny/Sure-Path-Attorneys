@@ -10,6 +10,8 @@ const links = [
   ["Clients", "Client identities and contact records.", "/admin/legal-operations/clients"],
   ["Matters", "Litigation, arbitration, advisory and transactional engagements.", "/admin/legal-operations/matters"],
   ["Courts & Judges", "Reusable court, division and judicial officer records.", "/admin/legal-operations/courts"],
+  ["Court Diary", "Hearings, mentions and procedural deadlines.", "/admin/legal-operations/diary"],
+  ["Tasks & Assignments", "Work allocation and due-date tracking.", "/admin/legal-operations/tasks"],
 ] as const;
 
 export default async function LegalOperationsPage() {
