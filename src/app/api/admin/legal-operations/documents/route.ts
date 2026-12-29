@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { MatterDocumentType } from "@prisma/client";
-import { assertPermission } from "@/lib/auth/session";
+import { assertLegalPermission } from "@/lib/auth/legal-access";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { db } from "@/lib/db";
 import { storageConfigError } from "@/lib/storage/config";
@@ -19,7 +19,7 @@ function text(form: FormData, key: string) {
 }
 
 export async function POST(request: Request) {
-  const actor = await assertPermission("DOCUMENT_MANAGE");
+  const actor = await assertLegalPermission("DOCUMENT_MANAGE");
   if (!actor) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   const configError = storageConfigError();
   if (configError) return NextResponse.json({ error: "STORAGE_NOT_CONFIGURED" }, { status: 503 });
@@ -38,6 +38,8 @@ export async function POST(request: Request) {
   if (!matterId || title.length > 300 || description.length > 2000) return NextResponse.json({ error: "INVALID_METADATA" }, { status: 400 });
   const matter = await db.matter.findUnique({ where: { id: matterId }, select: { id: true } });
   if (!matter) return NextResponse.json({ error: "MATTER_NOT_FOUND" }, { status: 404 });
+  const scopedActor = await assertLegalPermission("DOCUMENT_MANAGE", { matterId });
+  if (!scopedActor) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sniffed = sniffObject(bytes);
