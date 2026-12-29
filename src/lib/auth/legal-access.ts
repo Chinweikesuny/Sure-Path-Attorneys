@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
  * firm-wide administrator.
  */
 export { LEGAL_ROLE_PERMISSIONS, legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
-import { LEGAL_ROLE_PERMISSIONS, legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
+import { LEGAL_ROLE_PERMISSIONS } from "@/lib/auth/legal-role-permissions";
 
 export type LegalAccessContext = CurrentAdmin & {
   legalStaff: LegalStaff | null;
