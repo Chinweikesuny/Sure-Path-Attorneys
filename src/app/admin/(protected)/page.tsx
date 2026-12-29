@@ -13,7 +13,8 @@ import {
 } from "@/lib/auth/legal-access";
 import { legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
 import { db } from "@/lib/db";
-import { getDashboardStats } from "@/lib/admin/dashboard";
+import { getDashboardStats, getRecentActivity } from "@/lib/admin/dashboard";
+import { auditActionLabel, auditEntityLabel, formatRelativeTime } from "@/lib/admin/format";
 import { countUnreadNotifications } from "@/lib/notifications/service";
 
 export const dynamic = "force-dynamic";
@@ -216,7 +217,7 @@ async function getLegalDashboardData(current: LegalAccessContext, now: Date) {
 
   return {
     activeMatters, totalMatters, onHoldMatters, clientCount, staffCount,
-    todayTaskCount, overdueTaskCount, days,
+    todayTaskCount, overdueTaskCount, days: canTasks ? days : [],
     todayTasks: [...todayTasks].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
     overdueTasks: [...overdueTasks].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
     upcomingDiaryCount, diaryEvents, recentMatters, recentActivities,
@@ -264,7 +265,7 @@ function TaskLine({ task, overdue = false }: { task: TaskRow; overdue?: boolean 
         <p className={"text-[11px] font-semibold " + (overdue ? "text-red-700" : "text-ink-soft")}>
           {task.dueAt ? formatDate(task.dueAt, { hour: "2-digit", minute: "2-digit" }) : "No time"}
         </p>
-        <p className="mt-1 text-[10px] text-ink-faint">{statusLabel(task.status)}</p>
+        <p className="mt-1 text-[10px] text-ink-faint">{statusLabel(task.priority)} · {statusLabel(task.status)}</p>
       </div>
     </li>
   );
@@ -309,10 +310,11 @@ export default async function AdminDashboardPage() {
   const canUseCms = hasPermission(role, "TEAM_VIEW");
   const canSeeNotifications = hasPermission(role, "TEAM_VIEW");
 
-  const [legal, cmsStats, unreadCount] = await Promise.all([
+  const [legal, cmsStats, unreadCount, cmsActivity] = await Promise.all([
     legalContext ? getLegalDashboardData(legalContext, now) : Promise.resolve(null),
     canUseCms ? getDashboardStats() : Promise.resolve(null),
     canSeeNotifications ? countUnreadNotifications(current.admin.id) : Promise.resolve(0),
+    canUseCms ? getRecentActivity(5) : Promise.resolve([]),
   ]);
 
   const cmsActions = [
@@ -428,6 +430,7 @@ export default async function AdminDashboardPage() {
                           <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gold-700">{statusLabel(event.eventType)}</p>
                           <p className="mt-1 text-[11px] text-ink-soft">{formatDate(event.startsAt, { weekday: "short", hour: "2-digit", minute: "2-digit" })} · {[event.court?.name, event.court?.division, event.courtroom, event.location].filter(Boolean).join(" · ") || "Location to be confirmed"}</p>
                           {event.matter && <p className="mt-1 truncate text-[10px] text-ink-faint">{event.matter.referenceNumber} · {event.matter.title}</p>}
+                          {event.assignedStaff && <p className="mt-1 text-[10px] text-ink-faint">Conducting: {event.assignedStaff.firstName} {event.assignedStaff.lastName}</p>}
                         </div>
                       </div>
                     </li>
@@ -542,6 +545,11 @@ export default async function AdminDashboardPage() {
             </div>
             <Link href="/admin/analytics" className="text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4">View analytics ↗</Link>
           </div>
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Open enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.openEnquiries}</p></div>
+            <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Unassigned enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.unassignedEnquiries}</p></div>
+            <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Follow-ups due</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.followUpDue}</p></div>
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
             {[
               ["Published insights", cmsStats.insightsPublished],
@@ -562,6 +570,20 @@ export default async function AdminDashboardPage() {
           {cmsActions.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {cmsActions.map((action) => <Link key={action.href} href={action.href} className="border border-line bg-white px-3 py-2 text-xs font-medium text-navy-900 transition-colors hover:border-gold-500">{action.label} ↗</Link>)}
+            </div>
+          )}
+          {cmsActivity.length > 0 && (
+            <div className="mt-5 border border-line bg-white p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Administrative record</p>
+              <h3 className="mt-1 font-serif text-lg text-navy-900">Recent website activity</h3>
+              <div className="mt-3 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-5">
+                {cmsActivity.map((entry) => (
+                  <div key={entry.id} className="border-t border-line py-3">
+                    <p className="text-xs font-semibold text-navy-900">{auditActionLabel(entry.action)} <span className="font-normal text-ink-faint">· {auditEntityLabel(entry.entityType)}</span></p>
+                    <p className="mt-1 text-[10px] text-ink-faint">{entry.actorName ?? "System"} · {formatRelativeTime(entry.createdAt.toISOString())}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </section>
