@@ -118,7 +118,15 @@ export type AuditEntityType =
   | "EnquiryNote"
   | "Subscriber"
   | "AdminNotification"
-  | "MatterDocument";
+  | "LegalStaff"
+  | "Client"
+  | "Matter"
+  | "Court"
+  | "Judge"
+  | "MatterParty"
+  | "CalendarEvent"
+  | "Activity"
+  | "Document";
 
 export type LogAuditInput = {
   actorId?: string | null;

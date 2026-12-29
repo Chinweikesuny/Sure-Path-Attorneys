@@ -1,9 +1,13 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import type { LegalStaff, LegalStaffRole, Prisma } from "@prisma/client";
+import { MatterMemberRole, type LegalStaff, type LegalStaffRole, type Prisma } from "@prisma/client";
 import type { Permission } from "@/lib/auth/rbac";
 import { requireAdmin, assertAdmin, type CurrentAdmin } from "@/lib/auth/session";
+import {
+  matterMemberRolesAtLeast,
+  minimumMatterRoleForPermission,
+} from "@/lib/auth/matter-access-policy";
 import { db } from "@/lib/db";
 
 /**
@@ -56,67 +60,111 @@ async function resolveLegalAccess(current: CurrentAdmin): Promise<LegalAccessCon
   };
 }
 
-async function hasMatterAssignment(staffId: string, matterId: string): Promise<boolean> {
-  const assignment = await db.matterAssignment.findUnique({
-    where: { matterId_staffId: { matterId, staffId } },
+async function hasMatterAccess(
+  adminUserId: string,
+  matterId: string,
+  minimumRole: MatterMemberRole,
+): Promise<boolean> {
+  const allowedRoles = matterMemberRolesAtLeast(minimumRole);
+  const matter = await db.matter.findFirst({
+    where: {
+      id: matterId,
+      OR: [
+        { leadAdminId: adminUserId },
+        { matter_members: { some: { adminUserId, role: { in: allowedRoles } } } },
+      ],
+    },
     select: { id: true },
   });
-  return Boolean(assignment);
+  return Boolean(matter);
 }
 
 async function enforceMatterScope(
   current: LegalAccessContext,
   matterId?: string,
+  minimumRole: MatterMemberRole = MatterMemberRole.READ,
 ): Promise<boolean> {
   if (!matterId || isFirmWideLegalRole(current)) return true;
   if (!current.legalStaff) return current.legalRole === "SUPER_ADMIN";
-  return hasMatterAssignment(current.legalStaff.id, matterId);
+  return hasMatterAccess(current.admin.id, matterId, minimumRole);
 }
 
 export async function requireLegalPermission(
   permission: Permission,
-  options: { matterId?: string } = {},
+  options: { matterId?: string; minimumMatterRole?: MatterMemberRole } = {},
 ): Promise<LegalAccessContext> {
   const current = await requireAdmin();
   const access = await resolveLegalAccess(current);
   if (!access || !hasLegalPermission(access, permission)) redirect("/admin/unauthorized");
-  if (!(await enforceMatterScope(access, options.matterId))) redirect("/admin/unauthorized");
+  const minimumRole = minimumMatterRoleForPermission(permission, options.minimumMatterRole);
+  if (!(await enforceMatterScope(access, options.matterId, minimumRole))) redirect("/admin/unauthorized");
   return access;
 }
 
 export async function assertLegalPermission(
   permission: Permission,
-  options: { matterId?: string } = {},
+  options: { matterId?: string; minimumMatterRole?: MatterMemberRole } = {},
 ): Promise<LegalAccessContext | null> {
   const current = await assertAdmin();
   if (!current) return null;
   const access = await resolveLegalAccess(current);
   if (!access || !hasLegalPermission(access, permission)) return null;
-  if (!(await enforceMatterScope(access, options.matterId))) return null;
+  const minimumRole = minimumMatterRoleForPermission(permission, options.minimumMatterRole);
+  if (!(await enforceMatterScope(access, options.matterId, minimumRole))) return null;
   return access;
 }
 
 export function matterScopeWhere(current: LegalAccessContext): Prisma.MatterWhereInput {
   if (isFirmWideLegalRole(current) || !current.legalStaff) return {};
-  return { assignments: { some: { staffId: current.legalStaff.id } } };
-}
-
-export function diaryScopeWhere(current: LegalAccessContext): Prisma.DiaryEventWhereInput {
-  if (isFirmWideLegalRole(current) || !current.legalStaff) return {};
   return {
     OR: [
-      { matter: { assignments: { some: { staffId: current.legalStaff.id } } } },
-      { matterId: null, assignedStaffId: current.legalStaff.id },
+      { leadAdminId: current.admin.id },
+      { matter_members: { some: { adminUserId: current.admin.id } } },
     ],
   };
 }
 
-export function taskScopeWhere(current: LegalAccessContext): Prisma.MatterTaskWhereInput {
+export function diaryScopeWhere(current: LegalAccessContext): Prisma.calendar_eventsWhereInput {
   if (isFirmWideLegalRole(current) || !current.legalStaff) return {};
   return {
     OR: [
-      { matter: { assignments: { some: { staffId: current.legalStaff.id } } } },
-      { matterId: null, assignedStaffId: current.legalStaff.id },
+      {
+        matter: {
+          is: {
+            OR: [
+              { leadAdminId: current.admin.id },
+              { matter_members: { some: { adminUserId: current.admin.id } } },
+            ],
+          },
+        },
+      },
+      {
+        matterId: null,
+        OR: [
+          { assignedStaffId: current.legalStaff.id },
+          { adminUserId: current.admin.id },
+        ],
+      },
+    ],
+  };
+}
+
+export function taskScopeWhere(current: LegalAccessContext): Prisma.activitiesWhereInput {
+  if (isFirmWideLegalRole(current) || !current.legalStaff) return {};
+  return {
+    kind: "TASK",
+    OR: [
+      {
+        matter: {
+          is: {
+            OR: [
+              { leadAdminId: current.admin.id },
+              { matter_members: { some: { adminUserId: current.admin.id } } },
+            ],
+          },
+        },
+      },
+      { matterId: null, assigneeId: current.admin.id },
     ],
   };
 }

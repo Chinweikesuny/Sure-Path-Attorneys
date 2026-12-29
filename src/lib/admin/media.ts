@@ -46,7 +46,9 @@ const PAGE_SIZE = 50;
 
 function buildWhere(filter: MediaListFilter): Prisma.MediaWhereInput {
   const query = filter.q?.trim();
-  const where: Prisma.MediaWhereInput = {};
+  const where: Prisma.MediaWhereInput = {
+    documents: { none: { matterId: { not: null } } },
+  };
   if (query) {
     where.OR = [
       { title: { contains: query, mode: "insensitive" } },
@@ -134,7 +136,10 @@ export async function listMedia(filter: MediaListFilter): Promise<{
 
 /** Full record for the detail/editor page, or null when absent. */
 export async function getMediaAdmin(id: string): Promise<MediaDetail | null> {
-  const row = await db.media.findUnique({ where: { id }, select: detailSelect });
+  const row = await db.media.findFirst({
+    where: { id, documents: { none: { matterId: { not: null } } } },
+    select: detailSelect,
+  });
   if (!row) return null;
   return {
     ...row,
@@ -165,6 +170,7 @@ export async function listReportMedia(): Promise<MediaListItem[]> {
           ...placementAllowedKinds("report-pdf"),
         ],
       },
+      documents: { none: { matterId: { not: null } } },
     },
     orderBy: [{ updatedAt: "desc" }],
     select: listSelect,

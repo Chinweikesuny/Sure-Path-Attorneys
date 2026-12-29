@@ -25,7 +25,13 @@ export async function POST(request: Request) {
   }
 
   const role = (body.role ?? "").toUpperCase();
-  if (![AdminRole.SUPER_ADMIN, AdminRole.ADMIN, AdminRole.EDITOR, AdminRole.LEGAL_USER].includes(role as AdminRole)) {
+  const invitableRoles: readonly AdminRole[] = [
+    AdminRole.SUPER_ADMIN,
+    AdminRole.ADMIN,
+    AdminRole.EDITOR,
+    AdminRole.LEGAL_USER,
+  ];
+  if (!invitableRoles.includes(role as AdminRole)) {
     return NextResponse.json({ error: "INVALID_ROLE" }, { status: 400 });
   }
 

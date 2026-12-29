@@ -1,7 +1,8 @@
 "use client";
+import { DocumentKind } from "@prisma/client";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-const types = ["COURT_PROCESS","COURT_ORDER","EVIDENCE","CORRESPONDENCE","CLIENT_DOCUMENT","LEGAL_OPINION","AGREEMENT","PLEADING","BRIEF","OTHER"];
+const types = Object.values(DocumentKind);
 export function MatterDocumentUpload({ matterId }: { matterId: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);

@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
-import { MatterDocumentType } from "@prisma/client";
+import { DocumentKind, MediaKind, MediaVisibility, VisibilityScope } from "@prisma/client";
 import { assertLegalPermission } from "@/lib/auth/legal-access";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { db } from "@/lib/db";
 import { storageConfigError } from "@/lib/storage/config";
 import { uploadObject, deleteObject } from "@/lib/storage";
-import { assertValidObjectKey } from "@/lib/storage/keys";
+import { assertValidObjectKey, buildObjectKey } from "@/lib/storage/keys";
 import { UPLOAD_POLICY, validateUpload } from "@/lib/storage/validate";
 import { sniffObject } from "@/lib/storage/sniff";
 
@@ -34,7 +33,7 @@ export async function POST(request: Request) {
   const title = text(form, "title") || file.name;
   const description = text(form, "description");
   const rawType = text(form, "documentType");
-  const documentType = Object.values(MatterDocumentType).includes(rawType as MatterDocumentType) ? rawType as MatterDocumentType : MatterDocumentType.OTHER;
+  const kind = Object.values(DocumentKind).includes(rawType as DocumentKind) ? rawType as DocumentKind : DocumentKind.OTHER;
   if (!matterId || title.length > 300 || description.length > 2000) return NextResponse.json({ error: "INVALID_METADATA" }, { status: 400 });
   const matter = await db.matter.findUnique({ where: { id: matterId }, select: { id: true } });
   if (!matter) return NextResponse.json({ error: "MATTER_NOT_FOUND" }, { status: 404 });
@@ -47,21 +46,46 @@ export async function POST(request: Request) {
   const validation = validateUpload({ kind: "GENERAL_DOCUMENT", originalFilename: file.name, mimeType: sniffed.mimeType, sizeBytes: file.size, policy: UPLOAD_POLICY });
   if (!validation.valid) return NextResponse.json({ error: validation.error }, { status: 400 });
 
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const key = `matter-documents/${matterId}/${randomUUID()}.${extension}`;
+  const key = buildObjectKey({ kind: MediaKind.GENERAL_DOCUMENT, originalFilename: file.name });
   try { assertValidObjectKey(key); } catch { return NextResponse.json({ error: "INVALID_KEY" }, { status: 400 }); }
 
   try { await uploadObject({ key, body: bytes, contentType: validation.mimeType }); }
-  catch { return NextResponse.json({ error: "STORAGE_UPLOAD_FAILED" }, { status: 500 }); }
+  catch (error) {
+    console.error("[legal-ops] document object upload failed", error);
+    return NextResponse.json({ error: "STORAGE_UPLOAD_FAILED" }, { status: 500 });
+  }
 
-  let document;
+  let document: { id: string; title: string; mediaId: string };
   try {
-    document = await db.matterDocument.create({ data: {
-      matterId, title, description: description || null, documentType,
-      storageKey: key, originalFilename: file.name.slice(0, 255),
-      mimeType: validation.mimeType, sizeBytes: BigInt(file.size),
-      visibility: "PRIVATE", uploadedById: actor.admin.id,
-    }});
+    document = await db.$transaction(async (tx) => {
+      const media = await tx.media.create({
+        data: {
+          kind: MediaKind.GENERAL_DOCUMENT,
+          visibility: MediaVisibility.PRIVATE,
+          title,
+          description: description || null,
+          url: key,
+          objectKey: key,
+          originalFilename: file.name.slice(0, 255),
+          mimeType: validation.mimeType,
+          sizeBytes: BigInt(file.size),
+          uploadedById: actor.admin.id,
+        },
+        select: { id: true },
+      });
+      return tx.documents.create({
+        data: {
+          matterId,
+          mediaId: media.id,
+          kind,
+          title,
+          description: description || null,
+          visibility: VisibilityScope.PRIVATE,
+          uploadedById: actor.admin.id,
+        },
+        select: { id: true, title: true, mediaId: true },
+      });
+    });
   } catch (error) {
     try { await deleteObject(key); } catch (cleanupError) { console.error("[legal-ops] document cleanup failed", cleanupError); }
     console.error("[legal-ops] document record creation failed", error);
@@ -69,7 +93,7 @@ export async function POST(request: Request) {
   }
 
   const { ipAddress, userAgent } = describeRequest(request.headers);
-  await logAudit({ actorId: actor.admin.id, action: "MATTER_DOCUMENT_UPLOADED", entityType: "MatterDocument", entityId: document.id, ipAddress, userAgent, metadata: { matterId, documentType, sizeBytes: file.size, mimeType: validation.mimeType } });
-  await db.matterActivity.create({ data: { matterId, authorId: actor.admin.id, activityType: "DOCUMENT_UPLOADED", summary: "Document uploaded: " + title, details: documentType } });
+  await logAudit({ actorId: actor.admin.id, action: "MATTER_DOCUMENT_UPLOADED", entityType: "Document", entityId: document.id, ipAddress, userAgent, metadata: { matterId, mediaId: document.mediaId, kind, sizeBytes: file.size, mimeType: validation.mimeType } });
+  await db.activities.create({ data: { matterId, kind: "NOTE", title: "Document uploaded: " + title, description: kind, status: "COMPLETED", createdById: actor.admin.id } });
   return NextResponse.json({ id: document.id, title: document.title }, { status: 201 });
 }

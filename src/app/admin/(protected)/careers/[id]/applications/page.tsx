@@ -40,7 +40,7 @@ export default async function AdminJobApplicationsPage({
   params: Context["params"];
   searchParams: SearchParams;
 }) {
-  const current = await requirePermission("CAREER_VIEW");
+  await requirePermission("CAREER_VIEW");
   const { id } = await params;
 
   const job = await getJobAdmin(id);

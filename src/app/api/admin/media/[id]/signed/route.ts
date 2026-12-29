@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { MediaKind } from "@prisma/client";
 import { assertPermission } from "@/lib/auth/session";
+import { assertLegalPermission } from "@/lib/auth/legal-access";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { db } from "@/lib/db";
 import { storageConfigError } from "@/lib/storage/config";
@@ -22,7 +23,14 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const actor = await assertPermission("MEDIA_VIEW");
+  const { id } = await context.params;
+  const matterDocument = await db.documents.findFirst({
+    where: { mediaId: id, matterId: { not: null } },
+    select: { matterId: true },
+  });
+  const actor = matterDocument?.matterId
+    ? await assertLegalPermission("DOCUMENT_VIEW", { matterId: matterDocument.matterId })
+    : await assertPermission("MEDIA_VIEW");
   if (!actor) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
@@ -33,13 +41,16 @@ export async function GET(
     return NextResponse.json({ error: "STORAGE_NOT_CONFIGURED" }, { status: 503 });
   }
 
-  const { id } = await context.params;
   const media = await db.media.findUnique({
     where: { id },
     select: { id: true, kind: true, visibility: true, objectKey: true, url: true, originalFilename: true },
   });
   if (!media) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  }
+
+  if (matterDocument && media.visibility !== "PRIVATE") {
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
   if (media.kind === MediaKind.CV) {

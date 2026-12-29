@@ -10,6 +10,12 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
   EDITOR: "Editor",
+  MANAGING_PARTNER: "Managing Partner",
+  PARTNER: "Partner",
+  SENIOR_ASSOCIATE: "Senior Associate",
+  ASSOCIATE: "Associate",
+  ADMINISTRATIVE_STAFF: "Administrative Staff",
+  TRAINEE_ASSOCIATE: "Trainee Associate",
   LEGAL_USER: "Legal User",
 };
 
@@ -17,6 +23,12 @@ const ROLE_HINTS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Full administrative control, including security surfaces.",
   ADMIN: "Broad content management; can invite and view the audit log.",
   EDITOR: "Content management only; cannot administer or manage security.",
+  MANAGING_PARTNER: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
+  PARTNER: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
+  SENIOR_ASSOCIATE: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
+  ASSOCIATE: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
+  ADMINISTRATIVE_STAFF: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
+  TRAINEE_ASSOCIATE: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
   LEGAL_USER: "No CMS access. Legal Operations permissions are determined by the linked internal staff role.",
 };
 

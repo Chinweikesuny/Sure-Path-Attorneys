@@ -34,6 +34,12 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   [AdminRole.SUPER_ADMIN]: "Super Admin",
   [AdminRole.ADMIN]: "Admin",
   [AdminRole.EDITOR]: "Editor",
+  [AdminRole.MANAGING_PARTNER]: "Managing Partner",
+  [AdminRole.PARTNER]: "Partner",
+  [AdminRole.SENIOR_ASSOCIATE]: "Senior Associate",
+  [AdminRole.ASSOCIATE]: "Associate",
+  [AdminRole.ADMINISTRATIVE_STAFF]: "Administrative Staff",
+  [AdminRole.TRAINEE_ASSOCIATE]: "Trainee Associate",
   [AdminRole.LEGAL_USER]: "Legal User",
 };
 

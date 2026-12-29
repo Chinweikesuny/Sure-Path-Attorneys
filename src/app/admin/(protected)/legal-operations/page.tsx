@@ -32,10 +32,10 @@ export default async function LegalOperationsPage() {
     db.matter.count({ where: { AND: [matterWhere, { status: "ACTIVE" }] } }),
     hasLegalPermission(current, "COURT_VIEW") ? db.court.count() : Promise.resolve(null),
     hasLegalPermission(current, "DIARY_VIEW")
-      ? db.diaryEvent.count({ where: { AND: [{ startsAt: { gte: new Date() }, status: "SCHEDULED" }, diaryScopeWhere(current)] } })
+      ? db.calendar_events.count({ where: { AND: [{ startAt: { gte: new Date() }, status: "SCHEDULED" }, diaryScopeWhere(current)] } })
       : Promise.resolve(null),
     hasLegalPermission(current, "TASK_VIEW")
-      ? db.matterTask.count({ where: { AND: [{ status: { in: ["TODO", "IN_PROGRESS", "BLOCKED"] } }, taskScopeWhere(current)] } })
+      ? db.activities.count({ where: { AND: [{ status: { in: ["TODO", "IN_PROGRESS", "BLOCKED"] } }, taskScopeWhere(current)] } })
       : Promise.resolve(null),
   ]);
 
@@ -55,7 +55,7 @@ export default async function LegalOperationsPage() {
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
-      referenceNumber: true,
+      number: true,
       title: true,
       status: true,
       matterType: true,
@@ -94,7 +94,7 @@ export default async function LegalOperationsPage() {
             {recent.map((matter) => (
               <div key={matter.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div>
-                  <p className="text-sm font-medium text-navy-900">{matter.referenceNumber} · {matter.title}</p>
+                  <p className="text-sm font-medium text-navy-900">{matter.number} · {matter.title}</p>
                   <p className="mt-1 text-xs text-ink-faint">{matter.client?.name ?? "No client linked"} · {matter.matterType.replaceAll("_", " ")}</p>
                 </div>
                 <span className="rounded-full bg-sand px-3 py-1 text-xs text-ink-soft">{matter.status.replaceAll("_", " ")}</span>

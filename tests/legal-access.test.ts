@@ -1,8 +1,36 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AdminRole } from "@prisma/client";
+import { AdminRole, MatterMemberRole } from "@prisma/client";
 import { hasPermission, rolePermissions } from "@/lib/auth/rbac";
 import { legalRoleHasPermission, LEGAL_ROLE_PERMISSIONS } from "@/lib/auth/legal-role-permissions";
+import {
+  matterMemberRolesAtLeast,
+  minimumMatterRoleForPermission,
+} from "@/lib/auth/matter-access-policy";
+
+test("matter membership level gates matter-scoped reads and writes", () => {
+  assert.equal(minimumMatterRoleForPermission("MATTER_VIEW"), MatterMemberRole.READ);
+  assert.equal(minimumMatterRoleForPermission("TASK_MANAGE"), MatterMemberRole.WRITE);
+  assert.deepEqual(matterMemberRolesAtLeast(MatterMemberRole.READ), [
+    MatterMemberRole.READ,
+    MatterMemberRole.WRITE,
+    MatterMemberRole.MANAGE,
+  ]);
+  assert.deepEqual(matterMemberRolesAtLeast(MatterMemberRole.WRITE), [
+    MatterMemberRole.WRITE,
+    MatterMemberRole.MANAGE,
+  ]);
+  assert.deepEqual(matterMemberRolesAtLeast(MatterMemberRole.MANAGE), [
+    MatterMemberRole.MANAGE,
+  ]);
+});
+
+test("matter membership management requires an explicit MANAGE level", () => {
+  assert.equal(
+    minimumMatterRoleForPermission("MATTER_MANAGE", MatterMemberRole.MANAGE),
+    MatterMemberRole.MANAGE,
+  );
+});
 
 test("Legal User accounts have no CMS permissions", () => {
   assert.deepEqual(rolePermissions(AdminRole.LEGAL_USER), []);

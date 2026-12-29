@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 
 export type MediaReference =
-  | { model: "TeamMember" | "Article" | "MonthlyReport"; label: string }
+  | { model: "TeamMember" | "Article" | "MonthlyReport" | "Matter document"; label: string }
   | null;
 
 /**
@@ -46,7 +46,7 @@ export async function mediaReferenceForUrls(urls: string[]): Promise<MediaRefere
  */
 export async function mediaReferenceForIds(mediaIds: string[]): Promise<MediaReference> {
   if (mediaIds.length === 0) return null;
-  const [report, article, teamMember] = await Promise.all([
+  const [report, article, teamMember, matterDocument] = await Promise.all([
     db.monthlyReport.findFirst({
       where: { OR: [{ coverMediaId: { in: mediaIds } }, { pdfMediaId: { in: mediaIds } }] },
       select: { id: true, title: true },
@@ -59,9 +59,14 @@ export async function mediaReferenceForIds(mediaIds: string[]): Promise<MediaRef
       where: { photoMediaId: { in: mediaIds } },
       select: { id: true, name: true },
     }),
+    db.documents.findFirst({
+      where: { mediaId: { in: mediaIds }, matterId: { not: null } },
+      select: { id: true, title: true },
+    }),
   ]);
   if (report) return { model: "MonthlyReport", label: report.title };
   if (article) return { model: "Article", label: article.title };
   if (teamMember) return { model: "TeamMember", label: teamMember.name };
+  if (matterDocument) return { model: "Matter document", label: matterDocument.title };
   return null;
 }

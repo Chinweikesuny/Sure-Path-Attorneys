@@ -18,7 +18,14 @@ import { AdminConfirmDialog } from "@/components/admin/ui/admin-confirm-dialog";
 const ROLE_LABELS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
-  EDITOR: "Editor",\n  LEGAL_USER: "Legal User",
+  EDITOR: "Editor",
+  MANAGING_PARTNER: "Managing Partner",
+  PARTNER: "Partner",
+  SENIOR_ASSOCIATE: "Senior Associate",
+  ASSOCIATE: "Associate",
+  ADMINISTRATIVE_STAFF: "Administrative Staff",
+  TRAINEE_ASSOCIATE: "Trainee Associate",
+  LEGAL_USER: "Legal User",
 };
 
 const STATUS_TONE: Record<InvitationStatus, "success" | "neutral" | "warning" | "navy"> = {
