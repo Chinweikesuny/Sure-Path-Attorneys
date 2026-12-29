@@ -20,7 +20,7 @@ export default async function MatterDetailPage({params}:Context) {
     diaryEvents:{orderBy:{startsAt:"asc"},include:{court:true,judge:true,assignedStaff:true}},
     tasks:{orderBy:{createdAt:"desc"},include:{assignedStaff:true,assignedAdmin:true}},
     activities:{orderBy:{occurredAt:"desc"},include:{author:{select:{name:true}}}},
-    documents:{orderBy:{createdAt:"desc"}},
+    documents:{orderBy:{createdAt:"desc"},select:{id:true,title:true,documentType:true,originalFilename:true,createdAt:true}},
   }});
   if(!matter) notFound();
   const canUploadDocuments=hasPermission(current.admin.role,"DOCUMENT_MANAGE");
