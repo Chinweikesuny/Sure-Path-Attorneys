@@ -32,7 +32,7 @@ export default async function LegalStaffPage() {
       {staff.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <thead className="bg-sand text-xs text-ink-faint"><tr><th className="px-5 py-3">Name</th><th className="px-5 py-3">Position</th><th className="px-5 py-3">Professional role</th><th className="px-5 py-3">Work email</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Login access</th></tr></thead>
         <tbody className="divide-y divide-line">{staff.map(s => {
-          const options = legalAccounts.filter(a => !a.legalStaffProfile || a.legalStaffProfile.id === s.id);
+          const options = legalAccounts.filter(a => (!a.legalStaffProfile || a.legalStaffProfile.id === s.id) && Boolean(s.workEmail) && a.email.toLowerCase() === s.workEmail?.toLowerCase());
           return <tr key={s.id}>
             <td className="px-5 py-4 font-medium text-navy-900">{[s.firstName,s.otherNames,s.lastName].filter(Boolean).join(" ")}<span className="block text-xs font-normal text-ink-faint">{s.staffCode ?? "No staff code"}</span></td>
             <td className="px-5 py-4">{s.jobTitle}</td><td className="px-5 py-4">{s.role.replaceAll("_"," ")}</td><td className="px-5 py-4">{s.workEmail ?? "—"}</td><td className="px-5 py-4">{s.status.replaceAll("_"," ")}</td>
@@ -44,7 +44,7 @@ export default async function LegalStaffPage() {
                   {options.map(a=><option key={a.id} value={a.id}>{a.email} ({a.status.toLowerCase()})</option>)}
                 </select>
                 <button className="self-start rounded-lg border border-line px-3 py-1.5 text-xs">Save access link</button>
-                {s.adminUser&&<span className="text-xs text-ink-faint">Linked login: {s.adminUser.email} · {s.adminUser.status.toLowerCase()}</span>}
+                {s.adminUser&&<span className="text-xs text-ink-faint">Linked login: {s.adminUser.email} · {s.adminUser.status.toLowerCase()}</span>}{!s.workEmail&&!s.adminUser&&<span className="text-xs text-ink-faint">Add a work email matching the invited login before linking.</span>}
               </form>
             </td>
           </tr>;
