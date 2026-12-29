@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertPermission } from "@/lib/auth/session";
+import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { db } from "@/lib/db";
 import { signedObjectUrl } from "@/lib/storage";
 
@@ -13,6 +14,8 @@ export async function GET(_request: Request, { params }: Context) {
   if (!document) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   try {
     const url = await signedObjectUrl(document.storageKey, { expiresIn: 60, filename: document.originalFilename });
+    const { ipAddress, userAgent } = describeRequest(_request.headers);
+    await logAudit({ actorId: actor.admin.id, action: "MATTER_DOCUMENT_DOWNLOADED", entityType: "MatterDocument", entityId: document.id, ipAddress, userAgent });
     return NextResponse.redirect(url);
   } catch (error) {
     console.error("[legal-ops] secure document retrieval failed", error);
