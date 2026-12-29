@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireLegalPermission } from "@/lib/auth/legal-access";
+import { requireLegalPermission, hasLegalPermission } from "@/lib/auth/legal-access";
 import { linkLegalStaffAccount } from "../actions";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function LegalStaffPage() {
-  await requireLegalPermission("LEGAL_STAFF_VIEW");
+  const current = await requireLegalPermission("LEGAL_STAFF_VIEW");
+  const canManageStaff = hasLegalPermission(current, "LEGAL_STAFF_MANAGE");
   const [staff, legalAccounts] = await Promise.all([
     db.legalStaff.findMany({
       orderBy: [{ status: "asc" }, { lastName: "asc" }, { firstName: "asc" }],
@@ -24,7 +25,7 @@ export default async function LegalStaffPage() {
   return <div className="mx-auto w-full max-w-6xl space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><p className="text-xs uppercase tracking-widest text-gold-700">Legal Operations</p><h1 className="mt-2 font-serif text-3xl text-navy-900">Staff Directory</h1><p className="mt-2 text-sm text-ink-soft">Internal personnel records. These are separate from the public website biographies.</p></div>
-      <Link href="/admin/legal-operations/staff/new" className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Add staff member</Link>
+      {canManageStaff && <Link href="/admin/legal-operations/staff/new" className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Add staff member</Link>}
     </header>
     <div className="overflow-hidden rounded-xl border border-line bg-paper">
       <div className="border-b border-line px-5 py-4 text-sm text-ink-soft">{staff.length} personnel record{staff.length === 1 ? "" : "s"}</div>
@@ -36,7 +37,7 @@ export default async function LegalStaffPage() {
             <td className="px-5 py-4 font-medium text-navy-900">{[s.firstName,s.otherNames,s.lastName].filter(Boolean).join(" ")}<span className="block text-xs font-normal text-ink-faint">{s.staffCode ?? "No staff code"}</span></td>
             <td className="px-5 py-4">{s.jobTitle}</td><td className="px-5 py-4">{s.role.replaceAll("_"," ")}</td><td className="px-5 py-4">{s.workEmail ?? "—"}</td><td className="px-5 py-4">{s.status.replaceAll("_"," ")}</td>
             <td className="min-w-64 px-5 py-4">
-              <form action={linkLegalStaffAccount} className="flex flex-col gap-2">
+              {canManageStaff && <form action={linkLegalStaffAccount} className="flex flex-col gap-2">
                 <input type="hidden" name="staffId" value={s.id}/>
                 <select name="adminUserId" defaultValue={s.adminUser?.id ?? ""} className="w-full rounded-lg border border-line bg-white px-2 py-2 text-xs">
                   <option value="">No login linked</option>
