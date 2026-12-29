@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { DiaryEventType } from "@prisma/client";
 import { db } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
+import { requireLegalPermission, matterScopeWhere } from "@/lib/auth/legal-access";
 import { createDiaryEvent } from "../../actions";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function NewDiaryEventPage() {
-  await requirePermission("DIARY_MANAGE");
+  const current = await requireLegalPermission("DIARY_MANAGE");
   const [matters,courts,judges,staff]=await Promise.all([
-    db.matter.findMany({where:{status:{not:"ARCHIVED"}},orderBy:{referenceNumber:"asc"},select:{id:true,referenceNumber:true,title:true}}),
+    db.matter.findMany({where:{AND:[{status:{not:"ARCHIVED"}},matterScopeWhere(current)]},orderBy:{referenceNumber:"asc"},select:{id:true,referenceNumber:true,title:true}}),
     db.court.findMany({orderBy:{name:"asc"},select:{id:true,name:true,division:true}}),
     db.judge.findMany({orderBy:{fullName:"asc"},select:{id:true,fullName:true}}),
     db.legalStaff.findMany({where:{status:"ACTIVE"},orderBy:{lastName:"asc"},select:{id:true,firstName:true,lastName:true}})
