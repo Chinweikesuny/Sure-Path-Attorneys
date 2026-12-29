@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LegalStaffRole, MatterType, DiaryEventType, TaskPriority, MatterPartyRole, MatterStatus } from "@prisma/client";
 import { db } from "@/lib/db";
-import { requireLegalPermission } from "@/lib/auth/legal-access";
+import { requireLegalPermission, isFirmWideLegalRole } from "@/lib/auth/legal-access";
 
 function parseLocalDateTime(raw: string): Date | null {
   if (!raw) return null;
@@ -181,9 +181,14 @@ export async function createDiaryEvent(data: FormData) {
   const reminderRaw = value(data, "reminderAt");
   const matterId = value(data, "matterId");
   if (matterId) await requireLegalPermission("DIARY_MANAGE", { matterId });
+  else if (!isFirmWideLegalRole(current)) throw new Error("A diary event must be linked to a matter assigned to you.");
   const courtId = value(data, "courtId");
   const judgeId = value(data, "judgeId");
   const assignedStaffId = value(data, "assignedStaffId");
+  if (matterId && assignedStaffId) {
+    const assignment = await db.matterAssignment.findUnique({ where: { matterId_staffId: { matterId, staffId: assignedStaffId } }, select: { id: true } });
+    if (!assignment) throw new Error("The selected staff member must be assigned to this matter.");
+  }
   const event = await db.diaryEvent.create({ data: {
     title, eventType: eventType as DiaryEventType, startsAt,
     endsAt: parseLocalDateTime(endsRaw),
@@ -210,7 +215,12 @@ export async function createMatterTask(data: FormData) {
   const dueRaw = value(data, "dueAt");
   const matterId = value(data, "matterId");
   if (matterId) await requireLegalPermission("TASK_MANAGE", { matterId });
+  else if (!isFirmWideLegalRole(current)) throw new Error("A general firm task can only be created by a partner.");
   const assignedStaffId = value(data, "assignedStaffId");
+  if (matterId && assignedStaffId) {
+    const assignment = await db.matterAssignment.findUnique({ where: { matterId_staffId: { matterId, staffId: assignedStaffId } }, select: { id: true } });
+    if (!assignment) throw new Error("The selected staff member must be assigned to this matter.");
+  }
   const task = await db.matterTask.create({ data: {
     title, description: value(data, "description") || null,
     priority: Object.values(TaskPriority).includes(value(data, "priority") as TaskPriority) ? value(data, "priority") as TaskPriority : "NORMAL",
@@ -230,9 +240,12 @@ export async function updateMatterTaskStatus(data: FormData) {
   const id = value(data, "taskId");
   const status = value(data, "status");
   if (!id || !["TODO","IN_PROGRESS","BLOCKED","COMPLETED","CANCELLED"].includes(status)) throw new Error("Invalid task update.");
-  const existingTask = await db.matterTask.findUnique({ where: { id }, select: { id: true, matterId: true } });
+  const existingTask = await db.matterTask.findUnique({ where: { id }, select: { id: true, matterId: true, assignedStaffId: true } });
   if (!existingTask) throw new Error("Task not found.");
-  await requireLegalPermission("TASK_MANAGE", { matterId: existingTask.matterId ?? undefined });
+  const taskAccess = await requireLegalPermission("TASK_MANAGE", { matterId: existingTask.matterId ?? undefined });
+  if (!existingTask.matterId && !isFirmWideLegalRole(taskAccess) && existingTask.assignedStaffId !== taskAccess.legalStaff?.id) {
+    throw new Error("You may only update a general task assigned to you.");
+  }
   const task = await db.matterTask.update({ where: { id }, data: { status: status as "TODO" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "CANCELLED", completedAt: status === "COMPLETED" ? new Date() : null }});
   if (task.matterId) await db.matterActivity.create({ data: { matterId: task.matterId, authorId: current.admin.id, activityType: "TASK_STATUS_CHANGED", summary: "Task status changed: " + task.title, details: status }});
   await db.auditLog.create({ data: { actorId: current.admin.id, action: "MATTER_TASK_STATUS_CHANGED", entityType: "MatterTask", entityId: task.id, metadata: { status }}});
