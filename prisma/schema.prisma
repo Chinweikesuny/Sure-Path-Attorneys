@@ -739,7 +739,6 @@ model Client {
   contactPerson String?
   notes String?
   matters Matter[]
-  diaryEvents DiaryEvent[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([name])
@@ -777,6 +776,7 @@ model Judge {
   court Court? @relation(fields: [courtId], references: [id], onDelete: SetNull)
   notes String?
   matters Matter[]
+  diaryEvents DiaryEvent[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([fullName])
