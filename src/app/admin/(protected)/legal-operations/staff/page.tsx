@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 export const dynamic = "force-dynamic";
@@ -6,7 +7,7 @@ export default async function LegalStaffPage() {
   await requirePermission("LEGAL_STAFF_VIEW");
   const staff = await db.legalStaff.findMany({ orderBy: [{ status: "asc" }, { lastName: "asc" }, { firstName: "asc" }], select: { id: true, staffCode: true, firstName: true, lastName: true, otherNames: true, jobTitle: true, role: true, status: true, workEmail: true } });
   return <div className="mx-auto w-full max-w-6xl space-y-6">
-    <header><p className="text-xs uppercase tracking-widest text-gold-700">Legal Operations</p><h1 className="mt-2 font-serif text-3xl text-navy-900">Staff Directory</h1><p className="mt-2 text-sm text-ink-soft">Internal personnel records. These are separate from the public website biographies.</p></header>
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs uppercase tracking-widest text-gold-700">Legal Operations</p><h1 className="mt-2 font-serif text-3xl text-navy-900">Staff Directory</h1><p className="mt-2 text-sm text-ink-soft">Internal personnel records. These are separate from the public website biographies.</p></div><Link href="/admin/legal-operations/staff/new" className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Add staff member</Link></header>
     <div className="overflow-hidden rounded-xl border border-line bg-paper"><div className="border-b border-line px-5 py-4 text-sm text-ink-soft">{staff.length} personnel record{staff.length === 1 ? "" : "s"}</div>
     {staff.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-sand text-xs text-ink-faint"><tr><th className="px-5 py-3">Name</th><th className="px-5 py-3">Position</th><th className="px-5 py-3">Role</th><th className="px-5 py-3">Email</th><th className="px-5 py-3">Status</th></tr></thead><tbody className="divide-y divide-line">{staff.map(s => <tr key={s.id}><td className="px-5 py-4 font-medium text-navy-900">{[s.firstName,s.otherNames,s.lastName].filter(Boolean).join(" ")}<span className="block text-xs font-normal text-ink-faint">{s.staffCode ?? "No staff code"}</span></td><td className="px-5 py-4">{s.jobTitle}</td><td className="px-5 py-4">{s.role.replaceAll("_"," ")}</td><td className="px-5 py-4">{s.workEmail ?? "—"}</td><td className="px-5 py-4">{s.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div> : <p className="px-5 py-10 text-sm text-ink-faint">No internal staff records yet. Staff records will be created here; public team biographies remain unchanged.</p>}</div>
   </div>;
