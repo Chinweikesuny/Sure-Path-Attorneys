@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { assertPermission } from "@/lib/auth/session";
+import { assertLegalPermission } from "@/lib/auth/legal-access";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { db } from "@/lib/db";
 import { signedObjectUrl } from "@/lib/storage";
@@ -7,11 +7,13 @@ import { signedObjectUrl } from "@/lib/storage";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 export async function GET(request: Request, { params }: Context) {
-  const actor = await assertPermission("DOCUMENT_VIEW");
+  const actor = await assertLegalPermission("DOCUMENT_VIEW");
   if (!actor) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   const { id } = await params;
-  const document = await db.matterDocument.findUnique({ where: { id }, select: { id: true, storageKey: true, originalFilename: true } });
+  const document = await db.matterDocument.findUnique({ where: { id }, select: { id: true, matterId: true, storageKey: true, originalFilename: true } });
   if (!document) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  const scopedActor = await assertLegalPermission("DOCUMENT_VIEW", { matterId: document.matterId });
+  if (!scopedActor) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   try {
     const url = await signedObjectUrl(document.storageKey, { expiresIn: 60, filename: document.originalFilename });
     const { ipAddress, userAgent } = describeRequest(request.headers);
