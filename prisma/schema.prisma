@@ -104,6 +104,7 @@ enum AdminRole {
   SUPER_ADMIN
   ADMIN
   EDITOR
+  LEGAL_USER
 }
 
 enum AdminStatus {
