@@ -150,7 +150,7 @@ export function diaryScopeWhere(current: LegalAccessContext): Prisma.DiaryEventW
   return {
     OR: [
       { matter: { assignments: { some: { staffId: current.legalStaff.id } } } },
-      { assignedStaffId: current.legalStaff.id },
+      { matterId: null, assignedStaffId: current.legalStaff.id },
     ],
   };
 }
