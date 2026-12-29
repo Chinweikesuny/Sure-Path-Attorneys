@@ -27,12 +27,14 @@ const ALL_ROLES = [
   AdminRole.SUPER_ADMIN,
   AdminRole.ADMIN,
   AdminRole.EDITOR,
+  AdminRole.LEGAL_USER,
 ] as const;
 
 const ROLE_LABELS: Record<AdminRole, string> = {
   [AdminRole.SUPER_ADMIN]: "Super Admin",
   [AdminRole.ADMIN]: "Admin",
   [AdminRole.EDITOR]: "Editor",
+  [AdminRole.LEGAL_USER]: "Legal User",
 };
 
 const STATUS_LABELS: Record<AdminStatus, string> = {
