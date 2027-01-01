@@ -21,14 +21,14 @@ const ROLE_LABELS: Record<AdminRole, string> = {
 
 const ROLE_HINTS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Full administrative control, including security surfaces.",
-  ADMIN: "Broad content management; can invite and view the audit log.",
+  ADMIN: "Full Legal Operations authority (edit and delete any record) plus website CMS administration, user management and audit log.",
   EDITOR: "Content management only; cannot administer or manage security.",
-  MANAGING_PARTNER: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
-  PARTNER: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
-  SENIOR_ASSOCIATE: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
-  ASSOCIATE: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
-  ADMINISTRATIVE_STAFF: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
-  TRAINEE_ASSOCIATE: "Existing role retained for records; use a linked Legal User account for Legal Operations access.",
+  MANAGING_PARTNER: "No CMS access. Edit and delete any matter, diary event, task or directory record in Legal Operations.",
+  PARTNER: "No CMS access. Create matters and edit/delete matters you created and related entries; firm-wide matter viewing.",
+  SENIOR_ASSOCIATE: "Legal Operations access with no CMS; permissions follow this role or a linked Legal Staff profile if higher.",
+  ASSOCIATE: "Legal Operations access with no CMS; permissions follow this role or a linked Legal Staff profile if higher.",
+  ADMINISTRATIVE_STAFF: "Limited Legal Operations access by default; link a Legal Staff profile to grant a specific staff role.",
+  TRAINEE_ASSOCIATE: "Trainee Legal Operations access with no CMS; permissions follow this role or a linked Legal Staff profile.",
   LEGAL_USER: "No CMS access. Legal Operations permissions are determined by the linked internal staff role.",
 };
 

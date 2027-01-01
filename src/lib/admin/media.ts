@@ -176,7 +176,6 @@ export async function listReportMedia(): Promise<MediaListItem[]> {
     select: listSelect,
   });
   return rows
-    .filter((row) => row.objectKey !== null)
     .map((row) => ({
       ...row,
       sizeBytes: row.sizeBytes === null ? null : Number(row.sizeBytes),

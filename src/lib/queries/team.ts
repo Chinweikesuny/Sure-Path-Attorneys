@@ -108,6 +108,17 @@ export const getPublishedTeam = cache(async (): Promise<TeamMemberPublic[]> => {
   return members.map(toPublic);
 });
 
+/** Lightweight slug list used by the sitemap — only PUBLISHED members. */
+export async function getPublishedTeamSlugs(): Promise<
+  { slug: string; updatedAt: Date }[]
+> {
+  return db.teamMember.findMany({
+    where: { status: PublishStatus.PUBLISHED },
+    orderBy: [{ order: "asc" }, { name: "asc" }],
+    select: { slug: true, updatedAt: true },
+  });
+}
+
 /** Published team member by slug, or null. */
 export const getPublishedTeamMember = cache(
   async (slug: string): Promise<TeamMemberPublic | null> => {

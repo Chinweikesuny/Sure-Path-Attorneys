@@ -1,10 +1,10 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import type { LegalStaffRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/rbac";
 import {
-  requireLegalPermission,
+  getLegalAccess,
   hasLegalPermission,
   matterScopeWhere,
   diaryScopeWhere,
@@ -13,9 +13,14 @@ import {
 } from "@/lib/auth/legal-access";
 import { legalRoleHasPermission } from "@/lib/auth/legal-role-permissions";
 import { db } from "@/lib/db";
-import { getDashboardStats, getRecentActivity } from "@/lib/admin/dashboard";
-import { auditActionLabel, auditEntityLabel, formatRelativeTime } from "@/lib/admin/format";
+import { getDashboardStats } from "@/lib/admin/dashboard";
 import { countUnreadNotifications } from "@/lib/notifications/service";
+import { DashboardAutoRefresh } from "@/components/admin/dashboard-auto-refresh";
+import { PersonalTodoPopup } from "@/components/admin/personal-todo-popup";
+import {
+  markDashboardDiaryEventPerformed,
+  markDashboardTaskPerformed,
+} from "./dashboard-activity-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
@@ -29,9 +34,38 @@ type TaskRow = {
   status: string;
   priority: string;
   dueAt: Date | null;
-  matter: { id: string; referenceNumber: string; title: string } | null;
+  completedAt: Date | null;
+  matter: { id: string; number: string; title: string } | null;
+  assignee: { name: string } | null;
+};
+
+type WeekDiaryRow = {
+  id: string;
+  title: string;
+  eventType: string;
+  status: string;
+  startAt: Date;
+  endAt: Date | null;
+  allDay: boolean;
+  location: string | null;
+  courtroom: string | null;
+  performedAt?: Date;
+  matter: { number: string; title: string } | null;
+  court: { name: string; location: string | null } | null;
   assignedStaff: { firstName: string; lastName: string } | null;
-  assignedAdmin: { name: string } | null;
+};
+
+type WeekAgendaItem = {
+  id: string;
+  kind: "DIARY" | "TASK";
+  category: string;
+  title: string;
+  timeLabel: string;
+  sortAt: number;
+  status: string;
+  detail: string;
+  meta: string | null;
+  href: string;
 };
 
 function datePartsInLagos(date: Date) {
@@ -54,12 +88,6 @@ function shiftDateKey(key: string, days: number): string {
   const date = new Date(key + "T12:00:00.000Z");
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-function mondayKey(date: Date): string {
-  const key = dateKey(date);
-  const weekday = new Date(key + "T12:00:00.000Z").getUTCDay();
-  return shiftDateKey(key, -((weekday + 6) % 7));
 }
 
 function lagosMidnight(key: string): Date {
@@ -87,7 +115,7 @@ function allowsLegalRole(role: LegalStaffRole | "SUPER_ADMIN" | null, permission
 }
 
 function priorityRank(priority: string): number {
-  return ({ URGENT: 0, HIGH: 1, NORMAL: 2, LOW: 3 } as Record<string, number>)[priority] ?? 4;
+  return ({ URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as Record<string, number>)[priority] ?? 4;
 }
 
 function statusLabel(value: string): string {
@@ -97,25 +125,49 @@ function statusLabel(value: string): string {
 async function getLegalDashboardData(current: LegalAccessContext, now: Date) {
   const todayKey = dateKey(now);
   const tomorrowKey = shiftDateKey(todayKey, 1);
-  const weekStartKey = mondayKey(now);
+  const weekStartKey = todayKey;
   const weekEndKey = shiftDateKey(weekStartKey, 7);
-  const fortnightKey = shiftDateKey(todayKey, 14);
+
   const todayStart = lagosMidnight(todayKey);
   const tomorrowStart = lagosMidnight(tomorrowKey);
   const weekStart = lagosMidnight(weekStartKey);
   const weekEnd = lagosMidnight(weekEndKey);
-  const fortnightEnd = lagosMidnight(fortnightKey);
 
   const canMatters = hasLegalPermission(current, "MATTER_VIEW");
   const canClients = hasLegalPermission(current, "CLIENT_VIEW");
   const canStaff = hasLegalPermission(current, "LEGAL_STAFF_VIEW");
   const canTasks = hasLegalPermission(current, "TASK_VIEW");
   const canDiary = hasLegalPermission(current, "DIARY_VIEW");
-  const canActivity = hasLegalPermission(current, "ACTIVITY_VIEW");
 
   const matterWhere = matterScopeWhere(current);
   const taskWhere = taskScopeWhere(current);
   const diaryWhere = diaryScopeWhere(current);
+
+  const taskSelect = {
+    id: true,
+    title: true,
+    status: true,
+    priority: true,
+    dueAt: true,
+    completedAt: true,
+    matter: { select: { id: true, number: true, title: true } },
+    assignee: { select: { name: true } },
+  } as const;
+
+  const diarySelect = {
+    id: true,
+    title: true,
+    eventType: true,
+    status: true,
+    startAt: true,
+    endAt: true,
+    allDay: true,
+    location: true,
+    courtroom: true,
+    matter: { select: { id: true, number: true, title: true } },
+    court: { select: { name: true, location: true } },
+    assignedStaff: { select: { firstName: true, lastName: true } },
+  } as const;
 
   const [
     activeMatters,
@@ -126,146 +178,408 @@ async function getLegalDashboardData(current: LegalAccessContext, now: Date) {
     todayTaskCount,
     overdueTaskCount,
     weekTaskRows,
+    weekDiaryRows,
     todayTasks,
+    todayCompletedTasks,
     overdueTasks,
-    upcomingDiaryCount,
-    diaryEvents,
+    todayDiaryRows,
+    diaryCompletionLogs,
     recentMatters,
-    recentActivities,
   ] = await Promise.all([
-    canMatters ? db.matter.count({ where: { AND: [matterWhere, { status: "ACTIVE" }] } }) : Promise.resolve(null),
-    canMatters ? db.matter.count({ where: matterWhere }) : Promise.resolve(null),
-    canMatters ? db.matter.count({ where: { AND: [matterWhere, { status: "ON_HOLD" }] } }) : Promise.resolve(null),
+    canMatters
+      ? db.matter.count({ where: { AND: [matterWhere, { status: "ACTIVE" }] } })
+      : Promise.resolve(null),
+    canMatters
+      ? db.matter.count({ where: matterWhere })
+      : Promise.resolve(null),
+    canMatters
+      ? db.matter.count({ where: { AND: [matterWhere, { status: "ON_HOLD" }] } })
+      : Promise.resolve(null),
     canClients ? db.client.count() : Promise.resolve(null),
-    canStaff ? db.legalStaff.count({ where: { status: "ACTIVE" } }) : Promise.resolve(null),
-    canTasks ? db.matterTask.count({ where: { AND: [taskWhere, { status: { in: [...OPEN_TASK_STATUSES] }, dueAt: { gte: todayStart, lt: tomorrowStart } }] } }) : Promise.resolve(null),
-    canTasks ? db.matterTask.count({ where: { AND: [taskWhere, { status: { in: [...OPEN_TASK_STATUSES] }, dueAt: { lt: todayStart } }] } }) : Promise.resolve(null),
-    canTasks ? db.matterTask.findMany({
-      where: { AND: [taskWhere, { dueAt: { gte: weekStart, lt: weekEnd } }] },
-      select: { dueAt: true, status: true },
-    }) : Promise.resolve([]),
-    canTasks ? db.matterTask.findMany({
-      where: { AND: [taskWhere, { status: { in: [...OPEN_TASK_STATUSES] }, dueAt: { gte: todayStart, lt: tomorrowStart } }] },
-      orderBy: { dueAt: "asc" },
-      take: 8,
-      select: {
-        id: true, title: true, status: true, priority: true, dueAt: true,
-        matter: { select: { id: true, referenceNumber: true, title: true } },
-        assignedStaff: { select: { firstName: true, lastName: true } },
-        assignedAdmin: { select: { name: true } },
-      },
-    }) : Promise.resolve([] as TaskRow[]),
-    canTasks ? db.matterTask.findMany({
-      where: { AND: [taskWhere, { status: { in: [...OPEN_TASK_STATUSES] }, dueAt: { lt: todayStart } }] },
-      orderBy: { dueAt: "desc" },
-      take: 5,
-      select: {
-        id: true, title: true, status: true, priority: true, dueAt: true,
-        matter: { select: { id: true, referenceNumber: true, title: true } },
-        assignedStaff: { select: { firstName: true, lastName: true } },
-        assignedAdmin: { select: { name: true } },
-      },
-    }) : Promise.resolve([] as TaskRow[]),
-    canDiary ? db.diaryEvent.count({
-      where: { AND: [diaryWhere, { status: "SCHEDULED", startsAt: { gte: now, lt: fortnightEnd } }] },
-    }) : Promise.resolve(null),
-    canDiary ? db.diaryEvent.findMany({
-      where: { AND: [diaryWhere, { status: "SCHEDULED", startsAt: { gte: now, lt: fortnightEnd } }] },
-      orderBy: { startsAt: "asc" },
-      take: 6,
-      select: {
-        id: true, title: true, eventType: true, startsAt: true, endsAt: true,
-        location: true, courtroom: true, matterId: true,
-        matter: { select: { id: true, referenceNumber: true, title: true } },
-        court: { select: { name: true, division: true } },
-        assignedStaff: { select: { firstName: true, lastName: true } },
-      },
-    }) : Promise.resolve([]),
-    canMatters ? db.matter.findMany({
-      where: matterWhere,
-      orderBy: { updatedAt: "desc" },
-      take: 5,
-      select: {
-        id: true, referenceNumber: true, title: true, status: true, matterType: true, updatedAt: true,
-        client: { select: { name: true } },
-      },
-    }) : Promise.resolve([]),
-    canMatters && canActivity ? db.matterActivity.findMany({
-      where: { matter: matterWhere },
-      orderBy: { occurredAt: "desc" },
-      take: 5,
-      select: {
-        id: true, summary: true, activityType: true, occurredAt: true,
-        author: { select: { name: true } },
-        matter: { select: { referenceNumber: true, title: true } },
-      },
-    }) : Promise.resolve([]),
+    canStaff
+      ? db.legalStaff.count({ where: { status: "ACTIVE" } })
+      : Promise.resolve(null),
+    canTasks
+      ? db.activities.count({
+          where: {
+            AND: [
+              taskWhere,
+              {
+                kind: "TASK",
+                status: { in: [...OPEN_TASK_STATUSES] },
+                dueAt: { gte: todayStart, lt: tomorrowStart },
+              },
+            ],
+          },
+        })
+      : Promise.resolve(null),
+    canTasks
+      ? db.activities.count({
+          where: {
+            AND: [
+              taskWhere,
+              {
+                kind: "TASK",
+                status: { in: [...OPEN_TASK_STATUSES] },
+                dueAt: { lt: todayStart },
+              },
+            ],
+          },
+        })
+      : Promise.resolve(null),
+    canTasks
+      ? db.activities.findMany({
+          where: {
+            AND: [
+              taskWhere,
+              {
+                kind: "TASK",
+                dueAt: { gte: weekStart, lt: weekEnd },
+              },
+            ],
+          },
+          orderBy: { dueAt: "asc" },
+          select: taskSelect,
+        })
+      : Promise.resolve([] as TaskRow[]),
+    canDiary
+      ? db.calendar_events.findMany({
+          where: {
+            AND: [
+              diaryWhere,
+              {
+                status: { not: "CANCELLED" },
+                startAt: { gte: weekStart, lt: weekEnd },
+              },
+            ],
+          },
+          orderBy: { startAt: "asc" },
+          select: diarySelect,
+        })
+      : Promise.resolve([] as WeekDiaryRow[]),
+    canTasks
+      ? db.activities.findMany({
+          where: {
+            AND: [
+              taskWhere,
+              {
+                kind: "TASK",
+                status: { in: [...OPEN_TASK_STATUSES] },
+                dueAt: { gte: todayStart, lt: tomorrowStart },
+              },
+            ],
+          },
+          orderBy: { dueAt: "asc" },
+          take: 50,
+          select: taskSelect,
+        })
+      : Promise.resolve([] as TaskRow[]),
+    canTasks
+        ? db.activities.findMany({
+            where: {
+              AND: [
+                taskWhere,
+                {
+                  kind: "TASK",
+                  status: "COMPLETED",
+                  completedAt: { gte: todayStart, lt: tomorrowStart },
+                },
+              ],
+            },
+            orderBy: { completedAt: "desc" },
+            take: 50,
+            select: taskSelect,
+          })
+        : Promise.resolve([] as TaskRow[]),
+    canTasks
+      ? db.activities.findMany({
+          where: {
+            AND: [
+              taskWhere,
+              {
+                kind: "TASK",
+                status: { in: [...OPEN_TASK_STATUSES] },
+                dueAt: { lt: todayStart },
+              },
+            ],
+          },
+          orderBy: { dueAt: "asc" },
+          take: 50,
+          select: taskSelect,
+        })
+      : Promise.resolve([] as TaskRow[]),
+    canDiary
+      ? db.calendar_events.findMany({
+          where: {
+            AND: [
+              diaryWhere,
+              {
+                status: { in: ["SCHEDULED", "ADJOURNED"] },
+                startAt: { gte: todayStart, lt: tomorrowStart },
+              },
+            ],
+          },
+          orderBy: { startAt: "asc" },
+          take: 100,
+          select: diarySelect,
+        })
+      : Promise.resolve([] as WeekDiaryRow[]),
+    canDiary
+      ? db.auditLog.findMany({
+          where: {
+            action: "DIARY_EVENT_COMPLETED",
+            entityType: "CalendarEvent",
+            entityId: { not: null },
+            createdAt: { gte: todayStart, lt: tomorrowStart },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { entityId: true, createdAt: true },
+        })
+      : Promise.resolve([]),
+    canMatters
+      ? db.matter.findMany({
+          where: matterWhere,
+          orderBy: { updatedAt: "desc" },
+          take: 15,
+          select: {
+            id: true,
+            number: true,
+            title: true,
+            status: true,
+            updatedAt: true,
+            client: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const key = shiftDateKey(weekStartKey, index);
-    const items = weekTaskRows.filter((task) => task.dueAt && dateKey(task.dueAt) === key);
-    return {
-      key,
-      label: formatDate(lagosMidnight(key), { weekday: "short" }),
-      day: formatDate(lagosMidnight(key), { day: "numeric" }),
-      total: items.length,
-      completed: items.filter((task) => task.status === "COMPLETED").length,
-      isToday: key === todayKey,
-    };
-  });
+  const diaryPerformedAt = new Map(
+    diaryCompletionLogs.map((entry) => [entry.entityId!, entry.createdAt]),
+  );
+  const todayPerformedDiaryRows = diaryPerformedAt.size > 0
+    ? (await db.calendar_events.findMany({
+        where: {
+          AND: [
+            diaryWhere,
+            {
+              id: { in: [...diaryPerformedAt.keys()] },
+              status: "COMPLETED",
+            },
+          ],
+        },
+        orderBy: { updatedAt: "desc" },
+        select: diarySelect,
+      })).map((event) => ({ ...event, performedAt: diaryPerformedAt.get(event.id)! }))
+    : [] as (WeekDiaryRow & { performedAt: Date })[];
+
+  const weekSchedule = canTasks || canDiary
+    ? Array.from({ length: 7 }, (_, index) => {
+        const key = shiftDateKey(weekStartKey, index);
+        const items: WeekAgendaItem[] = [];
+
+        if (canDiary) {
+          for (const event of weekDiaryRows) {
+            if (dateKey(event.startAt) !== key) continue;
+            const venue = event.court?.name ?? event.location ?? event.courtroom ?? event.court?.location ?? null;
+            items.push({
+              id: "diary-" + event.id,
+              kind: "DIARY",
+              category: statusLabel(event.eventType),
+              title: event.title,
+              timeLabel: event.allDay
+                ? "All day"
+                : formatDate(event.startAt, { hour: "2-digit", minute: "2-digit" }) +
+                  (event.endAt ? " â€“ " + formatDate(event.endAt, { hour: "2-digit", minute: "2-digit" }) : ""),
+              sortAt: event.allDay ? lagosMidnight(key).getTime() : event.startAt.getTime(),
+              status: event.status,
+              detail: event.matter ? event.matter.number + " Â· " + event.matter.title : "Firm-wide engagement",
+              meta: [
+                venue,
+                event.assignedStaff ? event.assignedStaff.firstName + " " + event.assignedStaff.lastName : null,
+              ].filter(Boolean).join(" Â· ") || null,
+              href: "/admin/legal-operations/diary",
+            });
+          }
+        }
+
+        if (canTasks) {
+          for (const task of weekTaskRows) {
+            if (!task.dueAt || dateKey(task.dueAt) !== key) continue;
+            items.push({
+              id: "task-" + task.id,
+              kind: "TASK",
+              category: task.priority === "URGENT" || task.priority === "HIGH"
+                ? statusLabel(task.priority) + " priority"
+                : "Task",
+              title: task.title,
+              timeLabel: formatDate(task.dueAt, { hour: "2-digit", minute: "2-digit" }),
+              sortAt: task.dueAt.getTime(),
+              status: task.status,
+              detail: task.matter ? task.matter.number + " Â· " + task.matter.title : "General firm task",
+              meta: task.assignee ? "Assignee: " + task.assignee.name : "Unassigned",
+              href: "/admin/legal-operations/tasks",
+            });
+          }
+        }
+
+        items.sort((a, b) => a.sortAt - b.sortAt || (a.kind === "DIARY" ? -1 : 1) - (b.kind === "DIARY" ? -1 : 1));
+
+        return {
+          key,
+          label: formatDate(lagosMidnight(key), { weekday: "long" }),
+          shortLabel: formatDate(lagosMidnight(key), { weekday: "short" }),
+          dateLabel: formatDate(lagosMidnight(key), { day: "numeric", month: "short" }),
+          isToday: key === todayKey,
+          items,
+        };
+      })
+    : [];
 
   return {
-    activeMatters, totalMatters, onHoldMatters, clientCount, staffCount,
-    todayTaskCount, overdueTaskCount, days: canTasks ? days : [],
+    activeMatters,
+    totalMatters,
+    onHoldMatters,
+    clientCount,
+    staffCount,
+    todayTaskCount,
+    overdueTaskCount,
+    todayDiaryCount: canDiary ? todayDiaryRows.length : null,
     todayTasks: [...todayTasks].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
-    overdueTasks: [...overdueTasks].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
-    upcomingDiaryCount, diaryEvents, recentMatters, recentActivities,
-    weekLabel: formatDate(weekStart, { day: "numeric", month: "short" }) + " – " + formatDate(lagosMidnight(shiftDateKey(weekEndKey, -1)), { day: "numeric", month: "short" }),
+    todayCompletedTasks,
+    overdueTasks,
+    todayDiaryRows,
+    todayPerformedDiaryRows,
+    recentMatters,
+    canDiary,
+    canTasks,
+    canManageDiary: hasLegalPermission(current, "DIARY_MANAGE"),
+    canManageTasks: hasLegalPermission(current, "TASK_MANAGE"),
+    canMatters,
+    weekSchedule,
+    weekEventCount: weekDiaryRows.length,
+    weekTaskCount: weekTaskRows.length,
+    weekLabel:
+      formatDate(weekStart, { day: "numeric", month: "short" }) +
+      " â€“ " +
+      formatDate(lagosMidnight(shiftDateKey(weekEndKey, -1)), { day: "numeric", month: "short", year: "numeric" }),
   };
 }
 
 function Metric({ label, value, note, emphasis = false }: { label: string; value: number | null; note: string; emphasis?: boolean }) {
   if (value === null) return null;
   return (
-    <div className={"border-l px-4 py-1 first:border-l-0 first:pl-0 " + (emphasis ? "border-[#C7A66A]" : "border-white/15")}>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/55">{label}</p>
-      <p className="mt-1 font-serif text-3xl leading-none text-white sm:text-4xl">{value.toLocaleString("en-NG")}</p>
-      <p className="mt-2 text-[11px] text-white/55">{note}</p>
+    <div className={"relative overflow-hidden rounded-xl border px-4 py-4 " + (emphasis ? "border-[#C7A66A]/55 bg-[#C7A66A]/[0.10]" : "border-white/10 bg-white/[0.045]")}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <span className={"h-1.5 w-1.5 rounded-full " + (emphasis ? "bg-[#D4B77F]" : "bg-white/35")} aria-hidden="true" />
+        <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60">{label}</p>
+      </div>
+      <p className="mt-2 font-serif text-3xl leading-none text-white sm:text-4xl">{value.toLocaleString("en-NG")}</p>
+      <p className="mt-2 text-[10px] leading-4 text-white/55">{note}</p>
     </div>
   );
 }
 
 function SectionHeading({ eyebrow, title, href, linkLabel = "View all" }: { eyebrow: string; title: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3">
+    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">{eyebrow}</p>
         <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">{title}</h2>
       </div>
-      {href && <Link href={href} className="shrink-0 text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4 hover:text-gold-700">{linkLabel} <span aria-hidden="true">↗</span></Link>}
+      {href && <Link href={href} className="shrink-0 text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4 hover:text-gold-700">{linkLabel} <span aria-hidden="true">â†’</span></Link>}
     </div>
   );
 }
 
-function TaskLine({ task, overdue = false }: { task: TaskRow; overdue?: boolean }) {
-  const assignee = task.assignedStaff
-    ? task.assignedStaff.firstName + " " + task.assignedStaff.lastName
-    : task.assignedAdmin?.name ?? "Unassigned";
+function TaskLine({ task, overdue = false, canManage }: { task: TaskRow; overdue?: boolean; canManage: boolean }) {
+  const assignee = task.assignee?.name ?? "Unassigned";
+  const href = task.matter ? "/admin/legal-operations/matters/" + task.matter.id : "/admin/legal-operations/tasks";
+
   return (
-    <li className="flex gap-3 border-t border-line py-3 first:border-t-0">
-      <span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (task.priority === "URGENT" ? "bg-red-600" : task.priority === "HIGH" ? "bg-amber-600" : "bg-[#B89A62]")} aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium leading-snug text-navy-900">{task.title}</p>
-        <p className="mt-1 truncate text-[11px] text-ink-faint">
-          {task.matter ? task.matter.referenceNumber + " · " + task.matter.title : "Firm task"} · {assignee}
-        </p>
+    <li className="border-t border-line/80 py-2 first:border-t-0">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Link href={href} className="group -mx-2 flex min-w-0 flex-1 gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-sand/65">
+          <span
+            className={
+              "mt-1.5 h-2 w-2 shrink-0 rounded-full " +
+              (task.priority === "URGENT"
+                ? "bg-red-600"
+                : task.priority === "HIGH"
+                  ? "bg-amber-600"
+                  : "bg-[#B89A62]")
+            }
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium leading-snug text-navy-900">{task.title}</p>
+            <p className="mt-1 truncate text-[11px] text-ink-faint">
+              {task.matter ? task.matter.number + " Â· " + task.matter.title : "Firm task"} Â· {assignee}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className={"text-[11px] font-semibold " + (overdue ? "text-red-700" : "text-ink-soft")}>
+              {task.dueAt
+                ? overdue
+                  ? formatDate(task.dueAt, { day: "numeric", month: "short" })
+                  : formatDate(task.dueAt, { hour: "2-digit", minute: "2-digit" })
+                : "No time"}
+            </p>
+            <p className="mt-1 text-[10px] text-ink-faint">{statusLabel(task.priority)} Â· {statusLabel(task.status)}</p>
+          </div>
+        </Link>
+        {canManage && (
+          <form action={markDashboardTaskPerformed} className="shrink-0">
+            <input type="hidden" name="taskId" value={task.id} />
+            <button type="submit" className="rounded-lg border border-gold-500/50 bg-white px-2.5 py-2 text-[10px] font-semibold text-navy-900 transition-colors hover:bg-navy-900 hover:text-white">
+              Mark performed
+            </button>
+          </form>
+        )}
       </div>
-      <div className="shrink-0 text-right">
-        <p className={"text-[11px] font-semibold " + (overdue ? "text-red-700" : "text-ink-soft")}>
-          {task.dueAt ? formatDate(task.dueAt, { hour: "2-digit", minute: "2-digit" }) : "No time"}
-        </p>
-        <p className="mt-1 text-[10px] text-ink-faint">{statusLabel(task.priority)} · {statusLabel(task.status)}</p>
+    </li>
+  );
+}
+
+function DiaryLine({ event, canManage }: { event: WeekDiaryRow; canManage: boolean }) {
+  const venue = event.court?.name ?? event.location ?? event.courtroom ?? event.court?.location ?? "Venue to be confirmed";
+  const staff = event.assignedStaff ? event.assignedStaff.firstName + " " + event.assignedStaff.lastName : null;
+
+  return (
+    <li className="border-t border-line/80 py-2 first:border-t-0">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Link href="/admin/legal-operations/diary" className="group -mx-2 flex min-w-0 flex-1 gap-3.5 rounded-lg px-2 py-2.5 transition-colors hover:bg-sand/65">
+          <div className="w-20 shrink-0 border-r border-gold-500/40 pr-3 sm:w-24">
+            <p className="text-xs font-semibold text-navy-900">
+              {event.allDay ? "All day" : formatDate(event.startAt, { hour: "2-digit", minute: "2-digit" })}
+            </p>
+            {!event.allDay && event.endAt && (
+              <p className="mt-0.5 text-[10px] text-ink-faint">to {formatDate(event.endAt, { hour: "2-digit", minute: "2-digit" })}</p>
+            )}
+            <p className="mt-1 text-[9px] font-semibold uppercase tracking-wider text-gold-700">{statusLabel(event.eventType)}</p>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="text-sm font-semibold leading-snug text-navy-900 group-hover:text-gold-700">{event.title}</p>
+              {event.status !== "SCHEDULED" && (
+                <span className="shrink-0 border border-line bg-sand px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-ink-soft">
+                  {statusLabel(event.status)}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 truncate text-[11px] text-ink-soft">
+              {event.matter ? event.matter.number + " Â· " + event.matter.title : "Firm-wide engagement"}
+            </p>
+            <p className="mt-0.5 truncate text-[10px] text-ink-faint">{staff ? venue + " Â· " + staff : venue}</p>
+          </div>
+        </Link>
+        {canManage && (
+          <form action={markDashboardDiaryEventPerformed} className="shrink-0">
+            <input type="hidden" name="eventId" value={event.id} />
+            <button type="submit" className="rounded-lg border border-gold-500/50 bg-white px-2.5 py-2 text-[10px] font-semibold text-navy-900 transition-colors hover:bg-navy-900 hover:text-white">
+              Mark performed
+            </button>
+          </form>
+        )}
       </div>
     </li>
   );
@@ -273,12 +587,12 @@ function TaskLine({ task, overdue = false }: { task: TaskRow; overdue?: boolean 
 
 function QuickLink({ href, label, detail }: { href: string; label: string; detail: string }) {
   return (
-    <Link href={href} className="group flex min-w-0 items-center justify-between gap-3 border border-line bg-white px-3 py-3 transition-colors hover:border-gold-500 hover:bg-sand">
+    <Link href={href} className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-4 py-3.5 shadow-[0_2px_8px_rgba(6,18,50,0.025)] transition-all hover:-translate-y-0.5 hover:border-gold-500 hover:shadow-md">
       <span className="min-w-0">
         <span className="block text-xs font-semibold text-navy-900">{label}</span>
         <span className="mt-0.5 block truncate text-[10px] text-ink-faint">{detail}</span>
       </span>
-      <span className="text-lg text-gold-700 transition-transform group-hover:translate-x-1" aria-hidden="true">↗</span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-sand/70 text-sm text-gold-700 transition-all group-hover:border-gold-500 group-hover:bg-navy-900 group-hover:text-white" aria-hidden="true">â†’</span>
     </Link>
   );
 }
@@ -289,15 +603,9 @@ export default async function AdminDashboardPage() {
   const role = current.admin.role;
   const firstName = current.admin.name.split(/\s+/)[0] || "Counsel";
 
-  let legalRole: LegalStaffRole | "SUPER_ADMIN" | null = role === "SUPER_ADMIN" ? "SUPER_ADMIN" : null;
-  if (role === "ADMIN" || role === "LEGAL_USER") {
-    const profile = await db.legalStaff.findUnique({
-      where: { adminUserId: current.admin.id },
-      select: { role: true, status: true },
-    });
-    if (profile?.status === "ACTIVE") legalRole = profile.role;
-    else if (role === "LEGAL_USER") redirect("/admin/unauthorized");
-  }
+  const legalAccess = await getLegalAccess(current);
+  if (!legalAccess && role === "LEGAL_USER") redirect("/admin/unauthorized");
+  const legalRole: LegalStaffRole | "SUPER_ADMIN" | null = legalAccess?.legalRole ?? null;
 
   const legalEntryPermission = allowsLegalRole(legalRole, "MATTER_VIEW")
     ? "MATTER_VIEW"
@@ -306,15 +614,30 @@ export default async function AdminDashboardPage() {
       : allowsLegalRole(legalRole, "TASK_VIEW")
         ? "TASK_VIEW"
         : null;
-  const legalContext = legalEntryPermission ? await requireLegalPermission(legalEntryPermission) : null;
+  const legalContext =
+    legalAccess && legalEntryPermission && hasLegalPermission(legalAccess, legalEntryPermission)
+      ? legalAccess
+      : null;
   const canUseCms = hasPermission(role, "TEAM_VIEW");
   const canSeeNotifications = hasPermission(role, "TEAM_VIEW");
+  const canSeeAudit = hasPermission(role, "AUDIT_VIEW");
 
-  const [legal, cmsStats, unreadCount, cmsActivity] = await Promise.all([
+  const [legal, cmsStats, unreadCount, personalTodos] = await Promise.all([
     legalContext ? getLegalDashboardData(legalContext, now) : Promise.resolve(null),
     canUseCms ? getDashboardStats() : Promise.resolve(null),
     canSeeNotifications ? countUnreadNotifications(current.admin.id) : Promise.resolve(0),
-    canUseCms ? getRecentActivity(5) : Promise.resolve([]),
+    db.personalTodo
+      .findMany({
+        where: { adminUserId: current.admin.id },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, text: true, done: true },
+      })
+      .catch((error: unknown) => {
+        if (error && typeof error === "object" && "code" in error && error.code === "P2021") {
+          return [] as { id: string; text: string; done: boolean }[];
+        }
+        throw error;
+      }),
   ]);
 
   const cmsActions = [
@@ -334,37 +657,43 @@ export default async function AdminDashboardPage() {
 
   const dateLine = formatDate(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const isLegalDashboard = legalContext !== null;
+  const showDirectoryCard = legal !== null && (legal.clientCount !== null || legal.staffCount !== null || canSeeAudit);
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-7 pb-10">
-      <section className="relative isolate overflow-hidden bg-[#061232] text-white shadow-[0_16px_45px_rgba(6,18,50,0.12)]">
+    <div className="mx-auto w-full max-w-[1500px] space-y-8 pb-12">
+      <section className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#061232] text-white shadow-[0_18px_48px_rgba(6,18,50,0.14)]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(199,166,106,0.15),transparent_46%)]" />
         <div className="pointer-events-none absolute -right-20 -top-36 h-[26rem] w-[26rem] rounded-full border border-white/10" />
         <div className="pointer-events-none absolute -right-2 -top-20 h-[19rem] w-[19rem] rounded-full border border-[#C7A66A]/20" />
         <div className="pointer-events-none absolute bottom-0 right-[17%] h-36 w-36 rotate-45 border border-white/10" />
-        <div className="relative grid gap-8 px-6 py-7 sm:px-9 sm:py-9 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="relative grid gap-8 px-5 py-7 sm:px-8 sm:py-9 lg:grid-cols-[1fr_auto] lg:items-end lg:px-10">
           <div className="max-w-3xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D4B77F]">Sure Path Attorneys <span className="mx-2 text-white/30">/</span> {isLegalDashboard ? "Firm operations" : "Administration"}</p>
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#D4B77F]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D4B77F]" aria-hidden="true" />
+              Sure Path Attorneys <span className="text-white/30">/</span> {isLegalDashboard ? "Firm operations" : "Administration"}
+            </p>
             <h1 className="mt-4 font-serif text-3xl font-normal leading-tight tracking-[-0.025em] sm:text-4xl lg:text-5xl">
               {greeting(now)}, {firstName}.
               <span className="mt-1 block text-white/65">The work ahead, in focus.</span>
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/65">
               {isLegalDashboard
-                ? "A considered view of today's priorities, the firm's commitments and the matters requiring attention."
+                ? "A considered view of what the firm has today, its commitments for the week and the matters requiring attention."
                 : "Your central workspace for the firm's digital presence, content and administration."}
             </p>
           </div>
-          <div className="border-l border-[#C7A66A]/50 pl-5 lg:min-w-[205px]">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Today · Africa/Lagos</p>
-            <p className="mt-2 font-serif text-xl text-white sm:text-2xl">{dateLine}</p>
-            <p className="mt-2 text-[11px] text-white/45">{role.replaceAll("_", " ")}</p>
+          <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4 sm:p-5 lg:min-w-[230px]">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/50">Today Â· Africa/Lagos</p>
+            <p className="mt-2 font-serif text-xl leading-snug text-white sm:text-2xl">{dateLine}</p>
+            <p className="mt-2 text-[10px] text-white/50">{role.replaceAll("_", " ")}</p>
+            <DashboardAutoRefresh />
           </div>
         </div>
         {legal && (
-          <div className="relative grid grid-cols-2 gap-5 border-t border-white/10 bg-white/[0.035] px-6 py-5 sm:grid-cols-4 sm:px-9">
+          <div className="relative grid grid-cols-2 gap-3 border-t border-white/10 bg-[#07183A]/55 px-5 py-5 sm:grid-cols-4 sm:gap-4 sm:px-8 lg:px-10">
             <Metric label="Active matters" value={legal.activeMatters} note="Currently in progress" emphasis />
             <Metric label="Due today" value={legal.todayTaskCount} note="Open tasks with today's deadline" />
-            <Metric label="Court diary" value={legal.upcomingDiaryCount} note="Scheduled over the next 14 days" />
+            <Metric label="Diary today" value={legal.todayDiaryCount} note="Engagements on today's court diary" />
             <Metric label="Overdue tasks" value={legal.overdueTaskCount} note="Open work past its due date" />
           </div>
         )}
@@ -372,14 +701,14 @@ export default async function AdminDashboardPage() {
 
       {legalActions.length > 0 && (
         <section aria-label="Legal operations shortcuts">
-          <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Move work forward</p>
-              <h2 className="mt-1 font-serif text-lg text-navy-900">Quick actions</h2>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-gold-700">Move work forward</p>
+              <h2 className="mt-1 font-serif text-xl text-navy-900">Quick actions</h2>
             </div>
-            <Link href="/admin/legal-operations" className="text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4">Operations overview ↗</Link>
+            <p className="text-xs text-ink-faint">Shortcuts tailored to your role</p>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             {legalActions.map((action) => <QuickLink key={action.href} {...action} />)}
           </div>
         </section>
@@ -387,181 +716,316 @@ export default async function AdminDashboardPage() {
 
       {legal && (
         <>
-          <section className="grid gap-6 xl:grid-cols-12">
-            <div className="border border-line bg-white p-5 sm:p-6 xl:col-span-7">
-              <SectionHeading eyebrow="The immediate docket" title="Today's priorities" href="/admin/legal-operations/tasks" />
-              {legal.overdueTasks.length > 0 && (
-                <div className="mb-4 border-l-2 border-red-600 bg-red-50/70 px-3 py-2">
-                  <p className="text-xs font-semibold text-red-800">{legal.overdueTasks.length} overdue item{legal.overdueTasks.length === 1 ? "" : "s"} shown</p>
-                  <ul className="mt-1 divide-y divide-red-100">
-                    {legal.overdueTasks.map((task) => <TaskLine key={task.id} task={task} overdue />)}
-                  </ul>
+          {(legal.canTasks || legal.canDiary) && (
+            <section className="rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-7" aria-label="Today's priorities and activity">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line/80 pb-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">The immediate docket</p>
+                  <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Today&apos;s priorities &amp; activity</h2>
+                  <p className="mt-1 text-xs text-ink-faint">What the firm has today â€” priority tasks, deadlines and court diary engagements.</p>
                 </div>
-              )}
-              {legal.todayTasks.length > 0 ? (
-                <ul className="divide-y divide-line">
-                  {legal.todayTasks.map((task) => <TaskLine key={task.id} task={task} />)}
-                </ul>
-              ) : (
-                <div className="border-t border-line py-8 text-center">
-                  <p className="font-serif text-lg text-navy-900">A little breathing room.</p>
-                  <p className="mt-1 text-xs text-ink-faint">No open tasks are due today.</p>
+                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-navy-800">
+                  {legal.canDiary && <Link href="/admin/legal-operations/diary" className="underline decoration-gold-500 underline-offset-4 hover:text-gold-700">Court diary â†’</Link>}
+                  {legal.canTasks && <Link href="/admin/legal-operations/tasks" className="underline decoration-gold-500 underline-offset-4 hover:text-gold-700">Task register â†’</Link>}
                 </div>
-              )}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                <span className="text-[11px] text-ink-faint">{legal.todayTaskCount ?? 0} task{legal.todayTaskCount === 1 ? "" : "s"} due today</span>
-                <Link href="/admin/legal-operations/tasks" className="text-xs font-semibold text-gold-700 hover:text-navy-900">Open task register ↗</Link>
               </div>
-            </div>
 
-            <div className="border border-line bg-white p-5 sm:p-6 xl:col-span-5">
-              <SectionHeading eyebrow="On the firm's calendar" title="Court diary" href="/admin/legal-operations/diary" />
-              {legal.diaryEvents.length ? (
-                <ol className="space-y-0">
-                  {legal.diaryEvents.map((event) => (
-                    <li key={event.id} className="relative border-t border-line py-4 first:border-t-0 first:pt-0">
-                      <div className="flex gap-3">
-                        <div className="w-[54px] shrink-0 border-r border-gold-500/50 pr-3 text-right">
-                          <p className="font-serif text-xl leading-none text-navy-900">{formatDate(event.startsAt, { day: "2-digit" })}</p>
-                          <p className="mt-1 text-[10px] uppercase tracking-wider text-ink-faint">{formatDate(event.startsAt, { month: "short" })}</p>
+              <div className="grid gap-6 lg:grid-cols-12">
+                {legal.canTasks && (
+                  <div className="min-w-0 lg:col-span-6">
+                    <div className="mb-3 flex items-center justify-between gap-2 border-b border-line/80 pb-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy-900">Today&apos;s priorities</p>
+                      <span className="text-[10px] font-medium text-ink-faint">
+                        {legal.todayTaskCount ?? 0} due today{legal.overdueTaskCount ? " Â· " + legal.overdueTaskCount + " overdue" : ""}
+                      </span>
+                    </div>
+                    <div className="max-h-[26rem] overflow-y-auto pr-1">
+                      {legal.overdueTasks.length > 0 && (
+                        <div className="mb-4 border-l-2 border-red-600 bg-red-50/70 px-3 py-2">
+                          <p className="text-[9px] font-semibold uppercase tracking-wider text-red-800">Overdue Â· requires immediate attention</p>
+                          <ul>{legal.overdueTasks.map((task) => <TaskLine key={task.id} task={task} overdue canManage={legal.canManageTasks} />)}</ul>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold leading-snug text-navy-900">{event.title}</p>
-                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gold-700">{statusLabel(event.eventType)}</p>
-                          <p className="mt-1 text-[11px] text-ink-soft">{formatDate(event.startsAt, { weekday: "short", hour: "2-digit", minute: "2-digit" })} · {[event.court?.name, event.court?.division, event.courtroom, event.location].filter(Boolean).join(" · ") || "Location to be confirmed"}</p>
-                          {event.matter && <p className="mt-1 truncate text-[10px] text-ink-faint">{event.matter.referenceNumber} · {event.matter.title}</p>}
-                          {event.assignedStaff && <p className="mt-1 text-[10px] text-ink-faint">Conducting: {event.assignedStaff.firstName} {event.assignedStaff.lastName}</p>}
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div className="border-t border-line py-8 text-center">
-                  <p className="font-serif text-lg text-navy-900">No imminent engagements.</p>
-                  <p className="mt-1 text-xs text-ink-faint">Scheduled events for the next fourteen days will appear here.</p>
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="grid gap-6 xl:grid-cols-12">
-            {legal.days.length > 0 && (
-              <div className="border border-line bg-white p-5 sm:p-6 xl:col-span-7">
-                <SectionHeading eyebrow="Workload rhythm" title="This week" href="/admin/legal-operations/tasks" linkLabel="Task register" />
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-ink-soft">{legal.weekLabel} · Tasks by due date</p>
-                  <div className="flex items-center gap-3 text-[10px] text-ink-faint">
-                    <span className="flex items-center gap-1.5"><i className="h-2 w-2 bg-navy-800" /> Outstanding</span>
-                    <span className="flex items-center gap-1.5"><i className="h-2 w-2 bg-gold-500" /> Completed</span>
+                      )}
+                      {legal.todayTasks.length > 0 ? (
+                        <ul>{legal.todayTasks.map((task) => <TaskLine key={task.id} task={task} canManage={legal.canManageTasks} />)}</ul>
+                      ) : (
+                        <p className="py-8 text-center text-xs text-ink-faint">
+                          {legal.overdueTasks.length > 0 ? "No further tasks are due today." : "No open tasks are due today and nothing is overdue."}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="grid grid-cols-7 gap-2" role="img" aria-label="Weekly task distribution, showing completed and outstanding tasks for each day">
-                  {legal.days.map((day) => {
-                    const max = Math.max(1, ...legal.days.map((item) => item.total));
-                    const completedHeight = day.total ? Math.max(4, (day.completed / max) * 112) : 0;
-                    const outstandingHeight = day.total ? Math.max(4, ((day.total - day.completed) / max) * 112) : 0;
-                    return (
-                      <div key={day.key} className="flex flex-col items-center">
-                        <span className={"mb-2 text-[10px] font-semibold " + (day.isToday ? "text-gold-700" : "text-ink-faint")}>{day.total}</span>
-                        <div className={"flex h-32 w-full max-w-[42px] flex-col justify-end overflow-hidden bg-sand " + (day.isToday ? "outline outline-1 outline-gold-500/60" : "")}>
-                          <div className="w-full bg-gold-500" style={{ height: completedHeight + "px" }} />
-                          <div className="w-full bg-navy-800" style={{ height: outstandingHeight + "px" }} />
+                )}
+
+                {legal.canDiary && (
+                  <div className={"min-w-0 " + (legal.canTasks ? "border-t border-line pt-5 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0" : "lg:col-span-12")}>
+                    <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy-900">Today&apos;s activity Â· on the court diary</p>
+                      <span className="text-[10px] font-medium text-ink-faint">{legal.todayDiaryCount ?? 0} scheduled</span>
+                    </div>
+                    <div className="max-h-[26rem] overflow-y-auto pr-1">
+                      {legal.todayDiaryRows.length > 0 ? (
+                        <ol>{legal.todayDiaryRows.map((event) => <DiaryLine key={event.id} event={event} canManage={legal.canManageDiary} />)}</ol>
+                      ) : (
+                        <div className="rounded-xl bg-sand/45 px-4 py-8 text-center">
+                          <p className="font-serif text-lg text-navy-900">A clear diary for today.</p>
+                          <p className="mt-1 text-xs text-ink-faint">No hearings, filings or appointments are scheduled on today&apos;s court diary.</p>
                         </div>
-                        <span className={"mt-2 text-[10px] " + (day.isToday ? "font-bold text-navy-900" : "text-ink-faint")}>{day.label}</span>
-                        <span className={"mt-0.5 text-[10px] " + (day.isToday ? "font-semibold text-gold-700" : "text-ink-faint")}>{day.day}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {(legal.canTasks || legal.canDiary) && (
+                <section className="mt-7 rounded-xl border border-gold-500/35 bg-[#FCFBF7] p-4 sm:p-5" aria-label="Today's performed activity">
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-gold-500/20 pb-3">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-navy-900 text-[#D4B77F]" aria-hidden="true">âœ“</span>
+                      <div>
+                        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gold-700">Completed today</p>
+                        <h3 className="mt-0.5 font-serif text-lg text-navy-900">Today&apos;s performed activity</h3>
+                        <p className="mt-0.5 text-[11px] text-ink-faint">A record of tasks and diary engagements marked performed today.</p>
                       </div>
-                    );
-                  })}
+                    </div>
+                    <span className="rounded-full border border-gold-500/30 bg-white px-3 py-1 text-[10px] font-semibold text-navy-900">
+                      {(legal.canTasks ? legal.todayCompletedTasks.length : 0) +
+                        (legal.canDiary ? legal.todayPerformedDiaryRows.length : 0)} completed
+                    </span>
+                  </div>
+
+                  {(legal.todayCompletedTasks.length > 0 || legal.todayPerformedDiaryRows.length > 0) ? (
+                    <div className="grid gap-5 lg:grid-cols-2">
+                      {legal.canTasks && (
+                        <div>
+                          <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.15em] text-ink-faint">Tasks completed</p>
+                          {legal.todayCompletedTasks.length > 0 ? (
+                            <ul className="divide-y divide-line/70">
+                              {legal.todayCompletedTasks.map((task) => (
+                                <li key={task.id} className="flex items-start gap-2.5 py-3 first:pt-0">
+                                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] text-emerald-800" aria-hidden="true">âœ“</span>
+                                  <div className="min-w-0 flex-1">
+                                    <Link href={task.matter ? "/admin/legal-operations/matters/" + task.matter.id : "/admin/legal-operations/tasks"} className="text-xs font-semibold text-navy-900 hover:text-gold-700">{task.title}</Link>
+                                    <p className="mt-0.5 truncate text-[10px] text-ink-faint">{task.matter ? task.matter.number + " Â· " + task.matter.title : "Firm task"}</p>
+                                  </div>
+                                  <span className="shrink-0 text-[10px] text-ink-faint">{task.completedAt ? formatDate(task.completedAt, { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : <p className="rounded-lg bg-white/70 px-3 py-4 text-center text-[10px] text-ink-faint">No tasks marked performed today.</p>}
+                        </div>
+                      )}
+                      {legal.canDiary && (
+                        <div className={legal.canTasks ? "border-t border-line/70 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0" : ""}>
+                          <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.15em] text-ink-faint">Diary engagements completed</p>
+                          {legal.todayPerformedDiaryRows.length > 0 ? (
+                            <ul className="divide-y divide-line/70">
+                              {legal.todayPerformedDiaryRows.map((event) => (
+                                <li key={event.id} className="flex items-start gap-2.5 py-3 first:pt-0">
+                                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] text-emerald-800" aria-hidden="true">âœ“</span>
+                                  <div className="min-w-0 flex-1">
+                                    <Link href="/admin/legal-operations/diary" className="text-xs font-semibold text-navy-900 hover:text-gold-700">{event.title}</Link>
+                                    <p className="mt-0.5 truncate text-[10px] text-ink-faint">{event.matter ? event.matter.number + " Â· " + event.matter.title : "Firm-wide engagement"}</p>
+                                  </div>
+                                  <span className="shrink-0 text-[10px] text-ink-faint">{event.performedAt ? formatDate(event.performedAt, { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : <p className="rounded-lg bg-white/70 px-3 py-4 text-center text-[10px] text-ink-faint">No diary engagements marked performed today.</p>}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-line bg-white/65 px-4 py-6 text-center text-xs text-ink-faint">
+                      Completed work will appear here as soon as it is marked performed.
+                    </p>
+                  )}
+                </section>
+              )}
+            </section>
+          )}
+
+          {legal.weekSchedule.length > 0 && (
+            <section className="rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-7" aria-label="Week activity">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line/80 pb-4">
+                <div>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-gold-700">{legal.weekLabel}</p>
+                  <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Week activity</h2>
+                  <p className="mt-1 text-xs text-ink-faint">Upcoming court diary engagements and task deadlines from today onward.</p>
                 </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                  <p className="text-[11px] text-ink-faint">{legal.days.reduce((sum, day) => sum + day.total, 0)} scheduled task deadlines this week</p>
-                  <p className="text-[11px] text-ink-faint">{legal.days.reduce((sum, day) => sum + day.completed, 0)} completed</p>
+                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-navy-800">
+                  {legal.canDiary && <Link href="/admin/legal-operations/diary" className="underline decoration-gold-500 underline-offset-4 hover:text-gold-700">Court diary â†’</Link>}
+                  {legal.canTasks && <Link href="/admin/legal-operations/tasks" className="underline decoration-gold-500 underline-offset-4 hover:text-gold-700">Task register â†’</Link>}
                 </div>
               </div>
-            )}
 
-            {legal.totalMatters !== null && (
-              <div className="border border-line bg-white p-5 sm:p-6 xl:col-span-5">
-                <SectionHeading eyebrow="Engagement overview" title="Matter portfolio" href="/admin/legal-operations/matters" />
-                <div className="grid grid-cols-3 divide-x divide-line border-y border-line py-4">
-                  <div className="pr-3"><p className="font-serif text-2xl text-navy-900">{legal.totalMatters}</p><p className="mt-1 text-[10px] text-ink-faint">Accessible</p></div>
-                  <div className="px-3"><p className="font-serif text-2xl text-navy-900">{legal.activeMatters}</p><p className="mt-1 text-[10px] text-ink-faint">Active</p></div>
-                  <div className="pl-3"><p className="font-serif text-2xl text-navy-900">{legal.onHoldMatters}</p><p className="mt-1 text-[10px] text-ink-faint">On hold</p></div>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sand/45 px-3 py-2.5 text-[11px] text-ink-soft">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {legal.canDiary && <span><strong className="font-semibold text-navy-900">{legal.weekEventCount}</strong> court diary engagement{legal.weekEventCount === 1 ? "" : "s"}</span>}
+                  {legal.canTasks && <span><strong className="font-semibold text-navy-900">{legal.weekTaskCount}</strong> task deadline{legal.weekTaskCount === 1 ? "" : "s"}</span>}
                 </div>
-                {legal.recentMatters.length ? (
-                  <ul className="divide-y divide-line">
-                    {legal.recentMatters.map((matter) => (
-                      <li key={matter.id} className="py-3">
-                        <Link href={"/admin/legal-operations/matters/" + matter.id} className="block hover:text-gold-700">
-                          <div className="flex items-start justify-between gap-3">
-                            <span className="min-w-0">
-                              <span className="block truncate text-xs font-semibold text-navy-900">{matter.referenceNumber}</span>
-                              <span className="mt-1 block truncate text-[11px] text-ink-soft">{matter.title}</span>
-                              <span className="mt-1 block truncate text-[10px] text-ink-faint">{matter.client?.name ?? "Client not linked"}</span>
-                            </span>
-                            <span className="shrink-0 border border-line px-2 py-1 text-[9px] uppercase tracking-wider text-ink-soft">{statusLabel(matter.status)}</span>
-                          </div>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="py-7 text-xs text-ink-faint">No matters are available within your current access scope.</p>}
+                <div className="flex items-center gap-3 text-[10px] text-ink-faint">
+                  {legal.canDiary && <span className="flex items-center gap-1.5"><i className="h-2 w-2 bg-navy-800" /> Diary &amp; engagements</span>}
+                  {legal.canTasks && <span className="flex items-center gap-1.5"><i className="h-2 w-2 bg-gold-500" /> Task deadlines</span>}
+                </div>
               </div>
-            )}
-          </section>
 
-          {legal.recentActivities.length > 0 && (
-            <section className="border border-line bg-white p-5 sm:p-6">
-              <SectionHeading eyebrow="A record of progress" title="Recent matter activity" href="/admin/legal-operations/matters" />
-              <div className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-5">
-                {legal.recentActivities.map((item) => (
-                  <div key={item.id} className="border-t border-line py-3">
-                    <p className="text-xs font-semibold leading-snug text-navy-900">{item.summary}</p>
-                    <p className="mt-2 text-[10px] text-ink-faint">{item.matter.referenceNumber} · {item.author?.name ?? "System"}</p>
-                    <p className="mt-1 text-[10px] text-ink-faint">{formatDate(item.occurredAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
+              <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+                {legal.weekSchedule.map((day) => (
+                  <div key={day.key} className={"overflow-hidden rounded-xl border shadow-[0_2px_8px_rgba(6,18,50,0.025)] " + (day.isToday ? "border-gold-500 bg-[#FCFBF7]" : "border-line bg-sand/45")}>
+                    <div className={"flex items-center justify-between gap-2 border-b px-3 py-2.5 " + (day.isToday ? "border-gold-500 bg-navy-900 text-white" : "border-line bg-white/80 text-navy-900")}>
+                      <div>
+                        <p className={"text-[10px] font-semibold uppercase tracking-wider " + (day.isToday ? "text-[#D4B77F]" : "text-ink-faint")}>
+                          {day.shortLabel}{day.isToday ? " Â· Today" : ""}
+                        </p>
+                        <p className="mt-0.5 font-serif text-base leading-tight">{day.dateLabel}</p>
+                      </div>
+                      <span className={"text-xs font-semibold " + (day.isToday ? "text-white/70" : "text-ink-faint")}>{day.items.length}</span>
+                    </div>
+
+                    {day.items.length > 0 ? (
+                      <ol className="max-h-[24rem] space-y-2 overflow-y-auto overscroll-contain pr-1 p-2">
+                        {day.items.map((item) => {
+                          const isDone = item.status === "COMPLETED" || item.status === "CANCELLED" || item.status === "ADJOURNED";
+                          const showStatus = item.status !== "SCHEDULED" && item.status !== "TODO";
+                          return (
+                            <li key={item.id}>
+                              <Link
+                                href={item.href}
+                                className={"block rounded-lg border border-line/80 bg-white p-2.5 shadow-[0_1px_4px_rgba(6,18,50,0.025)] transition-all hover:-translate-y-0.5 hover:border-gold-500 hover:shadow-sm " + (isDone ? "opacity-65" : "")}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className={"text-[9px] font-semibold uppercase tracking-wider " + (item.kind === "DIARY" ? "text-navy-800" : "text-gold-700")}>
+                                    {item.category}
+                                  </span>
+                                  <span className="shrink-0 text-[10px] font-semibold text-navy-900">{item.timeLabel}</span>
+                                </div>
+                                <p className="mt-1 text-xs font-semibold leading-snug text-navy-900">{item.title}</p>
+                                <p className="mt-1 break-words text-[10px] leading-4 text-ink-soft">{item.detail}</p>
+                                {item.meta && <p className="mt-1 break-words text-[10px] leading-4 text-ink-faint">{item.meta}</p>}
+                                {showStatus && (
+                                  <p className="mt-1.5 inline-block border border-line bg-sand px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-ink-soft">
+                                    {statusLabel(item.status)}
+                                  </p>
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ) : (
+                      <p className="px-3 py-6 text-center text-[11px] text-ink-faint">Nothing scheduled</p>
+                    )}
                   </div>
                 ))}
               </div>
             </section>
           )}
 
-          {legal.totalMatters === null && legal.todayTaskCount === null && legal.upcomingDiaryCount === null && (
-            <section className="flex flex-wrap items-center justify-between gap-4 border border-line bg-white p-5 sm:p-6">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Authorised workspace</p>
-                <h2 className="mt-1 font-serif text-xl text-navy-900">Court & judicial directory</h2>
-                <p className="mt-1 max-w-xl text-xs leading-5 text-ink-soft">Your current role is authorised to consult the firm's court and judicial officer records. Other legal modules remain restricted by your assigned permissions.</p>
+          {legal.totalMatters !== null && (
+            <section className="grid min-w-0 gap-5 xl:grid-cols-12">
+              <div className={showDirectoryCard ? "min-w-0 overflow-hidden rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-6 xl:col-span-7" : "min-w-0 overflow-hidden rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-6 xl:col-span-12"}>
+                <SectionHeading eyebrow="Engagement overview" title="Matter portfolio" href="/admin/legal-operations/matters" linkLabel="All matters" />
+                <div className="grid grid-cols-1 divide-y divide-line border-y border-line py-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                  <div className="pb-4 sm:pb-0 sm:pr-4"><p className="font-serif text-2xl text-navy-900">{legal.totalMatters}</p><p className="mt-1 text-[10px] text-ink-faint">Matters within your scope</p></div>
+                  <div className="pt-4 sm:pl-4 sm:pt-0"><p className="font-serif text-2xl text-navy-900">{legal.onHoldMatters ?? 0}</p><p className="mt-1 text-[10px] text-ink-faint">On hold</p></div>
+                </div>
+                <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-wider text-ink-faint">Recently updated matters</p>
+                {legal.recentMatters.length > 0 ? (
+                  <ul className="max-h-80 divide-y divide-line/80 overflow-y-auto pr-1">
+                    {legal.recentMatters.map((matter) => (
+                      <li key={matter.id} className="py-1.5">
+                        <Link href={"/admin/legal-operations/matters/" + matter.id} className="block rounded-lg px-2 py-2.5 transition-colors hover:bg-sand/60">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-semibold text-navy-900">{matter.number}</span>
+                              <span className="mt-1 block break-words text-[11px] text-ink-soft sm:truncate">{matter.title}</span>
+                              <span className="mt-1 block break-words text-[10px] text-ink-faint sm:truncate">{matter.client?.name ?? "Client not linked"}</span>
+                            </span>
+                            <span className="w-fit max-w-full shrink-0 border border-line px-2 py-1 text-[9px] uppercase tracking-wider text-ink-soft">{statusLabel(matter.status)}</span>
+                          </div>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="rounded-xl bg-sand/45 px-4 py-7 text-center text-xs text-ink-faint">No matters are available within your current access scope.</p>
+                )}
               </div>
-              <Link href="/admin/legal-operations/courts" className="border border-navy-900 bg-navy-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-800">Open court directory ↗</Link>
+
+              {showDirectoryCard && (
+                <div className="min-w-0 overflow-hidden rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-6 xl:col-span-5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Firm records</p>
+                  <h2 className="mb-4 mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Directory &amp; audit trail</h2>
+                  <div className="divide-y divide-line/80 border-y border-line/80">
+                    {legal.clientCount !== null && (
+                      <Link href="/admin/legal-operations/clients" className="group flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div>
+                          <p className="break-words text-xs font-semibold text-navy-900 group-hover:text-gold-700">Client records</p>
+                          <p className="mt-1 break-words text-[11px] text-ink-faint">Client and contact directory</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-serif text-2xl text-navy-900">{legal.clientCount}</span>
+                          <span className="text-sm text-gold-700" aria-hidden="true">â†’</span>
+                        </div>
+                      </Link>
+                    )}
+                    {legal.staffCount !== null && (
+                      <Link href="/admin/legal-operations/staff" className="group flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div>
+                          <p className="break-words text-xs font-semibold text-navy-900 group-hover:text-gold-700">Active personnel</p>
+                          <p className="mt-1 break-words text-[11px] text-ink-faint">Legal staff directory</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-serif text-2xl text-navy-900">{legal.staffCount}</span>
+                          <span className="text-sm text-gold-700" aria-hidden="true">â†’</span>
+                        </div>
+                      </Link>
+                    )}
+                    {canSeeAudit && (
+                      <Link href="/admin/audit" className="group flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div>
+                          <p className="break-words text-xs font-semibold text-navy-900 group-hover:text-gold-700">Audit Log</p>
+                          <p className="mt-1 break-words text-[11px] text-ink-faint">Full record of actions taken on the platform, available on the sidebar</p>
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold text-gold-700 group-hover:text-navy-900">Open â†’</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Additional legal operations figures">
-            {legal.clientCount !== null && <div className="border border-line bg-[#F7F5EF] px-4 py-4"><p className="text-[10px] uppercase tracking-wider text-ink-faint">Client records</p><p className="mt-1 font-serif text-2xl text-navy-900">{legal.clientCount}</p></div>}
-            {legal.staffCount !== null && <div className="border border-line bg-[#F7F5EF] px-4 py-4"><p className="text-[10px] uppercase tracking-wider text-ink-faint">Active personnel</p><p className="mt-1 font-serif text-2xl text-navy-900">{legal.staffCount}</p></div>}
-            {legal.upcomingDiaryCount !== null && <div className="border border-line bg-[#F7F5EF] px-4 py-4"><p className="text-[10px] uppercase tracking-wider text-ink-faint">Upcoming engagements</p><p className="mt-1 font-serif text-2xl text-navy-900">{legal.upcomingDiaryCount}</p></div>}
-            {legal.overdueTaskCount !== null && <div className="border border-line bg-[#F7F5EF] px-4 py-4"><p className="text-[10px] uppercase tracking-wider text-ink-faint">Outstanding overdue</p><p className="mt-1 font-serif text-2xl text-navy-900">{legal.overdueTaskCount}</p></div>}
-          </section>
+          {legal.totalMatters === null && legal.todayTaskCount === null && !legal.canDiary && (
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-6">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Authorised workspace</p>
+                <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Court &amp; judicial directory</h2>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-ink-soft">Your current role is authorised to consult the firm&apos;s court and judicial officer records. Other legal modules remain restricted by your assigned permissions.</p>
+              </div>
+              <Link href="/admin/legal-operations/courts" className="rounded-lg border border-navy-900 bg-navy-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-navy-800">Open court directory â†’</Link>
+            </section>
+          )}
         </>
       )}
 
       {cmsStats && (
-        <section className="border-t border-line pt-7">
+        <section className="rounded-2xl border border-line/80 bg-white p-5 shadow-[0_8px_28px_rgba(6,18,50,0.035)] sm:p-7">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Digital presence</p>
-              <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Website & content administration</h2>
+              <h2 className="mt-1 font-serif text-xl text-navy-900 sm:text-2xl">Website &amp; content administration</h2>
               <p className="mt-1 text-xs text-ink-faint">The public-facing work of the firm, alongside legal operations.</p>
             </div>
-            {hasPermission(role, "ENQUIRY_VIEW") && <Link href="/admin/analytics" className="text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4">View analytics ↗</Link>}
+            {hasPermission(role, "ENQUIRY_VIEW") && <Link href="/admin/analytics" className="text-xs font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4">View analytics â†’</Link>}
           </div>
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Open enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.openEnquiries}</p></div>
-            <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Unassigned enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.unassignedEnquiries}</p></div>
-            <div className="border border-line bg-white px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Follow-ups due</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.followUpDue}</p></div>
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-line/80 bg-sand/30 px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Open enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.openEnquiries}</p></div>
+            <div className="rounded-xl border border-line/80 bg-sand/30 px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Unassigned enquiries</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.unassignedEnquiries}</p></div>
+            <div className="rounded-xl border border-line/80 bg-sand/30 px-4 py-3"><p className="text-[9px] font-semibold uppercase tracking-wider text-ink-faint">Follow-ups due</p><p className="mt-1 font-serif text-2xl text-navy-900">{cmsStats.followUpDue}</p></div>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
             {[
               ["Published insights", cmsStats.insightsPublished],
               ["Draft insights", cmsStats.insightsDraft],
@@ -572,7 +1036,7 @@ export default async function AdminDashboardPage() {
               ["Applications", cmsStats.totalApplications],
               ["Pending review", cmsStats.pendingApplications],
             ].map(([label, value]) => (
-              <div key={String(label)} className="border border-line bg-white px-3 py-3">
+              <div key={String(label)} className="rounded-xl border border-line/80 bg-white px-3 py-3">
                 <p className="text-[9px] font-semibold uppercase leading-snug tracking-wider text-ink-faint">{label}</p>
                 <p className="mt-2 font-serif text-2xl text-navy-900">{Number(value).toLocaleString("en-NG")}</p>
               </div>
@@ -580,31 +1044,29 @@ export default async function AdminDashboardPage() {
           </div>
           {cmsActions.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
-              {cmsActions.map((action) => <Link key={action.href} href={action.href} className="border border-line bg-white px-3 py-2 text-xs font-medium text-navy-900 transition-colors hover:border-gold-500">{action.label} ↗</Link>)}
-            </div>
-          )}
-          {cmsActivity.length > 0 && (
-            <div className="mt-5 border border-line bg-white p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Administrative record</p>
-              <h3 className="mt-1 font-serif text-lg text-navy-900">Recent website activity</h3>
-              <div className="mt-3 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-5">
-                {cmsActivity.map((entry) => (
-                  <div key={entry.id} className="border-t border-line py-3">
-                    <p className="text-xs font-semibold text-navy-900">{auditActionLabel(entry.action)} <span className="font-normal text-ink-faint">· {auditEntityLabel(entry.entityType)}</span></p>
-                    <p className="mt-1 text-[10px] text-ink-faint">{entry.actorName ?? "System"} · {formatRelativeTime(entry.createdAt.toISOString())}</p>
-                  </div>
-                ))}
-              </div>
+              {cmsActions.map((action) => <Link key={action.href} href={action.href} className="border border-line bg-white px-3 py-2 text-xs font-medium text-navy-900 transition-colors hover:border-gold-500">{action.label} â†’</Link>)}
             </div>
           )}
         </section>
       )}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[10px] text-ink-faint">
-        <span>Sure Path Attorneys · Internal workspace</span>
+        <span>Sure Path Attorneys Â· Internal workspace</span>
         <span>All dates and times are displayed in Africa/Lagos.</span>
-        {unreadCount > 0 && <Link href="/admin/notifications" className="font-semibold text-gold-700">{unreadCount} unread notification{unreadCount === 1 ? "" : "s"} ↗</Link>}
+        {unreadCount > 0 && <Link href="/admin/notifications" className="font-semibold text-gold-700">{unreadCount} unread notification{unreadCount === 1 ? "" : "s"} â†’</Link>}
       </footer>
+      <PersonalTodoPopup initialTodos={personalTodos} />
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,7 +48,7 @@ export function LiveActivity({
   initialGeneratedAt,
   initialOpenId,
 }: LiveActivityProps) {
-  /* ── Core state ──────────────────────────────────────────────────────── */
+  /* â”€â”€ Core state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const [displayed, setDisplayed] = useState<ActivityFeedItem[]>(initialEvents);
   const latestRef = useRef<ActivityFeedItem[]>(initialEvents);
   const [newCount, setNewCount] = useState(0);
@@ -56,7 +56,7 @@ export function LiveActivity({
   const [restricted, setRestricted] = useState(false);
   const [pollError, setPollError] = useState(false);
 
-  /* ── Filters ─────────────────────────────────────────────────────────── */
+  /* â”€â”€ Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const [category, setCategory] = useState<ActivityCategory | "">("");
   const [actorId, setActorId] = useState("");
   const [action, setAction] = useState("");
@@ -64,16 +64,16 @@ export function LiveActivity({
   const filterKey = `${category}|${actorId}|${action}|${rangeDays}`;
   const filterKeyRef = useRef(filterKey);
 
-  /* ── Filter options ──────────────────────────────────────────────────── */
+  /* â”€â”€ Filter options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const [actorOptions, setActorOptions] = useState<{ id: string; name: string }[]>([]);
   const [actionOptions, setActionOptions] = useState<{ value: string; label: string }[]>([]);
 
-  /* ── Detail drawer ───────────────────────────────────────────────────── */
+  /* â”€â”€ Detail drawer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const [selectedId, setSelectedId] = useState<string | null>(initialOpenId ?? null);
   const [detail, setDetail] = useState<ActivityDetail | null>(null);
   const [detailError, setDetailError] = useState(false);
 
-  /* ── Feed loading ────────────────────────────────────────────────────── */
+  /* â”€â”€ Feed loading â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const loadFeed = useCallback(
     async (opts?: { base?: "keep" | "clear" }) => {
       try {
@@ -112,7 +112,7 @@ export function LiveActivity({
     [],
   );
 
-  /* ── Poll and filter change ──────────────────────────────────────────── */
+  /* â”€â”€ Poll and filter change â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   useEffect(() => {
     filterKeyRef.current = filterKey;
     const t = setTimeout(() => void loadFeed({ base: "clear" }), 0);
@@ -124,7 +124,7 @@ export function LiveActivity({
     return () => clearInterval(id);
   }, [loadFeed]);
 
-  /* ── Options (fetched once) ──────────────────────────────────────────── */
+  /* â”€â”€ Options (fetched once) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   useEffect(() => {
     fetch("/api/admin/analytics/activity/options", { cache: "no-store" })
       .then(async (res) => {
@@ -137,7 +137,7 @@ export function LiveActivity({
       .catch(() => {});
   }, []);
 
-  /* ── Detail drawer ───────────────────────────────────────────────────── */
+  /* â”€â”€ Detail drawer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const openDetail = useCallback(
     async (id: string, opts?: { pushUrl?: boolean }) => {
       try {
@@ -179,7 +179,7 @@ export function LiveActivity({
     window.history.replaceState({}, "", url.pathname + url.search);
   }, []);
 
-  /* ── Filter state resets happen in event handlers, never in effects ─── */
+  /* â”€â”€ Filter state resets happen in event handlers, never in effects â”€â”€â”€ */
   const resetFeed = useCallback(() => {
     latestRef.current = [];
     setDisplayed([]);
@@ -188,7 +188,7 @@ export function LiveActivity({
     setRestricted(false);
   }, []);
 
-  /* ── Deep-linking ────────────────────────────────────────────────────── */
+  /* â”€â”€ Deep-linking â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   useEffect(() => {
     if (!initialOpenId) return;
     const t = setTimeout(() => void openDetail(initialOpenId), 0);
@@ -209,7 +209,7 @@ export function LiveActivity({
     return () => window.removeEventListener("popstate", onPop);
   }, [openDetail, closeDetail]);
 
-  /* ── UI helpers ──────────────────────────────────────────────────────── */
+  /* â”€â”€ UI helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const revealNew = () => {
     setDisplayed(latestRef.current);
     setNewCount(0);
@@ -226,7 +226,7 @@ export function LiveActivity({
 
   return (
     <div className="flex h-full flex-col">
-      {/* ── Header ───────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="mb-3 flex items-center gap-3">
         <span className="relative flex h-2.5 w-2.5 shrink-0">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold-500 opacity-75" />
@@ -241,20 +241,20 @@ export function LiveActivity({
         </p>
       </div>
       <p className="mb-4 text-xs text-ink-faint">
-        Interactive administrative history. Every entry is a real audit event — click any row for full detail.
+        Interactive administrative history. Every entry is a real audit event â€” click any row for full detail.
       </p>
 
-      {/* ── Restricted notice ─────────────────────────────────────────────── */}
+      {/* â”€â”€ Restricted notice â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {restricted && (
         <div className="mb-4 rounded-[var(--radius-blob)] border border-gold-500/30 bg-gold-500/10 px-4 py-3 text-xs text-gold-600">
           Administrative activity requires elevated access. Contact an administrator if you need to view the audit feed.
         </div>
       )}
 
-      {/* ── Filters ───────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {!restricted && (
         <div className="mb-4 space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <select
               aria-label="Filter by administrator"
               value={actorId}
@@ -288,7 +288,7 @@ export function LiveActivity({
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <select
               aria-label="Filter by action"
               value={action}
@@ -305,7 +305,7 @@ export function LiveActivity({
                 </option>
               ))}
             </select>
-            <div className="flex items-stretch rounded-full border border-line bg-sand px-1 py-1">
+            <div className="flex flex-wrap items-stretch gap-1 rounded-full border border-line bg-sand px-1 py-1">
               {RANGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.days}
@@ -338,14 +338,14 @@ export function LiveActivity({
         </div>
       )}
 
-      {/* ── New-activity pill ─────────────────────────────────────────────── */}
+      {/* â”€â”€ New-activity pill â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {!restricted && newCount > 0 && (
         <button
           type="button"
           onClick={revealNew}
           className="mb-3 rounded-full border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-center text-xs font-medium text-gold-700 transition-colors hover:bg-gold-500/20"
         >
-          {newCount} new {newCount === 1 ? "activity" : "activities"} — click to reveal
+          {newCount} new {newCount === 1 ? "activity" : "activities"} â€” click to reveal
         </button>
       )}
 
@@ -353,7 +353,7 @@ export function LiveActivity({
         <p className="mb-3 text-xs text-gold-600">Could not refresh activity. Retrying on next poll.</p>
       )}
 
-      {/* ── Feed list ────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Feed list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {!restricted && displayed.length === 0 && (
         <div className="flex min-h-[160px] flex-1 items-center justify-center rounded-[var(--radius-blob)] border border-dashed border-line bg-sand/60">
           <p className="text-sm text-ink-faint">
@@ -410,24 +410,24 @@ export function LiveActivity({
         </ul>
       )}
 
-      {/* ── View all ─────────────────────────────────────────────────────── */}
+      {/* â”€â”€ View all â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {!restricted && (
         <Link
           href="/admin/audit"
           className="mt-4 block text-center text-xs font-medium text-ink-faint underline-offset-2 hover:text-navy-800 hover:underline"
         >
-          View all activity →
+          View all activity â†’
         </Link>
       )}
 
-      {/* ── Detail drawer ────────────────────────────────────────────────── */}
+      {/* â”€â”€ Detail drawer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {selectedId && detail && (
         <ActivityDetailDrawer detail={detail} open onClose={closeDetail} />
       )}
       {selectedId && !detail && !detailError && !restricted && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/40">
           <p className="rounded-[var(--radius-blob)] border border-line bg-paper px-4 py-2 text-sm text-ink-soft">
-            Loading activity details…
+            Loading activity detailsâ€¦
           </p>
         </div>
       )}
@@ -441,3 +441,4 @@ export function LiveActivity({
     </div>
   );
 }
+

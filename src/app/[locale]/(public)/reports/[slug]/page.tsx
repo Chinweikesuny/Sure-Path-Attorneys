@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { Breadcrumb, type Crumb } from "@/components/content/breadcrumb";
-import { buildLocalizedMetadata } from "@/lib/seo";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
 import { reportJsonLd } from "@/lib/seo/json-ld";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { ArticleMarkdown } from "@/components/content/article-markdown";
@@ -29,7 +29,7 @@ function formatDate(date: Date | string | null): string {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const report = await getPublishedReport(slug);
-  if (!report) return {};
+  if (!report) return { robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: report.seoTitle ?? report.title,
     description: report.seoDescription ?? report.summary,
@@ -58,14 +58,18 @@ export default async function ReportPage({ params }: Props) {
     { label: report.issueLabel },
   ];
 
-  const jsonLd = reportJsonLd(report.slug, {
-    title: report.title,
-    description: report.summary,
-    image: report.coverUrl,
-    authorName: report.author?.name ?? "",
-    datePublished: report.publishedAt ? report.publishedAt.toISOString() : undefined,
-    dateModified: report.updatedAt ? report.updatedAt.toISOString() : undefined,
-  });
+  const jsonLd = reportJsonLd(
+    report.slug,
+    {
+      title: report.title,
+      description: report.summary,
+      image: report.coverUrl,
+      authorName: report.author?.name ?? "",
+      datePublished: report.publishedAt ? report.publishedAt.toISOString() : undefined,
+      dateModified: report.updatedAt ? report.updatedAt.toISOString() : undefined,
+    },
+    locale,
+  );
 
   const editionHeading = [
     report.issueNumber ? `Issue ${report.issueNumber}` : null,

@@ -2,19 +2,28 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "@/lib/db";
 import { authorizeUserCreation, onSessionCreated, onSessionDeleted } from "@/lib/auth/hooks";
+import { betterAuthRateLimitStorage } from "@/lib/rate-limit";
 
 export const appName = "Sure Path Attorneys";
 
 function baseUrl(): string {
-  return process.env.AUTH_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  return (
+    process.env.AUTH_URL?.replace(/\/$/, "") ||
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    "http://localhost:3000"
+  );
 }
 
 function trustedOrigins(): string[] {
   const origins = new Set<string>([
     baseUrl(),
-    process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "",
+    process.env.AUTH_URL?.replace(/\/$/, "") ?? "",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://surepathattorneys.com",
+    "https://www.surepathattorneys.com",
+    "https://sure-path-attorneys.vercel.app",
   ]);
   origins.delete("");
   return [...origins];
@@ -70,6 +79,7 @@ export const auth = betterAuth({
   },
   rateLimit: {
     enabled: true,
+    customStorage: betterAuthRateLimitStorage,
     window: 60,
     max: 120,
     customRules: {

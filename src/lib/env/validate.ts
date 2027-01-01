@@ -38,7 +38,7 @@ export function envMode(env: EnvRecord, nodeEnv = env.NODE_ENV): EnvMode {
   return looksLocal ? "production-local" : "production";
 }
 
-function isNonEmpty(value: string | undefined): boolean {
+function isNonEmpty(value: string | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
@@ -58,6 +58,20 @@ export function validateEnvironment(env: EnvRecord): EnvironmentViolation[] {
     });
   } else if (mode === "production") {
     const originValue = origin as string;
+    try {
+      if (new URL(originValue).protocol !== "https:") {
+        violations.push({
+          field: "NEXT_PUBLIC_SITE_URL",
+          message: "Production must use an HTTPS public origin.",
+        });
+      }
+    } catch {
+      violations.push({
+        field: "NEXT_PUBLIC_SITE_URL",
+        message: "Production must use a valid HTTPS public origin.",
+      });
+    }
+
     if (LOCAL_ORIGIN_PATTERN.test(originValue)) {
       violations.push({
         field: "NEXT_PUBLIC_SITE_URL",
@@ -72,6 +86,33 @@ export function validateEnvironment(env: EnvRecord): EnvironmentViolation[] {
   }
 
   if (mode === "production") {
+    const authUrl = env.AUTH_URL;
+    if (!isNonEmpty(authUrl)) {
+      violations.push({
+        field: "AUTH_URL",
+        message: "AUTH_URL must be set to the production site's HTTPS origin.",
+      });
+    } else {
+      try {
+        const parsedAuthUrl = new URL(authUrl);
+        const parsedSiteUrl = new URL(origin as string);
+        if (
+          parsedAuthUrl.protocol !== "https:" ||
+          parsedAuthUrl.origin !== parsedSiteUrl.origin
+        ) {
+          violations.push({
+            field: "AUTH_URL",
+            message: "AUTH_URL must use HTTPS and match the public site's origin.",
+          });
+        }
+      } catch {
+        violations.push({
+          field: "AUTH_URL",
+          message: "AUTH_URL must be a valid HTTPS URL matching the public site.",
+        });
+      }
+    }
+
     if (!isNonEmpty(env.AUTH_SECRET)) {
       violations.push({
         field: "AUTH_SECRET",
@@ -93,13 +134,73 @@ export function validateEnvironment(env: EnvRecord): EnvironmentViolation[] {
         message: "DATABASE_URL is required in production.",
       });
     }
-    const provider = (env.STORAGE_PROVIDER ?? "").trim().toLowerCase();
-    if (provider === "s3" || !provider) {
-      if (!isNonEmpty(env.STORAGE_S3_REGION) || !isNonEmpty(env.STORAGE_S3_BUCKET)) {
+
+    if (
+      !isNonEmpty(env.UPSTASH_REDIS_REST_URL) ||
+      !isNonEmpty(env.UPSTASH_REDIS_REST_TOKEN)
+    ) {
+      violations.push({
+        field: "UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN",
+        message: "Upstash Redis credentials are required for shared production rate limiting.",
+      });
+    } else {
+      try {
+        if (new URL(env.UPSTASH_REDIS_REST_URL as string).protocol !== "https:") {
+          violations.push({
+            field: "UPSTASH_REDIS_REST_URL",
+            message: "The production Upstash Redis REST URL must use HTTPS.",
+          });
+        }
+      } catch {
         violations.push({
-          field: "STORAGE_S3_*",
-          message: "S3 bucket configuration is required when storage is not explicitly local.",
+          field: "UPSTASH_REDIS_REST_URL",
+          message: "The production Upstash Redis REST URL must be a valid HTTPS URL.",
         });
+      }
+    }
+
+    const provider = (env.STORAGE_PROVIDER ?? "").trim().toLowerCase();
+    if (provider === "local") {
+      violations.push({
+        field: "STORAGE_PROVIDER",
+        message: "Local filesystem storage is not supported in production.",
+      });
+    } else if (provider && provider !== "auto" && provider !== "s3" && provider !== "static") {
+      violations.push({
+        field: "STORAGE_PROVIDER",
+        message: "Production storage provider must be s3, static, or auto.",
+      });
+    } else if (provider !== "static") {
+      if (
+        !isNonEmpty(env.STORAGE_ACCESS_KEY_ID) ||
+        !isNonEmpty(env.STORAGE_SECRET_ACCESS_KEY) ||
+        !isNonEmpty(env.STORAGE_BUCKET)
+      ) {
+        violations.push({
+          field: "STORAGE_ACCESS_KEY_ID / STORAGE_SECRET_ACCESS_KEY / STORAGE_BUCKET",
+          message: "S3-compatible storage credentials and bucket are required in production.",
+        });
+      }
+
+      if (!isNonEmpty(env.STORAGE_PUBLIC_BASE_URL)) {
+        violations.push({
+          field: "STORAGE_PUBLIC_BASE_URL",
+          message: "STORAGE_PUBLIC_BASE_URL is required in production for public media URLs.",
+        });
+      } else {
+        try {
+          if (new URL(env.STORAGE_PUBLIC_BASE_URL as string).protocol !== "https:") {
+            violations.push({
+              field: "STORAGE_PUBLIC_BASE_URL",
+              message: "STORAGE_PUBLIC_BASE_URL must use HTTPS in production.",
+            });
+          }
+        } catch {
+          violations.push({
+            field: "STORAGE_PUBLIC_BASE_URL",
+            message: "STORAGE_PUBLIC_BASE_URL must be a valid HTTPS URL.",
+          });
+        }
       }
     }
   }

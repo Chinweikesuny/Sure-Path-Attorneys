@@ -7,6 +7,13 @@ import {
   matterMemberRolesAtLeast,
   minimumMatterRoleForPermission,
 } from "@/lib/auth/matter-access-policy";
+import {
+  diaryScopeWhere,
+  isFirmWideLegalRole,
+  matterScopeWhere,
+  taskScopeWhere,
+} from "@/lib/auth/legal-scope";
+import { navGroupsForRole } from "@/lib/admin-nav";
 
 test("matter membership level gates matter-scoped reads and writes", () => {
   assert.equal(minimumMatterRoleForPermission("MATTER_VIEW"), MatterMemberRole.READ);
@@ -30,6 +37,62 @@ test("matter membership management requires an explicit MANAGE level", () => {
     minimumMatterRoleForPermission("MATTER_MANAGE", MatterMemberRole.MANAGE),
     MatterMemberRole.MANAGE,
   );
+});
+
+test("legal query scopes stay matter-limited for associates and firm-wide for partners", () => {
+  const associate = {
+    admin: { id: "associate-1", role: AdminRole.LEGAL_USER },
+    legalStaff: { id: "staff-1" },
+    legalRole: "ASSOCIATE" as const,
+  };
+  assert.equal(isFirmWideLegalRole(associate), false);
+  assert.deepEqual(matterScopeWhere(associate), {
+    OR: [
+      { leadAdminId: "associate-1" },
+      { matter_members: { some: { adminUserId: "associate-1" } } },
+    ],
+  });
+  assert.deepEqual(taskScopeWhere(associate), {
+    kind: "TASK",
+    OR: [
+      {
+        matter: {
+          is: {
+            OR: [
+              { leadAdminId: "associate-1" },
+              { matter_members: { some: { adminUserId: "associate-1" } } },
+            ],
+          },
+        },
+      },
+      { matterId: null, assigneeId: "associate-1" },
+    ],
+  });
+  assert.deepEqual(diaryScopeWhere(associate), {
+    OR: [
+      {
+        matter: {
+          is: {
+            OR: [
+              { leadAdminId: "associate-1" },
+              { matter_members: { some: { adminUserId: "associate-1" } } },
+            ],
+          },
+        },
+      },
+      {
+        matterId: null,
+        OR: [
+          { assignedStaffId: "staff-1" },
+          { adminUserId: "associate-1" },
+        ],
+      },
+    ],
+  });
+
+  const partner = { ...associate, legalRole: "PARTNER" as const };
+  assert.equal(isFirmWideLegalRole(partner), true);
+  assert.deepEqual(matterScopeWhere(partner), {});
 });
 
 test("Legal User accounts have no CMS permissions", () => {
@@ -75,4 +138,13 @@ test("support roles receive only their operational permissions", () => {
   assert.equal(legalRoleHasPermission("LEGAL_SECRETARY", "DOCUMENT_MANAGE"), false);
   assert.deepEqual(LEGAL_ROLE_PERMISSIONS.FINANCE, []);
   assert.deepEqual(LEGAL_ROLE_PERMISSIONS.OTHER, []);
+});
+
+test("legal analytics appears once in navigation for firm-wide legal administrators", () => {
+  const analyticsItems = navGroupsForRole(AdminRole.SUPER_ADMIN, "SUPER_ADMIN")
+    .flatMap((group) => group.items)
+    .filter((item) => item.href === "/admin/analytics");
+
+  assert.equal(analyticsItems.length, 1);
+  assert.equal(analyticsItems[0].label, "Legal Analytics");
 });

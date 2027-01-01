@@ -188,7 +188,7 @@ export async function subscribeToNewsletter(
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
 
-  const ipLimit = consumeRateLimit(`newsletter:ip:${ip}`, {
+  const ipLimit = await consumeRateLimit(`newsletter:ip:${ip}`, {
     limit: NEWSLETTER_PER_IP_LIMIT,
     windowMs: NEWSLETTER_PER_IP_WINDOW_MS,
   });
@@ -199,7 +199,7 @@ export async function subscribeToNewsletter(
     };
   }
 
-  const emailLimit = consumeRateLimit(`newsletter:email:${email}`, {
+  const emailLimit = await consumeRateLimit(`newsletter:email:${email}`, {
     limit: NEWSLETTER_PER_EMAIL_LIMIT,
     windowMs: NEWSLETTER_PER_EMAIL_WINDOW_MS,
   });

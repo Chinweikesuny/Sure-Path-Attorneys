@@ -55,7 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   if (validation.ok) {
     const requestHeaders = await headers();
     const ip = clientIp(requestHeaders);
-    const limiter = consumeRateLimit(`search:ip:${ip}`, {
+    const limiter = await consumeRateLimit(`search:ip:${ip}`, {
       limit: SEARCH_PER_IP_LIMIT,
       windowMs: SEARCH_PER_IP_WINDOW_MS,
     });

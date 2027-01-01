@@ -51,3 +51,4 @@ s5a-*.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.neon

@@ -8,6 +8,7 @@ import { assertPermission } from "@/lib/auth/session";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
+import { scheduleIndexNowNotification } from "@/lib/seo/indexnow-notify";
 import type { PracticeAreaDraft, PracticeAreaFormState } from "@/lib/admin/practice-area-form";
 
 /**
@@ -222,6 +223,7 @@ export async function createPracticeArea(
 
   // redirect() throws (NEXT_REDIRECT); it must live OUTSIDE the try/catch so
   // the redirect is not swallowed and reported as a save failure.
+  scheduleIndexNowNotification([`/practice-areas/${draft.slug}`, "/practice-areas", "/"]);
   redirect(`/admin/practice-areas/${createdId}?created=1`);
 }
 
@@ -321,6 +323,7 @@ export async function updatePracticeArea(
       }
     }
 
+    scheduleIndexNowNotification([`/practice-areas/${draft.slug}`, `/practice-areas/${existing.slug}`, "/practice-areas", "/"]);
     return { ok: true };
   } catch (error) {
     if (isUniqueTarget(error, "slug")) {
@@ -369,6 +372,7 @@ export async function publishPracticeArea(formData: FormData): Promise<PracticeA
       metadata: { name: existing.name, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/practice-areas/${existing.slug}`, "/practice-areas", "/"]);
     return { ok: true };
   } catch (error) {
     if (isMissingRecord(error)) {
@@ -438,6 +442,7 @@ export async function deletePracticeArea(formData: FormData): Promise<PracticeAr
       metadata: { name: existing.name, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/practice-areas/${existing.slug}`, "/practice-areas", "/"]);
     return { ok: true };
   } catch (error) {
     if (isMissingRecord(error)) {

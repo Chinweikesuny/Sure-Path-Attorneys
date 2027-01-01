@@ -42,13 +42,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     section: "Legal Operations",
     items: [
       { href: "/admin", label: "Operations Dashboard", description: "The firm's daily operational command centre", permission: "TEAM_VIEW", legalPermission: "COURT_VIEW", breadcrumb: "Dashboard" },
-      { href: "/admin/legal-operations", label: "Operations Overview", description: "Legal operations workspace", permission: "MATTER_VIEW", legalPermission: "MATTER_VIEW", breadcrumb: "Legal Operations" },
       { href: "/admin/legal-operations/staff", label: "Staff Directory", description: "Internal legal personnel", permission: "LEGAL_STAFF_VIEW", legalPermission: "LEGAL_STAFF_VIEW", breadcrumb: "Staff Directory" },
       { href: "/admin/legal-operations/clients", label: "Clients", description: "Client and contact records", permission: "CLIENT_VIEW", legalPermission: "CLIENT_VIEW", breadcrumb: "Clients" },
       { href: "/admin/legal-operations/matters", label: "Matters", description: "Cases, briefs and engagements", permission: "MATTER_VIEW", legalPermission: "MATTER_VIEW", breadcrumb: "Matters" },
       { href: "/admin/legal-operations/courts", label: "Courts & Judges", description: "Court and judicial officer directory", permission: "COURT_VIEW", legalPermission: "COURT_VIEW", breadcrumb: "Courts & Judges" },
       { href: "/admin/legal-operations/diary", label: "Court Diary", description: "Hearings, deadlines and appointments", permission: "DIARY_VIEW", legalPermission: "DIARY_VIEW", breadcrumb: "Court Diary" },
       { href: "/admin/legal-operations/tasks", label: "Tasks & Assignments", description: "Matter assignments and deadlines", permission: "TASK_VIEW", legalPermission: "TASK_VIEW", breadcrumb: "Tasks" },
+      { href: "/admin/analytics", label: "Legal Analytics", description: "Matter portfolio and performed work", permission: "MATTER_VIEW", legalPermission: "MATTER_VIEW", breadcrumb: "Analytics" },
     ],
   },
   {
@@ -120,6 +120,11 @@ export function navGroupsForRole(
       }
       // A linked legal user sees one dashboard entry, in the first section.
       if (item.href === "/admin" && legalRole !== null) return false;
+      if (
+        item.href === "/admin/analytics" &&
+        legalRole !== null &&
+        (legalRole === "SUPER_ADMIN" || legalRoleHasPermission(legalRole, "MATTER_VIEW"))
+      ) return false;
       return hasPermission(role, item.permission);
     }),
   })).filter((group) => group.items.length > 0);

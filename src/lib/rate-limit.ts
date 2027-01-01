@@ -1,12 +1,12 @@
 /**
- * Minimal per-process, in-memory fixed-window rate limiter.
- *
- * This is deliberately simple: it is a Phase-6 guard against obvious,
- * uncontrolled repeated public CV ingestion on a single-instance deployment.
- * It is NOT a distributed limiter (process-local state, resets on restart).
- * Use Memcached/Redis-backed throttling if multi-instance enforcement is
- * eventually required.
+ * Fixed-window rate limiting shared across Vercel instances through Upstash.
+ * Local development and production-local smoke tests use a bounded in-memory
+ * store; real production fails closed if Upstash is missing or unavailable.
  */
+
+import { createHash } from "node:crypto";
+import { Redis } from "@upstash/redis";
+import { envMode } from "@/lib/env/validate";
 
 type Window = {
   count: number;
@@ -15,12 +15,40 @@ type Window = {
 
 const windows = new Map<string, Window>();
 const MAX_WINDOWS = 10_000;
+const REDIS_KEY_PREFIX = "surepath:rate-limit:v1:";
+const FIXED_WINDOW_SCRIPT = `
+local count = redis.call("INCR", KEYS[1])
+if count == 1 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+end
+return { count, redis.call("PTTL", KEYS[1]) }
+`;
+
+let redisClient: Redis | undefined;
 
 export type RateLimitResult =
   | { ok: true }
   | { ok: false; retryAfterSeconds: number };
 
-export function consumeRateLimit(
+function getRedisClient(): Redis | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+
+  if (!url && !token) {
+    if (envMode(process.env) === "production") {
+      throw new Error("Upstash Redis is required for production rate limiting.");
+    }
+    return null;
+  }
+  if (!url || !token) {
+    throw new Error("Both Upstash Redis environment variables must be configured.");
+  }
+
+  redisClient ??= new Redis({ url, token });
+  return redisClient;
+}
+
+function consumeLocalRateLimit(
   key: string,
   opts: { limit: number; windowMs: number },
 ): RateLimitResult {
@@ -47,6 +75,61 @@ export function consumeRateLimit(
     };
   }
   return { ok: true };
+}
+
+export async function consumeRateLimit(
+  key: string,
+  opts: { limit: number; windowMs: number },
+): Promise<RateLimitResult> {
+  if (!Number.isInteger(opts.limit) || opts.limit < 1 || !Number.isFinite(opts.windowMs) || opts.windowMs < 1) {
+    throw new RangeError("Rate-limit count and window must be positive.");
+  }
+
+  const redis = getRedisClient();
+  if (!redis) return consumeLocalRateLimit(key, opts);
+
+  const redisKey =
+    REDIS_KEY_PREFIX + createHash("sha256").update(key).digest("hex");
+  try {
+    const script = redis.createScript<[number, number]>(FIXED_WINDOW_SCRIPT);
+    const [count, ttlMs] = await script.eval([redisKey], [String(opts.windowMs)]);
+    if (!Number.isFinite(count) || !Number.isFinite(ttlMs) || ttlMs < 0) {
+      throw new Error("Upstash returned an invalid rate-limit result.");
+    }
+    if (count > opts.limit) {
+      return {
+        ok: false,
+        retryAfterSeconds: Math.max(1, Math.ceil(ttlMs / 1000)),
+      };
+    }
+    return { ok: true };
+  } catch {
+    console.error("[rate-limit] Upstash request failed; refusing the request.");
+    throw new Error("Shared rate-limit storage is unavailable.");
+  }
+}
+
+export const betterAuthRateLimitStorage = {
+  async consume(key: string, rule: { window: number; max: number }) {
+    const result = await consumeRateLimit(`better-auth:${key}`, {
+      limit: rule.max,
+      windowMs: rule.window * 1000,
+    });
+    return result.ok
+      ? { allowed: true, retryAfter: null }
+      : { allowed: false, retryAfter: result.retryAfterSeconds };
+  },
+};
+
+export async function checkRateLimitStore(): Promise<void> {
+  const redis = getRedisClient();
+  if (!redis) return;
+  try {
+    await redis.ping();
+  } catch {
+    console.error("[rate-limit] Upstash health check failed.");
+    throw new Error("Shared rate-limit storage is unavailable.");
+  }
 }
 
 /** Best-effort client identity from request headers (first X-Forwarded-For hop). */

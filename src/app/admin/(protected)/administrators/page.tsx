@@ -27,6 +27,12 @@ const ALL_ROLES = [
   AdminRole.SUPER_ADMIN,
   AdminRole.ADMIN,
   AdminRole.EDITOR,
+  AdminRole.MANAGING_PARTNER,
+  AdminRole.PARTNER,
+  AdminRole.SENIOR_ASSOCIATE,
+  AdminRole.ASSOCIATE,
+  AdminRole.TRAINEE_ASSOCIATE,
+  AdminRole.ADMINISTRATIVE_STAFF,
   AdminRole.LEGAL_USER,
 ] as const;
 

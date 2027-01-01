@@ -8,6 +8,7 @@ import { assertPermission } from "@/lib/auth/session";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
+import { scheduleIndexNowNotification } from "@/lib/seo/indexnow-notify";
 import type { JobFormState, JobDraft } from "@/lib/admin/job-form";
 
 /**
@@ -214,6 +215,7 @@ export async function createJob(
     return { error: "The job could not be saved. Please try again." };
   }
 
+  scheduleIndexNowNotification([`/careers/${draft.slug}`, "/careers", "/"]);
   redirect(`/admin/careers/${createdId}?created=1`);
 }
 
@@ -320,6 +322,7 @@ export async function updateJob(
       }
     }
 
+    scheduleIndexNowNotification([`/careers/${draft.slug}`, `/careers/${existing.slug}`, "/careers", "/"]);
     return { ok: true };
   } catch (error) {
     if (isUniqueTarget(error, "slug")) {
@@ -374,6 +377,7 @@ export async function deleteJob(formData: FormData): Promise<JobFormState> {
       metadata: { title: existing.title, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/careers/${existing.slug}`, "/careers", "/"]);
     return { ok: true };
   } catch (error) {
     if (isMissingRecord(error)) {

@@ -2,25 +2,60 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ClientType,
+  DiaryEventType,
   MatterMemberRole,
   MatterStatus,
   MatterType,
   PartySide,
 } from "@prisma/client";
 import { db } from "@/lib/db";
-import { hasLegalPermission, requireLegalPermission } from "@/lib/auth/legal-access";
+import {
+  canAccessMatterInScope,
+  hasLegalPermission,
+  requireLegalPermission,
+} from "@/lib/auth/legal-access";
+import {
+  canDeleteDiaryEventRecord,
+  canDeleteDocumentRecord,
+  canDeleteMatterRecord,
+  canDeleteTaskRecord,
+  canEditDiaryEventRecord,
+  canEditMatterRecord,
+  canEditTaskRecord,
+  canSetMatterDiaryListing,
+  hasFullLegalRecordAuthority,
+  toLegalActor,
+} from "@/lib/auth/legal-record-policy";
 import {
   addMatterNote,
   addMatterParty,
   assignMatterStaff,
+  deleteDiaryEvent,
+  deleteLegalMatter,
+  deleteMatterDocument,
+  deleteMatterTask,
+  setMatterDiaryListing,
   updateMatterRecord,
 } from "../../actions";
 import { MatterDocumentUpload } from "@/components/admin/legal-operations/matter-document-upload";
+import { DiaryAutoListCheckbox } from "@/components/admin/legal-operations/diary-auto-list-checkbox";
+import { ConfirmSubmitButton } from "@/components/admin/legal-operations/confirm-submit-button";
+import { SearchableSelect } from "@/components/admin/searchable-select";
+import {
+  defaultMatterDiaryEventType,
+  defaultMatterDiaryStart,
+  MATTER_DIARY_SYNC_TAG,
+  toLagosDateTimeLocalInput,
+} from "@/lib/legal-operations/matter-diary";
+import { ensureNigerianCourtDirectory } from "@/lib/legal-operations/nigerian-courts";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 
-type Context = { params: Promise<{ id: string }> };
+type Context = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ diarySync?: string | string[] } | undefined>;
+};
 
 function date(value: Date | null | undefined) {
   return value
@@ -46,9 +81,11 @@ function dateInput(value: Date | null) {
     : "";
 }
 
-export default async function MatterDetailPage({ params }: Context) {
+export default async function MatterDetailPage({ params, searchParams }: Context) {
   const { id } = await params;
+  const query = await searchParams;
   const current = await requireLegalPermission("MATTER_VIEW", { matterId: id });
+  await ensureNigerianCourtDirectory();
   const matter = await db.matter.findUnique({
     where: { id },
     include: {
@@ -60,7 +97,7 @@ export default async function MatterDetailPage({ params }: Context) {
       parties: { include: { opposingParty: true }, orderBy: { createdAt: "asc" } },
       matter_members: {
         include: {
-          adminUser: { select: { name: true, legalStaffProfile: { select: { firstName: true, lastName: true } } } },
+          adminUser: { select: { id: true, name: true, legalStaffProfile: { select: { firstName: true, lastName: true } } } },
         },
         orderBy: { createdAt: "asc" },
       },
@@ -84,25 +121,91 @@ export default async function MatterDetailPage({ params }: Context) {
   });
   if (!matter) notFound();
 
-  const canManageMatter = hasLegalPermission(current, "MATTER_MANAGE");
+  const actor = toLegalActor(current);
+  const matterRef = { id: matter.id, createdById: matter.createdById, leadAdminId: matter.leadAdminId };
+  const canEditMatter =
+    hasLegalPermission(current, "MATTER_MANAGE") && canEditMatterRecord(actor, matterRef);
+  const canDeleteMatter =
+    hasLegalPermission(current, "MATTER_MANAGE") && canDeleteMatterRecord(actor, matterRef);
   const canUploadDocuments = hasLegalPermission(current, "DOCUMENT_MANAGE");
   const canNote = hasLegalPermission(current, "ACTIVITY_MANAGE");
-  const [availableStaff, practiceAreas] = canManageMatter
-    ? await Promise.all([
-        db.legalStaff.findMany({
-          where: { status: "ACTIVE", adminUser: { is: { role: "LEGAL_USER", status: "ACTIVE" } } },
+  const hasDiaryWriteScope = hasLegalPermission(current, "DIARY_MANAGE")
+    ? await canAccessMatterInScope(current, "DIARY_MANAGE", matter.id, MatterMemberRole.WRITE)
+    : false;
+  const canManageDiary =
+    hasLegalPermission(current, "DIARY_MANAGE") &&
+    canSetMatterDiaryListing(actor, matterRef, { inMatterDiaryScope: hasDiaryWriteScope });
+  const hasTaskWriteAccessToMatter = hasLegalPermission(current, "TASK_MANAGE")
+    ? await canAccessMatterInScope(current, "TASK_MANAGE", matter.id, MatterMemberRole.WRITE)
+    : false;
+  const hasDocumentAccessToMatter = canUploadDocuments
+    ? await canAccessMatterInScope(current, "DOCUMENT_MANAGE", matter.id, MatterMemberRole.WRITE)
+    : false;
+
+  const [availableStaff, practiceAreas, courts, judges, assignableAccounts] = await Promise.all([
+    canManageDiary
+      ? db.legalStaff.findMany({
+          where: { status: "ACTIVE", adminUser: { is: { status: "ACTIVE" } } },
           orderBy: { lastName: "asc" },
           select: {
+            id: true,
             firstName: true,
             lastName: true,
             adminUser: { select: { id: true } },
           },
-        }),
-        db.practiceArea.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-      ])
-    : [[], []];
+        })
+      : Promise.resolve([]),
+    canEditMatter
+      ? db.practiceArea.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } })
+      : Promise.resolve([]),
+    canEditMatter
+      ? db.court.findMany({
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, location: true },
+        })
+      : Promise.resolve([]),
+    canEditMatter
+      ? db.judge.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } })
+      : Promise.resolve([]),
+    canEditMatter
+      ? db.adminUser.findMany({
+          where: { status: "ACTIVE", role: { not: "EDITOR" } },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, email: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
   const tasks = matter.activities.filter((activity) => activity.kind === "TASK");
   const history = matter.activities.filter((activity) => activity.kind !== "TASK");
+  const memberAdminIds = new Set(matter.matter_members.map((member) => member.adminUser.id));
+  const assignableStaff = availableStaff.filter(
+    (staff) => staff.adminUser && memberAdminIds.has(staff.adminUser.id),
+  );
+  const autoDiaryEvent =
+    matter.calendar_events.find((event) => event.externalEventId === MATTER_DIARY_SYNC_TAG) ?? null;
+  const isAutoListed = Boolean(autoDiaryEvent && autoDiaryEvent.status !== "CANCELLED");
+  const diaryTypeOptions = Object.values(DiaryEventType);
+  const defaultDiaryType = defaultMatterDiaryEventType(matter.matterType);
+  const defaultDiaryStartInput = toLagosDateTimeLocalInput(
+    autoDiaryEvent ? autoDiaryEvent.startAt : defaultMatterDiaryStart(matter.limitationDate),
+  );
+  const selectedDiaryStaffId = assignableStaff.some(
+    (staff) => staff.id === autoDiaryEvent?.assignedStaffId,
+  )
+    ? autoDiaryEvent?.assignedStaffId ?? ""
+    : "";
+  const syncParam = Array.isArray(query?.diarySync) ? query?.diarySync[0] : query?.diarySync;
+  const syncMessages: Record<string, string> = {
+    added:
+      "Matter added to Court diary. It appears on the Court diary now and in dashboard Week activity during the week of its date.",
+    updated:
+      "Court diary listing updated. Dashboard Week activity reflects the updated details during the week of the selected date.",
+    removed:
+      "Automatic Court diary entry removed. Manually scheduled diary events on this matter were not affected.",
+  };
+  const syncMessage = syncParam ? syncMessages[syncParam] ?? null : null;
+  const matterReturnTo = "/admin/legal-operations/matters/" + matter.id;
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-7">
@@ -116,19 +219,38 @@ export default async function MatterDetailPage({ params }: Context) {
               {matter.matterType.replaceAll("_", " ")} · {matter.status.replaceAll("_", " ")}
             </p>
           </div>
-          <span className="rounded-full bg-sand px-3 py-1 text-xs text-ink-soft">
-            {matter.status.replaceAll("_", " ")}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-sand px-3 py-1 text-xs text-ink-soft">
+              {matter.status.replaceAll("_", " ")}
+            </span>
+            {canEditMatter && (
+              <Link
+                href="#edit"
+                className="rounded-full border border-navy-900 px-3 py-1 text-xs font-medium text-navy-900 hover:bg-sand"
+              >
+                Edit matter
+              </Link>
+            )}
+          </div>
         </div>
       </div>
 
-      {canManageMatter && (
-        <section className="rounded-xl border border-line bg-paper">
+      {canEditMatter && (
+        <section id="edit" className="scroll-mt-24 rounded-xl border border-line bg-paper">
           <div className="border-b border-line px-5 py-4">
             <h2 className="font-serif text-xl text-navy-900">Update matter record</h2>
           </div>
           <form action={updateMatterRecord} className="grid gap-4 p-5 sm:grid-cols-2">
             <input type="hidden" name="matterId" value={matter.id} />
+            <div className="sm:col-span-2">
+              <p className="text-sm text-ink-soft">Internal matter number</p>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-sand/40 px-3 py-2">
+                <span className="font-mono text-sm font-medium text-navy-900">{matter.number}</span>
+                <span className="text-xs text-ink-faint">
+                  Assigned automatically from the matter type at registration and never edited manually
+                </span>
+              </div>
+            </div>
             <label className="text-sm text-ink-soft sm:col-span-2">
               Matter title *
               <input name="title" required defaultValue={matter.title} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink" />
@@ -144,6 +266,9 @@ export default async function MatterDetailPage({ params }: Context) {
               <select name="matterType" defaultValue={matter.matterType} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink">
                 {Object.values(MatterType).map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
               </select>
+              <span className="mt-1 block text-[11px] text-ink-faint">
+                Reference number {matter.number} stays unchanged when record details are edited.
+              </span>
             </label>
             <label className="text-sm text-ink-soft">
               Suit / proceeding number
@@ -156,6 +281,39 @@ export default async function MatterDetailPage({ params }: Context) {
                 {practiceAreas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
               </select>
             </label>
+            <SearchableSelect
+              name="courtId"
+              label="Court"
+              defaultValue={matter.courtId ?? ""}
+              emptyOptionLabel="No court assigned"
+              options={courts.map((court) => ({
+                value: court.id,
+                label: [court.name, court.location].filter(Boolean).join(" · "),
+              }))}
+            />
+            <SearchableSelect
+              name="judgeId"
+              label="Judge"
+              defaultValue={matter.judgeId ?? ""}
+              emptyOptionLabel="Not assigned"
+              options={judges.map((judge) => ({ value: judge.id, label: judge.name }))}
+            />
+            {hasFullLegalRecordAuthority(actor) && (
+              <label className="text-sm text-ink-soft sm:col-span-2">
+                Lead administrator / partner
+                <select name="leadAdminId" defaultValue={matter.leadAdminId ?? ""} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink">
+                  {!assignableAccounts.some((account) => account.id === matter.leadAdminId) && matter.leadAdminId && (
+                    <option value={matter.leadAdminId}>{matter.leadAdmin.name} (current)</option>
+                  )}
+                  {assignableAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name} · {account.email}</option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-[11px] text-ink-faint">
+                  Only Managing Partners and Administrators can reassign the lead administrator.
+                </span>
+              </label>
+            )}
             <label className="text-sm text-ink-soft">
               Filing date
               <input name="filingDate" type="date" defaultValue={dateInput(matter.filingDate)} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink" />
@@ -171,6 +329,27 @@ export default async function MatterDetailPage({ params }: Context) {
             <div className="sm:col-span-2 flex justify-end">
               <button className="rounded-lg bg-navy-900 px-4 py-2 text-sm text-white">Save matter changes</button>
             </div>
+          </form>
+        </section>
+      )}
+
+      {canDeleteMatter && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-paper p-5">
+          <div>
+            <h2 className="font-serif text-lg text-navy-900">Delete matter</h2>
+            <p className="mt-1 max-w-2xl text-xs text-ink-soft">
+              Permanently removes this matter, its tasks, linked diary events, matter comments and
+              document links. Media library files and audit logs are retained.
+            </p>
+          </div>
+          <form action={deleteLegalMatter}>
+            <input type="hidden" name="matterId" value={matter.id} />
+            <ConfirmSubmitButton
+              message={`Permanently delete matter ${matter.number} (${matter.title})? Its tasks, linked diary events, document links and matter comments will also be deleted. Uploaded media library files and audit logs are kept.`}
+              className="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+            >
+              Delete this matter
+            </ConfirmSubmitButton>
           </form>
         </section>
       )}
@@ -227,15 +406,15 @@ export default async function MatterDetailPage({ params }: Context) {
 
       <section className="rounded-xl border border-line bg-paper">
         <div className="border-b border-line px-5 py-4"><h2 className="font-serif text-xl text-navy-900">Matter team</h2></div>
-        {canManageMatter && (
+        {canEditMatter && (
           <form action={assignMatterStaff} className="grid gap-3 border-b border-line p-5 sm:grid-cols-[1fr_180px_auto]">
             <input type="hidden" name="matterId" value={matter.id} />
             <label className="text-sm text-ink-soft">
               Assign staff member
               <select name="adminUserId" required defaultValue="" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink">
                 <option value="" disabled>Select staff</option>
-                {availableStaff.map((staff) => staff.adminUser && (
-                  <option key={staff.adminUser.id} value={staff.adminUser.id}>{staff.firstName} {staff.lastName}</option>
+                {assignableAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.name} · {account.email}</option>
                 ))}
               </select>
             </label>
@@ -265,7 +444,7 @@ export default async function MatterDetailPage({ params }: Context) {
 
       <section className="rounded-xl border border-line bg-paper">
         <div className="border-b border-line px-5 py-4"><h2 className="font-serif text-xl text-navy-900">Parties and counsel</h2></div>
-        {canManageMatter && (
+        {canEditMatter && (
           <form action={addMatterParty} className="grid gap-3 border-b border-line p-5 sm:grid-cols-2">
             <input type="hidden" name="matterId" value={matter.id} />
             <label className="text-sm text-ink-soft">Party / organisation name *<input name="name" required className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink" /></label>
@@ -310,17 +489,175 @@ export default async function MatterDetailPage({ params }: Context) {
         )}
       </section>
 
-      <section className="rounded-xl border border-line bg-paper">
-        <div className="border-b border-line px-5 py-4"><h2 className="font-serif text-xl text-navy-900">Diary and procedural events</h2></div>
+      <section id="diary" className="scroll-mt-24 rounded-xl border border-line bg-paper">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2 className="font-serif text-xl text-navy-900">Diary and procedural events</h2>
+          <span
+            className={
+              isAutoListed
+                ? "rounded-full bg-navy-900 px-3 py-1 text-xs text-white"
+                : "rounded-full bg-sand px-3 py-1 text-xs text-ink-soft"
+            }
+          >
+            {isAutoListed ? "On Court diary" : "Not auto-listed"}
+          </span>
+        </div>
+        {syncMessage && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-sand/50 px-5 py-3 text-xs text-navy-900">
+            <span>{syncMessage}</span>
+            <span className="flex items-center gap-3">
+              <Link href="/admin" className="font-medium underline">
+                Open dashboard
+              </Link>
+              <Link href="/admin/legal-operations/diary" className="font-medium underline">
+                Open Court diary
+              </Link>
+            </span>
+          </div>
+        )}
+        {canManageDiary ? (
+          <form action={setMatterDiaryListing} className="border-b border-line bg-sand/20 p-5">
+            <input type="hidden" name="matterId" value={matter.id} />
+            <label className="flex cursor-pointer items-start gap-3">
+              <DiaryAutoListCheckbox
+                defaultChecked={isAutoListed}
+                label="Add this matter to Court diary automatically"
+              />
+              <span>
+                <span className="block text-sm font-medium text-navy-900">
+                  Add this matter to Court diary automatically
+                </span>
+                <span className="mt-0.5 block text-xs text-ink-soft">
+                  Tick to add it to the Court diary and dashboard Week activity (during the week of
+                  the date below); untick to remove the automatic entry. Court, judge and location
+                  carry over from the matter.
+                </span>
+              </span>
+            </label>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm text-ink-soft sm:col-span-2">
+                Diary entry title
+                <input
+                  name="title"
+                  defaultValue={autoDiaryEvent?.title ?? matter.title}
+                  placeholder={matter.title}
+                  className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"
+                />
+              </label>
+              <label className="text-sm text-ink-soft">
+                Event type
+                <select
+                  name="eventType"
+                  defaultValue={autoDiaryEvent?.eventType ?? defaultDiaryType}
+                  className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"
+                >
+                  {diaryTypeOptions.map((type) => (
+                    <option key={type} value={type}>{type.replaceAll("_", " ")}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm text-ink-soft">
+                Date and time
+                <input
+                  name="startsAt"
+                  type="datetime-local"
+                  defaultValue={defaultDiaryStartInput}
+                  className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"
+                />
+              </label>
+              <label className="text-sm text-ink-soft sm:col-span-2">
+                Responsible staff (matter team only)
+                <select
+                  name="assignedStaffId"
+                  defaultValue={selectedDiaryStaffId}
+                  className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"
+                >
+                  <option value="">Matter team (no single person assigned)</option>
+                  {assignableStaff.map((staff) => (
+                    <option key={staff.id} value={staff.id}>
+                      {staff.firstName} {staff.lastName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="max-w-xl text-xs text-ink-faint">
+                {isAutoListed
+                  ? "Currently on Court diary for " + date(autoDiaryEvent?.startAt) + ". Save details to update, or untick the checkmark to remove."
+                  : "Defaults to the limitation date (if in the future) or next Monday at 9:00 AM. Week activity picks it up in the week containing its date."}
+              </p>
+              <button
+                type="submit"
+                className="rounded-lg border border-navy-900 bg-white px-4 py-2 text-xs font-medium text-navy-900 hover:bg-sand"
+              >
+                {isAutoListed ? "Save diary entry details" : "Save as Court diary entry"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="border-b border-line px-5 py-3 text-xs text-ink-soft">
+            {isAutoListed
+              ? "This matter is auto-listed on the Court diary and appears in dashboard Week activity during its scheduled week."
+              : "This matter is not auto-listed on the Court diary. Users with permission to manage this matter's diary listing can add it."}
+          </div>
+        )}
         {matter.calendar_events.length ? (
           <div className="divide-y divide-line">
-            {matter.calendar_events.map((event) => (
-              <div key={event.id} className="px-5 py-4">
-                <p className="text-sm font-medium text-navy-900">{event.title}</p>
-                <p className="mt-1 text-xs text-ink-soft">{date(event.startAt)} · {event.eventType.replaceAll("_", " ")} · {event.status.replaceAll("_", " ")}</p>
-                <p className="mt-1 text-xs text-ink-faint">{[event.court?.name, event.court?.location, event.judge?.name, event.assignedStaff ? `${event.assignedStaff.firstName} ${event.assignedStaff.lastName}` : null].filter(Boolean).join(" · ")}</p>
-              </div>
-            ))}
+            {matter.calendar_events.map((event) => {
+              const eventRef = {
+                id: event.id,
+                adminUserId: event.adminUserId,
+                matterId: event.matterId,
+                matter: matterRef,
+              };
+              const canEditEvent =
+                hasLegalPermission(current, "DIARY_MANAGE") &&
+                canEditDiaryEventRecord(actor, eventRef, { hasDiaryAccessToMatter: hasDiaryWriteScope });
+              const canDeleteEvent =
+                hasLegalPermission(current, "DIARY_MANAGE") &&
+                canDeleteDiaryEventRecord(actor, eventRef, { hasDiaryAccessToMatter: hasDiaryWriteScope });
+              return (
+                <div key={event.id} className="px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-navy-900">{event.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {event.externalEventId === MATTER_DIARY_SYNC_TAG && (
+                        <span className="rounded bg-sand px-2 py-0.5 text-[11px] text-ink-soft">
+                          Auto-listed from matter
+                        </span>
+                      )}
+                      {canEditEvent && (
+                        <Link
+                          href={
+                            "/admin/legal-operations/diary/" +
+                            event.id +
+                            "/edit?returnTo=" +
+                            encodeURIComponent(matterReturnTo)
+                          }
+                          className="rounded-lg border border-line px-3 py-1 text-xs font-medium text-navy-900 hover:bg-sand"
+                        >
+                          Edit
+                        </Link>
+                      )}
+                      {canDeleteEvent && (
+                        <form action={deleteDiaryEvent}>
+                          <input type="hidden" name="eventId" value={event.id} />
+                          <input type="hidden" name="returnTo" value={matterReturnTo} />
+                          <ConfirmSubmitButton
+                            message={`Delete diary event "${event.title}"? This removes it from the Court diary and dashboard Week activity.`}
+                          >
+                            Delete
+                          </ConfirmSubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-soft">{date(event.startAt)} · {event.eventType.replaceAll("_", " ")} · {event.status.replaceAll("_", " ")}</p>
+                  <p className="mt-1 text-xs text-ink-faint">{[event.court?.name, event.court?.location, event.judge?.name, event.assignedStaff ? `${event.assignedStaff.firstName} ${event.assignedStaff.lastName}` : null].filter(Boolean).join(" · ")}</p>
+                </div>
+              );
+            })}
           </div>
         ) : <p className="px-5 py-6 text-sm text-ink-faint">No diary events linked to this matter yet.</p>}
       </section>
@@ -329,19 +666,60 @@ export default async function MatterDetailPage({ params }: Context) {
         <div className="border-b border-line px-5 py-4"><h2 className="font-serif text-xl text-navy-900">Tasks</h2></div>
         {tasks.length ? (
           <div className="divide-y divide-line">
-            {tasks.map((task) => (
-              <div key={task.id} className="flex flex-wrap justify-between gap-2 px-5 py-4">
-                <div>
-                  <p className="text-sm font-medium text-navy-900">{task.title}</p>
-                  <p className="mt-1 text-xs text-ink-faint">
-                    {task.assignee?.legalStaffProfile
-                      ? `${task.assignee.legalStaffProfile.firstName} ${task.assignee.legalStaffProfile.lastName}`
-                      : task.assignee?.name ?? "Unassigned"} · {task.priority} · Due {date(task.dueAt)}
-                  </p>
+            {tasks.map((task) => {
+              const taskRef = {
+                id: task.id,
+                createdById: task.createdById,
+                assigneeId: task.assigneeId,
+                matterId: task.matterId,
+                matter: matterRef,
+              };
+              const canEditTask =
+                hasLegalPermission(current, "TASK_MANAGE") &&
+                canEditTaskRecord(actor, taskRef, { hasWriteAccessToMatter: hasTaskWriteAccessToMatter });
+              const canDeleteTask =
+                hasLegalPermission(current, "TASK_MANAGE") &&
+                canDeleteTaskRecord(actor, taskRef, { hasWriteAccessToMatter: hasTaskWriteAccessToMatter });
+              return (
+                <div key={task.id} className="flex flex-wrap justify-between gap-2 px-5 py-4">
+                  <div>
+                    <p className="text-sm font-medium text-navy-900">{task.title}</p>
+                    <p className="mt-1 text-xs text-ink-faint">
+                      {task.assignee?.legalStaffProfile
+                        ? `${task.assignee.legalStaffProfile.firstName} ${task.assignee.legalStaffProfile.lastName}`
+                        : task.assignee?.name ?? "Unassigned"} · {task.priority} · Due {date(task.dueAt)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-ink-soft">{task.status.replaceAll("_", " ")}</span>
+                    {canEditTask && (
+                      <Link
+                        href={
+                          "/admin/legal-operations/tasks/" +
+                          task.id +
+                          "/edit?returnTo=" +
+                          encodeURIComponent(matterReturnTo)
+                        }
+                        className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-sand"
+                      >
+                        Edit
+                      </Link>
+                    )}
+                    {canDeleteTask && (
+                      <form action={deleteMatterTask}>
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <input type="hidden" name="returnTo" value={matterReturnTo} />
+                        <ConfirmSubmitButton
+                          message={`Delete task "${task.title}"? This removes it from Tasks & Assignments and this matter.`}
+                        >
+                          Delete
+                        </ConfirmSubmitButton>
+                      </form>
+                    )}
+                  </div>
                 </div>
-                <span className="text-xs text-ink-soft">{task.status.replaceAll("_", " ")}</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : <p className="px-5 py-6 text-sm text-ink-faint">No tasks linked to this matter.</p>}
       </section>
@@ -351,12 +729,34 @@ export default async function MatterDetailPage({ params }: Context) {
         {canUploadDocuments && <MatterDocumentUpload matterId={matter.id} />}
         {matter.documents.length ? (
           <div className="divide-y divide-line">
-            {matter.documents.map((document) => (
-              <div key={document.id} className="px-5 py-4">
-                <Link href={"/api/admin/legal-operations/documents/" + document.id} className="text-sm font-medium text-navy-900 hover:underline">{document.title} · Download</Link>
-                <p className="mt-1 text-xs text-ink-faint">{document.kind.replaceAll("_", " ")} · {document.media.originalFilename ?? "File"} · {date(document.createdAt)}</p>
-              </div>
-            ))}
+            {matter.documents.map((document) => {
+              const canDeleteDocument =
+                canUploadDocuments &&
+                canDeleteDocumentRecord(
+                  actor,
+                  { uploadedById: document.uploadedById, matter: matterRef },
+                  { hasDocumentAccessToMatter },
+                );
+              return (
+                <div key={document.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+                  <div>
+                    <Link href={"/api/admin/legal-operations/documents/" + document.id} className="text-sm font-medium text-navy-900 hover:underline">{document.title} · Download</Link>
+                    <p className="mt-1 text-xs text-ink-faint">{document.kind.replaceAll("_", " ")} · {document.media.originalFilename ?? "File"} · {date(document.createdAt)}</p>
+                  </div>
+                  {canDeleteDocument && (
+                    <form action={deleteMatterDocument}>
+                      <input type="hidden" name="documentId" value={document.id} />
+                      <input type="hidden" name="returnTo" value={matterReturnTo} />
+                      <ConfirmSubmitButton
+                        message={`Remove "${document.title}" from this matter? The document record and link are deleted, but the uploaded file remains in the Media library.`}
+                      >
+                        Remove
+                      </ConfirmSubmitButton>
+                    </form>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : <p className="px-5 py-6 text-sm text-ink-faint">No documents have been uploaded to this matter yet.</p>}
       </section>

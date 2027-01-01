@@ -41,6 +41,12 @@ const securityHeaders: { key: string; value: string }[] = [
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const baseConfig: NextConfig = {
+  // Next's default HTML-limited bot list (Bing, Baidu, Yandex, Sogou, DuckDuckGo,
+  // Naver, Slurp, social preview bots) plus Seznam and Exabot, so their metadata
+  // tags are rendered directly inside the initial HTML <head>. Googlebot and
+  // Naver/Yeti are handled appropriately (Googlebot reads streamed metadata).
+  htmlLimitedBots:
+    /[\w-]-Google|Google-[\w-]|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|SeznamBot|Exabot/i,
   experimental: {
     serverActions: {
       bodySizeLimit: "20mb",

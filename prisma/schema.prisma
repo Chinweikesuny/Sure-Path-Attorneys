@@ -1155,9 +1155,23 @@ model AdminUser {
   matterMemberships   matter_members[]          @relation("MatterMemberAdmin")
   addedMatterMembers  matter_members[]          @relation("MatterMemberAddedBy")
   savedReports        saved_reports[]
+  personalTodos       PersonalTodo[]
 
   @@index([status, role])
   @@map("admin_users")
+}
+
+model PersonalTodo {
+  id          String    @id @default(cuid())
+  adminUserId String
+  text        String
+  done        Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId, createdAt])
+  @@map("personal_todos")
 }
 
 /// Single-use administrator invitation. `tokenHash` stores a SHA-256 of the

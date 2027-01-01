@@ -1,7 +1,7 @@
 import "server-only";
 
 export type StorageConfig = {
-  provider: "s3" | "local";
+  provider: "s3" | "local" | "static";
   endpoint: string;
   region: string;
   bucket: string;
@@ -18,6 +18,7 @@ const IS_PRODUCTION = process.env.NODE_ENV === "production";
 type ProviderResolution =
   | { provider: "s3" }
   | { provider: "local" }
+  | { provider: "static" }
   | { provider: "error"; reason: string };
 
 function hasS3Credentials(): boolean {
@@ -32,11 +33,12 @@ function hasS3Credentials(): boolean {
  * Resolves the effective storage provider.
  *
  * `STORAGE_PROVIDER` is authoritative and must be one of:
- *   - "s3"    require a fully configured S3-compatible backend
- *   - "local" the on-disk mock backend (development/tests only)
- *   - "auto"  (default) s3 when the three S3 credentials are set, otherwise
- *             local — EXCEPT in production, where an unconfigured provider is
- *             a hard error, never a silent fallback to the filesystem.
+ *   - "s3"     require a fully configured S3-compatible backend
+ *   - "local"  the on-disk mock backend (development/tests only)
+ *   - "static" read-only public assets served from /public (deployed). No uploads.
+ *   - "auto"   (default) s3 when the three S3 credentials are set, otherwise
+ *              local — EXCEPT in production, where an unconfigured provider is
+ *              a hard error, never a silent fallback to the filesystem.
  *
  * Production must never silently operate on `.local-storage/`. Selecting
  * "local" in production, or running production without S3 credentials, is
@@ -54,6 +56,10 @@ function resolveProvider(): ProviderResolution {
       };
     }
     return { provider: "s3" };
+  }
+
+  if (explicit === "static") {
+    return { provider: "static" };
   }
 
   if (explicit === "local") {
@@ -76,7 +82,7 @@ function resolveProvider(): ProviderResolution {
     return {
       provider: "error",
       reason:
-        "Object storage is not configured for production (STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY and STORAGE_BUCKET are required or an explicit STORAGE_PROVIDER=s3 must be set).",
+        "Object storage is not configured for production (STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY and STORAGE_BUCKET are required or an explicit STORAGE_PROVIDER=s3/static must be set).",
     };
   }
   return { provider: "local" };
@@ -118,6 +124,19 @@ export function getStorageConfig(): StorageConfig {
     };
   }
 
+  if (resolution.provider === "static") {
+    return {
+      provider: "static",
+      endpoint: "",
+      region: "static",
+      bucket: "static",
+      accessKeyId: "",
+      secretAccessKey: "",
+      publicBaseUrl: (process.env.STORAGE_PUBLIC_BASE_URL ?? "").replace(/\/+$/, ""),
+      forcePathStyle: true,
+    };
+  }
+
   return {
     provider: "local",
     endpoint: "",
@@ -131,8 +150,10 @@ export function getStorageConfig(): StorageConfig {
 }
 
 /** Convenience status flag for callers that only need configured vs local. */
-export function storageStatus(): "configured" | "local" {
+export function storageStatus(): "configured" | "local" | "static" {
   const resolution = resolveProvider();
   if (resolution.provider === "error") throw new Error(resolution.reason);
-  return resolution.provider === "s3" ? "configured" : "local";
+  if (resolution.provider === "s3") return "configured";
+  if (resolution.provider === "static") return "static";
+  return "local";
 }

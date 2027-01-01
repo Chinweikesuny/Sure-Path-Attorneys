@@ -98,6 +98,8 @@ export type AuditAction =
   // state changes are audited; automatic notification creation is not.
   | "NOTIFICATION_READ"
   | "NOTIFICATION_DISMISSED"
+  | "MATTER_TASK_STATUS_CHANGED"
+  | "DIARY_EVENT_COMPLETED"
   | "MATTER_DOCUMENT_UPLOADED"
   | "MATTER_DOCUMENT_DOWNLOADED";
 

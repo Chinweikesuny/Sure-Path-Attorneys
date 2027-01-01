@@ -8,6 +8,7 @@ import { assertPermission } from "@/lib/auth/session";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
+import { scheduleIndexNowNotification } from "@/lib/seo/indexnow-notify";
 import type { ArticleFormState, ArticleDraft } from "@/lib/admin/article-form";
 import {
   isMediaIntentMode,
@@ -279,6 +280,7 @@ export async function createArticle(
 
   // redirect() throws (NEXT_REDIRECT); it must live OUTSIDE the try/catch so
   // the redirect is not swallowed and reported as a save failure.
+  scheduleIndexNowNotification([`/insights/${draft.slug}`, "/insights", "/"]);
   redirect(`/admin/insights/${createdId}?created=1`);
 }
 
@@ -400,6 +402,7 @@ export async function updateArticle(
       }
     }
 
+    scheduleIndexNowNotification([`/insights/${draft.slug}`, `/insights/${existing.slug}`, "/insights", "/"]);
     return { ok: true };
   } catch (error) {
     if (isUniqueTarget(error, "slug")) {
@@ -454,6 +457,7 @@ export async function deleteArticle(formData: FormData): Promise<ArticleFormStat
       metadata: { title: existing.title, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/insights/${existing.slug}`, "/insights", "/"]);
     return { ok: true };
   } catch (error) {
     if (isMissingRecord(error)) {

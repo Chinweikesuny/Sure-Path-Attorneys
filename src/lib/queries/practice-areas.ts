@@ -98,12 +98,12 @@ export const getPublishedPracticeArea = cache(
 
 /** Used by the sitemap — only ever PUBLISHED practice areas. */
 export async function getPublishedPracticeAreaSlugs(): Promise<
-  { slug: string }[]
+  { slug: string; updatedAt: Date }[]
 > {
   const rows = await db.practiceArea.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: [{ order: "asc" }, { name: "asc" }],
-    select: { slug: true },
+    select: { slug: true, updatedAt: true },
   });
   return rows;
 }

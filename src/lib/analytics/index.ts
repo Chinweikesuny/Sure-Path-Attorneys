@@ -39,6 +39,8 @@ export {
   type ContentIntelligence,
   type EnquiryIntelligence,
   type KpiMetric,
+  type LegalOperationsIntelligence,
+  type LegalOperationsTrendPoint,
   type NewsletterIntelligence,
   type ReportIntelligence,
   type StatusPoint,

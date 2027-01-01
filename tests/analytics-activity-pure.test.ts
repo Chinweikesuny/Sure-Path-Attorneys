@@ -19,7 +19,7 @@ import {
  * metadata — nothing here invents transitions or events.
  */
 
-test("actionCategory maps stored actions to the five feed categories", () => {
+test("actionCategory maps stored actions to their feed categories", () => {
   assert.equal(actionCategory("ADMIN_SIGN_IN", "AdminUser"), "administration");
   assert.equal(actionCategory("SITE_SETTINGS_UPDATED", "SiteSettings"), "administration");
   assert.equal(actionCategory("NOTIFICATION_READ", "AdminNotification"), "administration");
@@ -33,6 +33,8 @@ test("actionCategory maps stored actions to the five feed categories", () => {
   assert.equal(actionCategory("SUBSCRIBER_UNSUBSCRIBED", "Subscriber"), "newsletter");
   assert.equal(actionCategory("JOB_CLOSED", "Job"), "careers");
   assert.equal(actionCategory("APPLICATION_STATUS_CHANGED", "JobApplication"), "careers");
+  assert.equal(actionCategory("DIARY_EVENT_COMPLETED", "CalendarEvent"), "legalOperations");
+  assert.equal(actionCategory("MATTER_TASK_STATUS_CHANGED", "Activity"), "legalOperations");
   assert.equal(actionCategory("PASSWORD_SET", "AdminUser"), "administration");
   assert.equal(actionCategory("MYSTERY_EVENT", "Facility"), "administration");
 });
@@ -46,6 +48,7 @@ test("actionVerb maps stored actions to natural past-tense verbs", () => {
   assert.equal(actionVerb("MEDIA_SIGNED_URL_GENERATED"), "generated a signed URL for");
   assert.equal(actionVerb("ENQUIRY_NOTE_ADDED"), "added a note to");
   assert.equal(actionVerb("ADMIN_SIGN_OUT"), "signed out");
+  assert.equal(actionVerb("DIARY_EVENT_COMPLETED"), "completed");
   assert.equal(actionVerb("CUSTOM_EVENT"), "custom event");
 });
 

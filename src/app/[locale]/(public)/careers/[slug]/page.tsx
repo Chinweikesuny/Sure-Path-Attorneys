@@ -5,8 +5,8 @@ import { PageHeader } from "@/components/content/page-header";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
 import type { Crumb } from "@/components/content/breadcrumb";
-import { buildLocalizedMetadata } from "@/lib/seo";
-import { jobPostingJsonLd } from "@/lib/seo/json-ld";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
+import { jobPostingJsonLd, plainTextDescription } from "@/lib/seo/json-ld";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { getPublishedJob } from "@/lib/queries/careers";
 import { ArticleMarkdown } from "@/components/content/article-markdown";
@@ -19,7 +19,7 @@ type Props = { params: Promise<{ slug: string; locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const job = await getPublishedJob(slug);
-  if (!job) return {};
+  if (!job) return { robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: job.seoTitle || job.title,
     description: job.seoDescription || job.summary,
@@ -48,13 +48,27 @@ export default async function JobPage({ params }: Props) {
     { label: job.title },
   ];
 
-  const jobJsonLd = jobPostingJsonLd(job.slug, {
+  const fullDescription = [
+    job.summary,
+    job.description,
+    job.requirements.length > 0
+      ? `Requirements:\n${job.requirements.map((item) => `- ${item}`).join("\n")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const jobJsonLd = jobPostingJsonLd(
+    job.slug,
+    {
       title: job.title,
-      description: job.summary || job.description,
+      description: plainTextDescription(fullDescription),
       datePosted: job.publishedAt ? job.publishedAt.toISOString() : undefined,
       identifiers: { department: job.department, location: job.location },
       employmentType: job.type,
-    });
+    },
+    locale,
+  );
 
   return (
     <div>

@@ -1,9 +1,21 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { AdminRole, AdminStatus, EnquiryStatus, JobStatus, PublishStatus, SubscriberStatus } from "@prisma/client";
+import {
+  AdminRole,
+  AdminStatus,
+  ClientType,
+  DiaryEventStatus,
+  EnquiryStatus,
+  JobStatus,
+  MatterStatus,
+  PublishStatus,
+  SubscriberStatus,
+  TaskStatus,
+} from "@prisma/client";
 import { db } from "@/lib/db";
 import { analyticsVisibilityFor, getAnalyticsDashboard } from "@/lib/analytics/service";
 import type { ActivitySeriesKey, AnalyticsVisibility } from "@/lib/analytics";
+import type { LegalAccessContext } from "@/lib/auth/legal-access";
 
 /**
  * Phase 24 — the visual intelligence dashboard end-to-end.
@@ -32,6 +44,11 @@ let subscriberId = "";
 let enquiryId = "";
 let auditPublishedId = "";
 let auditDownloadId = "";
+let clientId = "";
+let matterId = "";
+let taskId = "";
+let diaryEventId = "";
+let diaryCompletionAuditId = "";
 
 const ALL_VISIBLE: AnalyticsVisibility = {
   reports: true,
@@ -40,6 +57,7 @@ const ALL_VISIBLE: AnalyticsVisibility = {
   newsletter: true,
   content: true,
   audit: false,
+  legalOperations: false,
 };
 
 const AUDIT_VISIBLE: AnalyticsVisibility = { ...ALL_VISIBLE, audit: true };
@@ -56,6 +74,61 @@ before(async () => {
     select: { id: true },
   });
   adminId = admin.id;
+
+  const client = await db.client.create({
+    data: { name: unique("Legal analytics client"), type: ClientType.INDIVIDUAL, createdById: adminId },
+    select: { id: true },
+  });
+  clientId = client.id;
+
+  const matter = await db.matter.create({
+    data: {
+      number: unique("ANALYTICS-MATTER"),
+      title: unique("Legal analytics fixture"),
+      clientId,
+      leadAdminId: adminId,
+      status: MatterStatus.ACTIVE,
+    },
+    select: { id: true },
+  });
+  matterId = matter.id;
+
+  const task = await db.activities.create({
+    data: {
+      matterId,
+      kind: "TASK",
+      title: unique("Completed analytics task"),
+      status: TaskStatus.COMPLETED,
+      completedAt: new Date(),
+      createdById: adminId,
+    },
+    select: { id: true },
+  });
+  taskId = task.id;
+
+  const diaryEvent = await db.calendar_events.create({
+    data: {
+      matterId,
+      adminUserId: adminId,
+      title: unique("Performed analytics diary event"),
+      startAt: new Date(),
+      status: DiaryEventStatus.COMPLETED,
+    },
+    select: { id: true },
+  });
+  diaryEventId = diaryEvent.id;
+
+  const diaryCompletionAudit = await db.auditLog.create({
+    data: {
+      actorId: adminId,
+      action: "DIARY_EVENT_COMPLETED",
+      entityType: "CalendarEvent",
+      entityId: diaryEventId,
+      matterId,
+    },
+    select: { id: true },
+  });
+  diaryCompletionAuditId = diaryCompletionAudit.id;
 
   const team = await db.teamMember.create({
     data: {
@@ -198,7 +271,11 @@ after(async () => {
     subscribers: [subscriberId],
     audit: [auditPublishedId, auditDownloadId],
   };
-  await db.auditLog.deleteMany({ where: { id: { in: ids.audit } } });
+  await db.auditLog.deleteMany({ where: { id: { in: [...ids.audit, diaryCompletionAuditId] } } });
+  await db.calendar_events.deleteMany({ where: { id: diaryEventId } });
+  await db.activities.deleteMany({ where: { id: taskId } });
+  await db.matter.deleteMany({ where: { id: matterId } });
+  await db.client.deleteMany({ where: { id: clientId } });
   await db.reportDownloadLead.deleteMany({ where: { id: { in: ids.leads } } });
   await db.enquiry.deleteMany({ where: { id: { in: ids.enquiries } } });
   await db.jobApplication.deleteMany({ where: { id: { in: ids.applications } } });
@@ -225,6 +302,30 @@ test("dashboard KPIs surface every pipeline the role can see", async () => {
   assert.ok((byKey.get("applications")!.value) >= 1, "applications counted");
   assert.ok((byKey.get("subscribers")!.value) >= 1, "new subscribers counted");
   assert.ok((byKey.get("content-published")!.value) >= 1, "publications counted");
+});
+
+test("legal analytics includes scoped matters and work marked performed", async () => {
+  const admin = await db.adminUser.findUnique({ where: { id: adminId } });
+  assert.ok(admin);
+  const legalContext: LegalAccessContext = {
+    user: { id: "analytics-fixture", name: admin.name, email: admin.email, image: null },
+    admin,
+    legalStaff: null,
+    legalRole: "SUPER_ADMIN",
+    permissions: ["MATTER_VIEW", "TASK_VIEW", "DIARY_VIEW"],
+  };
+  const visibility = { ...ALL_VISIBLE, legalOperations: true };
+  const dashboard = await getAnalyticsDashboard("today", visibility, Date.now(), legalContext);
+
+  assert.ok(dashboard.legalOperations);
+  assert.ok(dashboard.legalOperations.activeMatters! >= 1);
+  assert.ok(dashboard.legalOperations.mattersOpened! >= 1);
+  assert.ok(dashboard.legalOperations.tasksPerformed! >= 1);
+  assert.ok(dashboard.legalOperations.diaryEventsPerformed! >= 1);
+  assert.ok(dashboard.legalOperations.matterStatusDistribution.some((point) => point.status === "ACTIVE" && point.count >= 1));
+  assert.ok(dashboard.legalOperations.trend.some((point) =>
+    point.mattersOpened > 0 && point.tasksPerformed > 0 && point.diaryEventsPerformed > 0,
+  ));
 });
 
 test("activity timeline aligns all visible series on the window", async () => {
@@ -333,6 +434,7 @@ test("visibility gating follows the requesting role", () => {
     newsletter: true,
     content: true,
     audit: true,
+    legalOperations: false,
   });
   assert.deepEqual(analyticsVisibilityFor(AdminRole.EDITOR), {
     reports: true,
@@ -341,6 +443,7 @@ test("visibility gating follows the requesting role", () => {
     newsletter: false,
     content: true,
     audit: false,
+    legalOperations: false,
   });
 });
 
@@ -365,6 +468,7 @@ test("a role with no visible domain gets empty sections and an empty feed", asyn
     newsletter: false,
     content: false,
     audit: false,
+    legalOperations: false,
   };
   const dashboard = await getAnalyticsDashboard("30d", none);
 

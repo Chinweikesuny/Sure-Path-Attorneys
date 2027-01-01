@@ -1,0 +1,1188 @@
+﻿generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Strongly typed singleton site settings (overrides content defaults).
+/// Not an arbitrary key/value bag ΓÇö each known setting has a typed column.
+model SiteSetting {
+  id                        String                      @id @default(cuid())
+  siteName                  String                      @default("Sure Path Attorneys")
+  tagline                   String                      @default("Commercial, Dispute Resolution & Advisory")
+  description               String
+  url                       String
+  locale                    String                      @default("en_NG")
+  businessHours             String
+  contactAddress            String
+  contactPhone              String
+  contactEmail              String
+  contactCareersEmail       String
+  socialLinkedin            String?
+  socialX                   String?
+  socialInstagram           String?
+  socialFacebook            String?
+  legalDisclaimer           String
+  updatedAt                 DateTime                    @updatedAt
+  /// Per-position homepage hero cover overrides: an array of
+  /// { position, mediaId, changedAt } entries that replace the default hero
+  /// slides' images. `null` (or any unparsable value) means the defaults win.
+  landingPageHeroOverrides  Json?
+  /// Admin-editable site logo. A public image id from the media library;
+  /// `null` (the default) falls back to the bundled /logo.png.
+  logoMediaId               String?
+  site_setting_translations site_setting_translations[]
+  logoMedia                 Media?                      @relation("SiteLogo", fields: [logoMediaId], references: [id])
+
+  @@index([logoMediaId])
+  @@map("site_settings")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model TeamMember {
+  id                       String                     @id @default(cuid())
+  slug                     String                     @unique
+  name                     String
+  title                    String
+  position                 String
+  shortBio                 String
+  bio                      String
+  education                String[]
+  qualifications           String[]
+  memberships              String[]
+  publications             String[]
+  barAdmissions            String[]
+  languages                String[]
+  email                    String?                    @unique
+  photoUrl                 String?
+  photoAlt                 String?
+  featured                 Boolean                    @default(false)
+  order                    Int                        @default(0)
+  status                   PublishStatus              @default(DRAFT)
+  seoTitle                 String?
+  seoDescription           String?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+  photoMediaId             String?
+  articles                 Article[]
+  reports                  MonthlyReport[]
+  team_member_translations team_member_translations[]
+  photoMedia               Media?                     @relation("TeamPhoto", fields: [photoMediaId], references: [id])
+  practiceAreas            PracticeArea[]             @relation("TeamPracticeAreas")
+
+  @@index([status, order])
+  @@index([status, featured])
+  @@index([photoMediaId])
+  @@map("team_members")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model PracticeArea {
+  id                         String                       @id @default(cuid())
+  slug                       String                       @unique
+  name                       String
+  summary                    String
+  description                String
+  services                   String[]
+  approach                   String
+  order                      Int                          @default(0)
+  provisional                Boolean                      @default(true)
+  status                     PublishStatus                @default(PUBLISHED)
+  seoTitle                   String?
+  seoDescription             String?
+  createdAt                  DateTime                     @default(now())
+  updatedAt                  DateTime                     @updatedAt
+  matters                    Matter[]
+  practice_area_translations practice_area_translations[]
+  members                    TeamMember[]                 @relation("TeamPracticeAreas")
+
+  @@index([status, order])
+  @@map("practice_areas")
+}
+
+model Category {
+  id                    String                  @id @default(cuid())
+  slug                  String                  @unique
+  name                  String
+  order                 Int                     @default(0)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  articles              Article[]
+  category_translations category_translations[]
+
+  @@index([order])
+  @@map("categories")
+}
+
+model Tag {
+  id               String             @id @default(cuid())
+  slug             String             @unique
+  name             String
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  tag_translations tag_translations[]
+  articles         Article[]          @relation("ArticleToTag")
+
+  @@map("tags")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model Article {
+  id                   String                 @id @default(cuid())
+  slug                 String                 @unique
+  title                String
+  excerpt              String
+  body                 String
+  coverUrl             String?
+  coverAlt             String?
+  authorId             String
+  categoryId           String
+  publishedAt          DateTime?
+  status               PublishStatus          @default(DRAFT)
+  seoTitle             String?
+  seoDescription       String?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  coverMediaId         String?
+  article_translations article_translations[]
+  author               TeamMember             @relation(fields: [authorId], references: [id])
+  category             Category               @relation(fields: [categoryId], references: [id])
+  coverMedia           Media?                 @relation("ArticleCover", fields: [coverMediaId], references: [id])
+  tags                 Tag[]                  @relation("ArticleToTag")
+
+  @@index([status, publishedAt])
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([coverMediaId])
+  @@map("articles")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model MonthlyReport {
+  id                          String                        @id @default(cuid())
+  slug                        String                        @unique
+  title                       String
+  issueLabel                  String
+  summary                     String
+  body                        String
+  coverUrl                    String?
+  pdfUrl                      String?
+  pdfLabel                    String?
+  publishedAt                 DateTime?
+  status                      PublishStatus                 @default(DRAFT)
+  seoTitle                    String?
+  seoDescription              String?
+  createdAt                   DateTime                      @default(now())
+  updatedAt                   DateTime                      @updatedAt
+  authorId                    String?
+  coverMediaId                String?
+  isPremium                   Boolean                       @default(false)
+  issueDate                   DateTime?
+  issueNumber                 Int?
+  pdfMediaId                  String?
+  monthly_report_translations monthly_report_translations[]
+  author                      TeamMember?                   @relation(fields: [authorId], references: [id])
+  coverMedia                  Media?                        @relation("ReportCover", fields: [coverMediaId], references: [id])
+  pdfMedia                    Media?                        @relation("ReportPdf", fields: [pdfMediaId], references: [id])
+  downloadLeads               ReportDownloadLead[]
+
+  @@index([status, publishedAt])
+  @@index([authorId])
+  @@map("monthly_reports")
+}
+
+/// Minimal lead-capture record for a premium PDF download (Phase 8). Collects
+/// only the fields the gated download requires (name, email, optional
+/// organisation); nothing is exposed publicly and the rows are removed with the
+/// report (onDelete: Cascade).
+model ReportDownloadLead {
+  id           String        @id @default(cuid())
+  reportId     String
+  name         String
+  email        String
+  organisation String?
+  createdAt    DateTime      @default(now())
+  report       MonthlyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+  @@index([email, createdAt])
+  @@map("report_download_leads")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model Job {
+  id               String             @id @default(cuid())
+  slug             String             @unique
+  title            String
+  department       String?
+  location         String?
+  type             JobType
+  summary          String
+  description      String
+  requirements     String[]
+  status           JobStatus          @default(DRAFT)
+  publishedAt      DateTime?
+  seoTitle         String?
+  seoDescription   String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  applications     JobApplication[]
+  job_translations job_translations[]
+
+  @@index([status, publishedAt])
+  @@map("jobs")
+}
+
+/// Job applications are stored structurally. Upload handling (CV/PDF to object
+/// storage) is out of scope for Phase 3 and added in the Phase-10 Admin phase.
+model JobApplication {
+  id          String            @id @default(cuid())
+  jobId       String
+  fullName    String
+  email       String
+  phone       String?
+  coverLetter String?
+  status      ApplicationStatus @default(SUBMITTED)
+  createdAt   DateTime          @default(now())
+  cvMediaId   String?
+  cv          Media?            @relation("ApplicationCv", fields: [cvMediaId], references: [id])
+  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("job_applications")
+}
+
+/// A newsletter subscriber (Phase 15). Only SHA-256 token hashes are persisted
+/// (never plaintext); the plaintext confirmation/unsubscribe tokens are
+/// delivered out-of-band by email. Consent is captured at subscription time via
+/// `consentAt`; `confirmedAt` records the point of double opt-in. Re-subscribing
+/// after an unsubscribe begins a fresh PENDING lifecycle.
+model Subscriber {
+  id                        String           @id @default(cuid())
+  email                     String           @unique
+  status                    SubscriberStatus @default(PENDING)
+  /// Where the subscription originated (e.g. "footer").
+  source                    String?
+  /// When the person requested the subscription (fresh public consent).
+  consentAt                 DateTime         @default(now())
+  confirmedAt               DateTime?
+  unsubscribedAt            DateTime?
+  /// SHA-256 of the single-use confirmation token, plus its expiry.
+  confirmTokenHash          String?
+  confirmTokenExpiresAt     DateTime?
+  /// SHA-256 of the tokenized unsubscribe link, plus its expiry.
+  unsubscribeTokenHash      String?
+  unsubscribeTokenExpiresAt DateTime?
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+
+  @@index([status, createdAt])
+  @@map("subscribers")
+}
+
+/// A public contact/enquiry submission. Contains only the data the enquiry form
+/// collects plus workflow state. Internal notes live on `EnquiryNote`, never
+/// in the message field and never in any public response.
+model Enquiry {
+  id              String        @id @default(cuid())
+  name            String
+  email           String
+  phone           String?
+  subject         String?
+  message         String
+  status          EnquiryStatus @default(NEW)
+  source          String?
+  assignedToId    String?
+  respondedAt     DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  followUpAt      DateTime?
+  lastContactedAt DateTime?
+  assignedTo      AdminUser?    @relation("EnquiryAssignee", fields: [assignedToId], references: [id])
+  notes           EnquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([assignedToId])
+  @@index([status, followUpAt])
+  @@map("enquiries")
+}
+
+/// Internal, admin-only note attached to an enquiry. Never exposed publicly and
+/// never returned from any public or list API.
+model EnquiryNote {
+  id        String    @id @default(cuid())
+  enquiryId String
+  authorId  String
+  body      String
+  createdAt DateTime  @default(now())
+  author    AdminUser @relation("EnquiryNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  enquiry   Enquiry   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId])
+  @@map("enquiry_notes")
+}
+
+model Media {
+  id               String           @id @default(cuid())
+  kind             MediaKind        @default(IMAGE)
+  url              String
+  alt              String?
+  title            String?
+  width            Int?
+  height           Int?
+  sizeBytes        BigInt?
+  mimeType         String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  description      String?
+  objectKey        String?
+  originalFilename String?
+  uploadedById     String?
+  visibility       MediaVisibility  @default(PUBLIC)
+  articleCovers    Article[]        @relation("ArticleCover")
+  documents        documents[]
+  applicationCvs   JobApplication[] @relation("ApplicationCv")
+  uploadedBy       AdminUser?       @relation("MediaUploads", fields: [uploadedById], references: [id])
+  reportCovers     MonthlyReport[]  @relation("ReportCover")
+  reportPdfs       MonthlyReport[]  @relation("ReportPdf")
+  siteLogoSettings SiteSetting[]    @relation("SiteLogo")
+  teamPhotos       TeamMember[]     @relation("TeamPhoto")
+
+  @@index([kind])
+  @@index([visibility])
+  @@index([uploadedById])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([objectKey])
+  @@map("media")
+}
+
+/// Authentication identity managed by Better Auth. This is the OAuth identity
+/// (Google account) plus DB sessions. It is NOT itself an administrator ΓÇö
+/// administrator rights live on `AdminUser`. A Google account only becomes an
+/// administrator once an `AdminUser` row is created (bootstrap or invitation).
+model User {
+  id            String     @id @default(cuid())
+  name          String
+  email         String     @unique
+  emailVerified Boolean    @default(false)
+  image         String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  adminProfile  AdminUser?
+  accounts      Account[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+/// Database session issued after successful authentication.
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+/// OAuth account linked to a user (provider = "google"). One identity per
+/// provider account; `providerId` + `accountId` is unique.
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  providerId            String
+  issuer                String    @default("")
+  accountId             String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+/// Generic single-use verification store (used by Better Auth and available
+/// for invitation acceptances). Only hashes/opaque values; never plaintext
+/// secrets.
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("auth_verifications")
+}
+
+model Client {
+  id            String     @id @default(cuid())
+  name          String
+  type          ClientType @default(INDIVIDUAL)
+  email         String?
+  phone         String?
+  address       String?
+  contactPerson String?
+  notes         String?
+  createdById   String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  admin_users   AdminUser? @relation(fields: [createdById], references: [id])
+  matters       Matter[]
+
+  @@index([name])
+  @@index([type])
+  @@map("clients")
+}
+
+model Court {
+  id           String   @id @default(cuid())
+  name         String
+  level        String?
+  location     String?
+  jurisdiction String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  judges       Judge[]
+  matters      Matter[]
+
+  @@index([name])
+  @@map("courts")
+}
+
+model Judge {
+  id        String   @id @default(cuid())
+  name      String
+  courtId   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  court     Court?   @relation(fields: [courtId], references: [id])
+  matters   Matter[]
+
+  @@index([courtId])
+  @@index([name])
+  @@map("judges")
+}
+
+model Matter {
+  id                                           String            @id @default(cuid())
+  number                                       String            @unique
+  title                                        String
+  description                                  String?
+  status                                       MatterStatus      @default(OPEN)
+  priority                                     MatterPriority    @default(MEDIUM)
+  practiceAreaId                               String?
+  clientId                                     String
+  courtId                                      String?
+  judgeId                                      String?
+  leadAdminId                                  String
+  createdById                                  String?
+  openedAt                                     DateTime          @default(now())
+  closedAt                                     DateTime?
+  createdAt                                    DateTime          @default(now())
+  updatedAt                                    DateTime          @updatedAt
+  activities                                   activities[]
+  calendar_events                              calendar_events[]
+  documents                                    documents[]
+  matter_counsel                               matter_counsel[]
+  matter_members                               matter_members[]
+  parties                                      MatterParty[]
+  client                                       Client            @relation(fields: [clientId], references: [id])
+  court                                        Court?            @relation(fields: [courtId], references: [id])
+  createdBy                                    AdminUser?        @relation("MatterCreator", fields: [createdById], references: [id])
+  judge                                        Judge?            @relation(fields: [judgeId], references: [id])
+  admin_users_matters_leadAdminIdToadmin_users AdminUser         @relation("matters_leadAdminIdToadmin_users", fields: [leadAdminId], references: [id])
+  practice_areas                               PracticeArea?     @relation(fields: [practiceAreaId], references: [id])
+
+  @@index([clientId])
+  @@index([leadAdminId])
+  @@index([openedAt])
+  @@index([practiceAreaId])
+  @@index([status, priority])
+  @@map("matters")
+}
+
+model MatterParty {
+  id               String           @id @default(cuid())
+  matterId         String
+  opposingPartyId  String
+  side             PartySide        @default(OTHER)
+  createdAt        DateTime         @default(now())
+  matter           Matter           @relation(fields: [matterId], references: [id], onDelete: Cascade)
+  opposing_parties opposing_parties @relation(fields: [opposingPartyId], references: [id])
+
+  @@unique([matterId, opposingPartyId])
+  @@index([opposingPartyId])
+  @@map("matter_parties")
+}
+
+/// Administrator directory. Authoritative source of role + status. Linked to
+/// the auth identity via `userId` once granted; `email` enables pre-grant
+/// lookups (bootstrap/invitation) and administrative contact.
+model AdminUser {
+  id                                                     String                    @id @default(cuid())
+  userId                                                 String?                   @unique
+  email                                                  String                    @unique
+  name                                                   String
+  image                                                  String?
+  role                                                   AdminRole
+  status                                                 AdminStatus               @default(INVITED)
+  invitedAt                                              DateTime                  @default(now())
+  acceptedAt                                             DateTime?
+  lastLoginAt                                            DateTime?
+  createdAt                                              DateTime                  @default(now())
+  updatedAt                                              DateTime                  @updatedAt
+  department                                             String?
+  designation                                            String?
+  phone                                                  String?
+  activities_activities_assigneeIdToadmin_users          activities[]              @relation("activities_assigneeIdToadmin_users")
+  activities_activities_createdByIdToadmin_users         activities[]              @relation("activities_createdByIdToadmin_users")
+  invitationsSent                                        AdministratorInvitation[] @relation("InvitationsSent")
+  adminNotifications                                     AdminNotification[]       @relation("AdminNotifications")
+  user                                                   User?                     @relation(fields: [userId], references: [id])
+  auditEvents                                            AuditLog[]
+  calendar_connections                                   calendar_connections[]
+  calendar_events                                        calendar_events[]
+  clients                                                Client[]
+  comments                                               comments[]
+  documents                                              documents[]
+  assignedEnquiries                                      Enquiry[]                 @relation("EnquiryAssignee")
+  enquiryNotes                                           EnquiryNote[]             @relation("EnquiryNoteAuthor")
+  matter_members_matter_members_addedByIdToadmin_users   matter_members[]          @relation("matter_members_addedByIdToadmin_users")
+  matter_members_matter_members_adminUserIdToadmin_users matter_members[]          @relation("matter_members_adminUserIdToadmin_users")
+  createdMatters                                         Matter[]                  @relation("MatterCreator")
+  matters_matters_leadAdminIdToadmin_users               Matter[]                  @relation("matters_leadAdminIdToadmin_users")
+  mediaUploads                                           Media[]                   @relation("MediaUploads")
+  saved_reports                                          saved_reports[]
+
+  @@index([status, role])
+  @@map("admin_users")
+}
+
+/// Single-use administrator invitation. `tokenHash` stores a SHA-256 of the
+/// plaintext token (delivered out-of-band); the raw token is never persisted.
+model AdministratorInvitation {
+  id         String     @id @default(cuid())
+  email      String     @unique
+  role       AdminRole
+  tokenHash  String
+  inviterId  String?
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  revokedAt  DateTime?
+  invitedAt  DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  inviter    AdminUser? @relation("InvitationsSent", fields: [inviterId], references: [id])
+
+  @@index([expiresAt])
+  @@map("admin_invitations")
+}
+
+/// Admin attention record (Phase 19). A notification is an attention record,
+/// NOT an audit record and never a copy of the underlying lead: only entity
+/// references and a safe, minimal display label are stored (no enquiry body,
+/// cover letter, CV, or unnecessary PII). `readAt` clears the unread badge;
+/// `dismissedAt` removes the row from the active feed. `eventKey` (optional,
+/// unique per recipient) anchors idempotency so retries never double-notify.
+model AdminNotification {
+  id          String                @id @default(cuid())
+  toAdminId   String
+  type        AdminNotificationType
+  entityType  String
+  entityId    String
+  payload     Json?
+  eventKey    String?               @unique
+  readAt      DateTime?
+  dismissedAt DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  toAdmin     AdminUser             @relation("AdminNotifications", fields: [toAdminId], references: [id], onDelete: Cascade)
+
+  @@index([toAdminId, createdAt])
+  @@index([toAdminId, readAt, dismissedAt])
+  @@map("admin_notifications")
+}
+
+/// Append-only audit trail foundation. Never logs credentials ΓÇö only actor,
+/// action, entity reference and non-sensitive metadata (diff, IP, user-agent).
+model AuditLog {
+  id         String     @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime   @default(now())
+  matterId   String?
+  severity   String?
+  actor      AdminUser? @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([entityType, createdAt])
+  @@index([action, createdAt])
+  @@index([matterId, createdAt])
+  @@map("audit_logs")
+}
+
+model activities {
+  id                                              String            @id
+  matterId                                        String?
+  kind                                            ActivityKind      @default(TASK)
+  title                                           String
+  description                                     String?
+  status                                          TaskStatus        @default(TODO)
+  priority                                        MatterPriority    @default(MEDIUM)
+  dueAt                                           DateTime?
+  completedAt                                     DateTime?
+  createdById                                     String
+  assigneeId                                      String?
+  createdAt                                       DateTime          @default(now())
+  updatedAt                                       DateTime
+  admin_users_activities_assigneeIdToadmin_users  AdminUser?        @relation("activities_assigneeIdToadmin_users", fields: [assigneeId], references: [id])
+  admin_users_activities_createdByIdToadmin_users AdminUser         @relation("activities_createdByIdToadmin_users", fields: [createdById], references: [id])
+  matters                                         Matter?           @relation(fields: [matterId], references: [id])
+  calendar_events                                 calendar_events[]
+
+  @@index([assigneeId, dueAt])
+  @@index([matterId, status])
+  @@index([status, dueAt])
+}
+
+model article_translations {
+  id             String   @id
+  articleId      String
+  locale         String
+  title          String?
+  excerpt        String?
+  body           String?
+  coverAlt       String?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime
+  articles       Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, locale])
+  @@index([locale])
+}
+
+model calendar_connections {
+  id                    String             @id
+  adminUserId           String
+  provider              CalendarProvider
+  status                CalendarSyncStatus @default(PENDING)
+  encryptedAccessToken  String
+  encryptedRefreshToken String?
+  tokenExpiresAt        DateTime?
+  scope                 String?
+  externalAccountEmail  String?
+  lastSyncedAt          DateTime?
+  error                 String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime
+  admin_users           AdminUser          @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@unique([adminUserId, provider])
+  @@index([status])
+}
+
+model calendar_events {
+  id              String              @id
+  matterId        String?
+  activityId      String?
+  adminUserId     String
+  source          CalendarEventSource @default(INTERNAL)
+  provider        CalendarProvider?
+  externalEventId String?
+  title           String
+  description     String?
+  startAt         DateTime
+  endAt           DateTime?
+  allDay          Boolean             @default(false)
+  location        String?
+  meetingUrl      String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime
+  activities      activities?         @relation(fields: [activityId], references: [id])
+  admin_users     AdminUser           @relation(fields: [adminUserId], references: [id])
+  matters         Matter?             @relation(fields: [matterId], references: [id])
+
+  @@unique([provider, externalEventId])
+  @@index([adminUserId])
+  @@index([matterId])
+  @@index([startAt])
+}
+
+model category_translations {
+  id         String   @id
+  categoryId String
+  locale     String
+  name       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime
+  categories Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, locale])
+  @@index([locale])
+}
+
+model comments {
+  id             String            @id
+  targetType     CommentTargetType
+  targetId       String
+  authorId       String
+  body           String
+  parentId       String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime
+  admin_users    AdminUser         @relation(fields: [authorId], references: [id])
+  comments       comments?         @relation("commentsTocomments", fields: [parentId], references: [id])
+  other_comments comments[]        @relation("commentsTocomments")
+
+  @@index([authorId])
+  @@index([targetType, targetId, createdAt])
+}
+
+model documents {
+  id               String          @id
+  matterId         String?
+  mediaId          String
+  kind             DocumentKind    @default(OTHER)
+  title            String
+  description      String?
+  visibility       VisibilityScope @default(TEAM)
+  version          Int             @default(1)
+  parentDocumentId String?
+  uploadedById     String
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime
+  matters          Matter?         @relation(fields: [matterId], references: [id])
+  media            Media           @relation(fields: [mediaId], references: [id])
+  documents        documents?      @relation("documentsTodocuments", fields: [parentDocumentId], references: [id])
+  other_documents  documents[]     @relation("documentsTodocuments")
+  admin_users      AdminUser       @relation(fields: [uploadedById], references: [id])
+
+  @@index([matterId, kind])
+  @@index([mediaId])
+  @@index([uploadedById])
+}
+
+model job_translations {
+  id             String   @id
+  jobId          String
+  locale         String
+  title          String?
+  department     String?
+  location       String?
+  summary        String?
+  description    String?
+  requirements   String[]
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime
+  jobs           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, locale])
+  @@index([locale])
+}
+
+model lawyers {
+  id             String           @id
+  name           String
+  email          String?
+  phone          String?
+  firm           String?
+  notes          String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime
+  matter_counsel matter_counsel[]
+
+  @@index([name])
+}
+
+model matter_counsel {
+  id        String   @id
+  matterId  String
+  lawyerId  String
+  roleLabel String?
+  createdAt DateTime @default(now())
+  lawyers   lawyers  @relation(fields: [lawyerId], references: [id])
+  matters   Matter   @relation(fields: [matterId], references: [id], onDelete: Cascade)
+
+  @@unique([matterId, lawyerId])
+  @@index([lawyerId])
+}
+
+model matter_members {
+  id                                                  String           @id
+  matterId                                            String
+  adminUserId                                         String
+  role                                                MatterMemberRole @default(READ)
+  addedById                                           String?
+  createdAt                                           DateTime         @default(now())
+  admin_users_matter_members_addedByIdToadmin_users   AdminUser?       @relation("matter_members_addedByIdToadmin_users", fields: [addedById], references: [id])
+  admin_users_matter_members_adminUserIdToadmin_users AdminUser        @relation("matter_members_adminUserIdToadmin_users", fields: [adminUserId], references: [id], onDelete: Cascade)
+  matters                                             Matter           @relation(fields: [matterId], references: [id], onDelete: Cascade)
+
+  @@unique([matterId, adminUserId])
+  @@index([adminUserId])
+}
+
+model monthly_report_translations {
+  id              String        @id
+  monthlyReportId String
+  locale          String
+  title           String?
+  issueLabel      String?
+  summary         String?
+  body            String?
+  pdfLabel        String?
+  seoTitle        String?
+  seoDescription  String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime
+  monthly_reports MonthlyReport @relation(fields: [monthlyReportId], references: [id], onDelete: Cascade)
+
+  @@unique([monthlyReportId, locale])
+  @@index([locale])
+}
+
+model opposing_parties {
+  id             String        @id
+  name           String
+  type           ClientType    @default(INDIVIDUAL)
+  email          String?
+  phone          String?
+  address        String?
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime
+  matter_parties MatterParty[]
+
+  @@index([name])
+}
+
+model practice_area_translations {
+  id             String       @id
+  practiceAreaId String
+  locale         String
+  name           String?
+  summary        String?
+  description    String?
+  services       String[]
+  approach       String?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime
+  practice_areas PracticeArea @relation(fields: [practiceAreaId], references: [id], onDelete: Cascade)
+
+  @@unique([practiceAreaId, locale])
+  @@index([locale])
+}
+
+model saved_reports {
+  id          String     @id
+  name        String
+  kind        ReportKind @default(CUSTOM)
+  description String?
+  config      Json
+  createdById String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime
+  admin_users AdminUser  @relation(fields: [createdById], references: [id])
+
+  @@index([createdById])
+  @@index([kind])
+}
+
+model site_setting_translations {
+  id              String      @id
+  siteSettingId   String
+  locale          String
+  tagline         String?
+  description     String?
+  businessHours   String?
+  contactAddress  String?
+  legalDisclaimer String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime
+  site_settings   SiteSetting @relation(fields: [siteSettingId], references: [id], onDelete: Cascade)
+
+  @@unique([siteSettingId, locale])
+  @@index([locale])
+}
+
+model tag_translations {
+  id        String   @id
+  tagId     String
+  locale    String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  tags      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([tagId, locale])
+  @@index([locale])
+}
+
+model team_member_translations {
+  id             String     @id
+  teamMemberId   String
+  locale         String
+  name           String?
+  title          String?
+  position       String?
+  shortBio       String?
+  bio            String?
+  education      String[]
+  qualifications String[]
+  memberships    String[]
+  publications   String[]
+  barAdmissions  String[]
+  languages      String[]
+  photoAlt       String?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime
+  team_members   TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([teamMemberId, locale])
+  @@index([locale])
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Lifecycle state of a public contact/enquiry submission (Phase 7).
+enum EnquiryStatus {
+  NEW
+  IN_REVIEW
+  RESPONDED
+  CLOSED
+  SPAM
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+  AUDIO
+  OTHER
+  TEAM_PHOTO
+  ARTICLE_COVER
+  GENERAL_IMAGE
+  MONTHLY_REPORT
+  CV
+  GENERAL_DOCUMENT
+}
+
+/// Access policy for a stored asset.
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+/// Kinds of attention record the firm's administrators can receive. Each value
+/// maps 1:1 to an implemented lead/assignment event in this phase ΓÇö future
+/// notification types are added only when their events actually ship.
+enum AdminNotificationType {
+  ENQUIRY_ASSIGNED
+  APPLICATION_SUBMITTED
+  REPORT_LEAD_CAPTURED
+  MATTER_CREATED
+  MATTER_ASSIGNED
+  TASK_ASSIGNED
+  TASK_DUE
+  DOCUMENT_UPLOADED
+  COMMENT_ADDED
+  HEARING_REMINDER
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+  MANAGING_PARTNER
+  PARTNER
+  SENIOR_ASSOCIATE
+  ASSOCIATE
+  ADMINISTRATIVE_STAFF
+  TRAINEE_ASSOCIATE
+}
+
+enum AdminStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum MatterStatus {
+  OPEN
+  ACTIVE
+  ON_HOLD
+  CLOSED
+  ARCHIVED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+  CANCELLED
+}
+
+/// Lifecycle of a newsletter subscriber under double opt-in.
+enum SubscriberStatus {
+  PENDING
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+enum ActivityKind {
+  TASK
+  HEARING
+  CALL
+  MEETING
+  DEADLINE
+  NOTE
+  FILING
+}
+
+enum CalendarEventSource {
+  INTERNAL
+  GOOGLE
+  MICROSOFT
+}
+
+enum CalendarProvider {
+  GOOGLE
+  MICROSOFT
+}
+
+enum CalendarSyncStatus {
+  PENDING
+  CONNECTED
+  DISCONNECTED
+  ERROR
+}
+
+enum ClientType {
+  INDIVIDUAL
+  COMPANY
+  ORGANISATION
+}
+
+enum CommentTargetType {
+  MATTER
+  TASK
+  DOCUMENT
+  EVENT
+}
+
+enum DocumentKind {
+  PLEADING
+  BRIEF
+  CONTRACT
+  CORRESPONDENCE
+  EVIDENCE
+  RESEARCH
+  INTERNAL
+  OTHER
+}
+
+enum MatterMemberRole {
+  READ
+  WRITE
+  MANAGE
+}
+
+enum MatterPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum PartySide {
+  CLAIMANT
+  DEFENDANT
+  APPLICANT
+  RESPONDENT
+  OTHER
+}
+
+enum ReportKind {
+  MATTER_SUMMARY
+  TIME_ACTIVITY
+  CASELOAD
+  DOCUMENT_REGISTER
+  CUSTOM
+}
+
+enum VisibilityScope {
+  PRIVATE
+  TEAM
+  FIRM
+}
+
+

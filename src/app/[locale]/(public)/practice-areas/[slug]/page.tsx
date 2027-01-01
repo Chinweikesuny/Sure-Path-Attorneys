@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { buildLocalizedMetadata } from "@/lib/seo";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
 import { PageHeader } from "@/components/content/page-header";
 import { Container } from "@/components/ui/container";
 import { Overline } from "@/components/ui/overline";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const area = await getPublishedPracticeArea(slug);
-  if (!area) return {};
+  if (!area) return { robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: area.seoTitle ?? area.name,
     description: area.seoDescription ?? area.summary,

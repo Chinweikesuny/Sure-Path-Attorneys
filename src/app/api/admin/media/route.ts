@@ -71,6 +71,9 @@ export async function POST(request: Request) {
     console.error("[storage] provider misconfiguration", configError);
     return NextResponse.json({ error: "STORAGE_NOT_CONFIGURED" }, { status: 503 });
   }
+  if (process.env.STORAGE_PROVIDER === "static") {
+    return NextResponse.json({ error: "STATIC_STORAGE_READ_ONLY" }, { status: 503 });
+  }
 
   let formData: FormData;
   try {

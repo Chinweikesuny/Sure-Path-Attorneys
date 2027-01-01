@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { envMode, validateEnvironment, formatEnvironmentViolations } from "@/lib/env/validate";
+import { checkRateLimitStore } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +22,30 @@ export async function GET() {
     dbHealthy = false;
   }
 
-  const violations = validateEnvironment(process.env);
   const productionMode = envMode(process.env) === "production";
+  let rateLimitStoreHealthy = !productionMode;
+  if (productionMode) {
+    try {
+      await checkRateLimitStore();
+      rateLimitStoreHealthy = true;
+    } catch {
+      rateLimitStoreHealthy = false;
+    }
+  }
+
+  const violations = validateEnvironment(process.env);
   const configHealthy = violations.length === 0;
-  const healthy = dbHealthy && configHealthy;
+  const healthy = dbHealthy && configHealthy && rateLimitStoreHealthy;
 
   const response = NextResponse.json(
     {
       status: healthy ? "healthy" : "unhealthy",
       database: dbHealthy ? "ok" : "unreachable",
+      rateLimitStore: productionMode
+        ? rateLimitStoreHealthy
+          ? "ok"
+          : "unreachable"
+        : "not-required",
       config: {
         status: configHealthy ? "ok" : "misconfigured",
         // Production must not silently run misconfigured; non-production

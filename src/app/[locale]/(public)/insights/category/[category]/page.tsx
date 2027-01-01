@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/content/page-header";
 import { Container } from "@/components/ui/container";
 import { InsightCard } from "@/components/content/insight-card";
-import { buildLocalizedMetadata } from "@/lib/seo";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
 import { getArticlesByCategory } from "@/lib/queries/insights";
 
 type Props = { params: Promise<{ category: string; locale: string }> };
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, locale } = await params;
   const t = await getTranslations({ locale, namespace: "seo" });
   const { category: found } = await getArticlesByCategory(category);
-  if (!found) return {};
+  if (!found) return { robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: t("categoryInsightsTitle", { name: found.name }),
     description: t("categoryInsightsDescription", { name: found.name.toLowerCase() }),

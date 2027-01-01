@@ -1,4 +1,4 @@
-import type { LegalStaffRole } from "@prisma/client";
+import type { AdminRole, LegalStaffRole } from "@prisma/client";
 import type { Permission } from "@/lib/auth/rbac";
 
 /**
@@ -51,5 +51,39 @@ export const LEGAL_ROLE_PERMISSIONS: Record<LegalStaffRole, readonly Permission[
 };
 
 export function legalRoleHasPermission(role: LegalStaffRole, permission: Permission): boolean {
-  return LEGAL_ROLE_PERMISSIONS[role].includes(permission);
+  return LEGAL_ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+}
+
+export const ADMIN_ROLE_TO_LEGAL_ROLE: Partial<Record<AdminRole, LegalStaffRole>> = {
+  MANAGING_PARTNER: "MANAGING_PARTNER",
+  PARTNER: "PARTNER",
+  SENIOR_ASSOCIATE: "SENIOR_ASSOCIATE",
+  ASSOCIATE: "ASSOCIATE",
+  TRAINEE_ASSOCIATE: "TRAINEE",
+  ADMINISTRATIVE_STAFF: "ADMINISTRATIVE",
+};
+
+const STAFF_ROLE_SENIORITY: Record<LegalStaffRole, number> = {
+  MANAGING_PARTNER: 10,
+  PARTNER: 9,
+  SENIOR_ASSOCIATE: 8,
+  ASSOCIATE: 7,
+  JUNIOR_ASSOCIATE: 6,
+  PARALEGAL: 5,
+  LEGAL_SECRETARY: 5,
+  TRAINEE: 4,
+  FINANCE: 3,
+  ADMINISTRATIVE: 3,
+  OTHER: 0,
+};
+
+export function resolveAdminLegalStaffRole(
+  adminRole: AdminRole,
+  staffRole: LegalStaffRole | null | undefined,
+): LegalStaffRole | null {
+  const mapped = ADMIN_ROLE_TO_LEGAL_ROLE[adminRole];
+  if (mapped && staffRole) {
+    return STAFF_ROLE_SENIORITY[mapped] >= STAFF_ROLE_SENIORITY[staffRole] ? mapped : staffRole;
+  }
+  return mapped ?? staffRole ?? null;
 }

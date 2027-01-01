@@ -1,7 +1,7 @@
-import { getTranslations } from "next-intl/server";
+﻿import { getTranslations } from "next-intl/server";
 import { buildLocalizedMetadata } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
-import { organizationJsonLd } from "@/lib/seo/json-ld";
+import { organizationJsonLd, organizationOverridesFromSettings } from "@/lib/seo/json-ld";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { resolveHeroSlides } from "@/lib/home/hero-config";
 import { Hero } from "@/components/home/hero";
@@ -13,6 +13,7 @@ import { Insights } from "@/components/home/insights";
 import { Report } from "@/components/home/report";
 import { Careers } from "@/components/home/careers";
 import { ContactCta } from "@/components/home/contact-cta";
+import { Reveal } from "@/components/ui/reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -25,14 +26,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   });
 }
 
-/**
- * Editorial homepage.
- *
- * Nine sections, sequenced to carry a reader from identity through practice,
- * approach, people, published work and careers to a clear contact action.
- * Visual rhythm alternates paper and sand with two darker, more composed
- * bands (Approach, Contact) as editorial punctuation.
- */
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const tHero = await getTranslations({ locale, namespace: "hero" });
@@ -47,16 +40,16 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   return (
     <div>
-      <JsonLdScript data={organizationJsonLd({ logo: settings.logo.src })} />
+      <JsonLdScript data={organizationJsonLd(organizationOverridesFromSettings(settings))} />
       <Hero slides={heroSlides} />
-      <Positioning />
-      <PracticeAreas />
-      <Approach />
-      <People />
-      <Insights />
-      <Report />
-      <Careers />
-      <ContactCta />
+      <Reveal><Positioning /></Reveal>
+      <Reveal><PracticeAreas /></Reveal>
+      <Reveal><Approach /></Reveal>
+      <Reveal><People /></Reveal>
+      <Reveal><Insights /></Reveal>
+      <Reveal><Report /></Reveal>
+      <Reveal><Careers /></Reveal>
+      <Reveal><ContactCta /></Reveal>
     </div>
   );
 }

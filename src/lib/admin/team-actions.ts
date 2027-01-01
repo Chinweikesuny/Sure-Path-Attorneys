@@ -8,6 +8,7 @@ import { assertPermission } from "@/lib/auth/session";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
+import { scheduleIndexNowNotification } from "@/lib/seo/indexnow-notify";
 import type { TeamFormState, TeamMemberDraft } from "@/lib/admin/team-form";
 import {
   isMediaIntentMode,
@@ -327,6 +328,7 @@ export async function createTeamMember(
   // redirect() throws (NEXT_REDIRECT); it must live OUTSIDE the try/catch so the
   // redirect is not swallowed and reported as a save failure. The record above
   // has already been committed, so a successful client navigation is expected.
+  scheduleIndexNowNotification([`/our-people/${draft.slug}`, "/our-people"]);
   redirect(`/admin/team/${createdId}?created=1`);
 }
 
@@ -428,6 +430,7 @@ export async function updateTeamMember(
       }
     }
 
+    scheduleIndexNowNotification([`/our-people/${draft.slug}`, `/our-people/${existing.slug}`, "/our-people"]);
     return { ok: true };
   } catch (error) {
     if (isUniqueTarget(error, "slug")) {
@@ -486,6 +489,7 @@ export async function deleteTeamMember(formData: FormData): Promise<TeamFormStat
       metadata: { name: existing.name, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/our-people/${existing.slug}`, "/our-people"]);
     return { ok: true };
   } catch (error) {
     if (isReferencedRecord(error)) {

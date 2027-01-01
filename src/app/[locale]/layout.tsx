@@ -9,6 +9,7 @@ import { fontVariables, fontVariablesCjk } from "@/lib/fonts";
 import { routing } from "@/i18n/routing";
 import { getSiteSettings } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site";
+import { INDEXABLE_ROBOTS, ogLocaleFor, verificationFromEnv } from "@/lib/seo";
 
 // Marketing routes render site settings live (no static revalidation), so
 // admin edits appear on the public site immediately.
@@ -43,16 +44,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     description: t("seo.homeDescription"),
     applicationName: settings.name,
-    robots: { index: true, follow: true },
+    icons: {
+      icon: [{ url: "/logo.png", type: "image/png", sizes: "1254x1254" }],
+      apple: [{ url: "/logo.png", sizes: "1254x1254" }],
+    },
+    verification: verificationFromEnv(),
+    robots: { ...INDEXABLE_ROBOTS },
     alternates: {
       canonical: `/${locale}`,
       languages: languageAlternates,
     },
     openGraph: {
       siteName: settings.name,
-      locale:
-        locale === "en" ? siteConfig.locale : locale === "fr" ? "fr_FR" : "zh_CN",
+      locale: ogLocaleFor(locale),
       type: "website",
+      images: [{ url: "/logo.png", width: 1254, height: 1254, alt: settings.name }],
     },
   };
 }

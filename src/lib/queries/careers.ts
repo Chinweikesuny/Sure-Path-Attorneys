@@ -101,12 +101,12 @@ export const getPublishedJob = cache(async (slug: string): Promise<JobPublic | n
 
 /** Used by the sitemap — only PUBLISHED jobs. */
 export async function getPublishedJobSlugs(): Promise<
-  { slug: string; publishedAt: Date | null }[]
+  { slug: string; publishedAt: Date | null; updatedAt: Date }[]
 > {
   const jobs = await db.job.findMany({
     where: { status: JobStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED,
-    select: { slug: true, publishedAt: true },
+    select: { slug: true, publishedAt: true, updatedAt: true },
   });
   return jobs;
 }

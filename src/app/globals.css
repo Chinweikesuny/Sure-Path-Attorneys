@@ -1,7 +1,7 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* =========================================================================
-   Sure Path Attorneys — Design System
+   Sure Path Attorneys â€” Design System
    Design tokens are defined centrally so the theme can be managed via a
    single source of truth (and later driven by the admin theme settings).
    ========================================================================= */
@@ -85,7 +85,7 @@
 
 /* Chinese pages render through Noto Sans SC (loaded only for the zh locale).
    Fraunces has no CJK glyphs, so the serif editorial faces fall back to the
-   same sans face for Chinese headings — a standard CJK editorial pattern. */
+   same sans face for Chinese headings â€” a standard CJK editorial pattern. */
 html[data-locale="zh"] {
   --font-sans: var(--font-noto-sans-sc), system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-serif: var(--font-noto-sans-sc), "PingFang SC", "Microsoft YaHei", serif;
@@ -204,7 +204,7 @@ body {
 
 /* ---- Home hero (cinematic slideshow) ------------------------------------ */
 
-/* Crossfade between stacked background images — the only transition applied
+/* Crossfade between stacked background images â€” the only transition applied
    to the image layer itself (opacity only, so nothing else ever animates). */
 .hero-crossfade {
   opacity: 0;
@@ -212,7 +212,7 @@ body {
 }
 
 /* First-load "settle": the opening image fades in while easing out of a very
-   slight zoom. Restrained — a slow breathing-in, not parallax spectacle. */
+   slight zoom. Restrained â€” a slow breathing-in, not parallax spectacle. */
 @keyframes hero-settle {
   from {
     opacity: 0;
@@ -260,7 +260,7 @@ body {
 }
 
 /* Outgoing text: drift upward and dissolve while the next slide takes over.
-   Complements hero-rise so the rhythm reads IMAGE → TEXT → IMAGE → TEXT. */
+   Complements hero-rise so the rhythm reads IMAGE â†’ TEXT â†’ IMAGE â†’ TEXT. */
 @keyframes hero-out {
   from {
     opacity: 1;
@@ -289,6 +289,19 @@ body {
 .hero-progress-fill {
   transform-origin: left;
   animation: hero-progress var(--hero-dwell, 7000ms) linear forwards;
+}
+
+/* ---- Scroll reveal (restrained, professional) --------------------------- */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-y, 18px));
+  transition: opacity 720ms var(--ease-out-quart), transform 720ms var(--ease-out-quart);
+  will-change: opacity, transform;
+}
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* ---- Editorial prose (long-form rich text) ------------------------------ */
@@ -415,8 +428,9 @@ body {
   }
 
   /* The hero keeps a simple, short fade between images instead of the longer
-     cinematic transition — motion without the spectacle. */
+     cinematic transition â€” motion without the spectacle. */
   .hero-crossfade {
     transition-duration: 350ms !important;
   }
 }
+

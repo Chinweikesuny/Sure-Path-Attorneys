@@ -19,7 +19,12 @@ const globalForPrisma = globalThis as unknown as {
 const globalDatabaseUrl = process.env.DATABASE_URL;
 
 function createPrismaClient() {
-  const adapter = new PrismaPg({ connectionString: globalDatabaseUrl });
+  const adapter = new PrismaPg({
+    connectionString: globalDatabaseUrl,
+    max: Number(process.env.DB_POOL_MAX ?? 2),
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 10_000,
+  });
   return new PrismaClient({
     adapter,
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
