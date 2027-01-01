@@ -1,4 +1,4 @@
-import { Link } from "@/i18n/navigation";
+﻿import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { MediaImage } from "@/components/content/media-image";
 import type { ArticlePublic } from "@/lib/queries/insights";
@@ -6,7 +6,6 @@ import type { ArticlePublic } from "@/lib/queries/insights";
 type InsightCardProps = {
   article: ArticlePublic;
   className?: string;
-  /** Feature layout for the lead editorial article. */
   featured?: boolean;
 };
 
@@ -15,29 +14,24 @@ function formatDate(date: Date | string | null): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
-    month: "short",
+    month: "long",
     year: "numeric",
   }).format(d);
 }
 
-/**
- * Editorial article preview (DB-backed). Layered as a publication rather than a
- * card grid: category overline, large serif title, excerpt, and compact
- * author/date metadata. Links to the public reading page.
- */
 export function InsightCard({ article, className, featured = false }: InsightCardProps) {
   return (
     <article
       className={cn(
-        "flex flex-col border-t border-line pt-6",
-        featured && "lg:max-w-3xl",
+        "group flex flex-col border-t border-line pt-7",
+        featured && "lg:max-w-4xl",
         className,
       )}
     >
       {article.coverUrl && (
-        <div className="relative mb-6 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-blob)]">
-          <MediaImage src={article.coverUrl} alt={article.coverAlt ?? ""} className="object-cover" />
-        </div>
+        <Link href={`/insights/${article.slug}`} className="relative mb-7 block aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-blob)] bg-sand-deep" aria-label={article.title} tabIndex={-1}>
+          <MediaImage src={article.coverUrl} alt={article.coverAlt ?? ""} className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.015]" />
+        </Link>
       )}
 
       <div className="flex flex-wrap items-center gap-3 text-small text-ink-faint">
@@ -47,31 +41,31 @@ export function InsightCard({ article, className, featured = false }: InsightCar
         >
           {article.category.name}
         </Link>
-        <span aria-hidden="true" className="text-ink-faint/50">·</span>
+        <span aria-hidden="true" className="h-3 w-px bg-line" />
         <time dateTime={article.publishedAt ? new Date(article.publishedAt).toISOString() : undefined}>
           {formatDate(article.publishedAt)}
         </time>
       </div>
 
-      <h3 className={cn("mt-4 text-navy-900", featured ? "h1" : "h3")}>
+      <h3 className={cn("mt-5 text-navy-900", featured ? "h1 max-w-3xl" : "h3")}>
         <Link
           href={`/insights/${article.slug}`}
-          className="transition-colors hover:text-gold-600"
+          className="transition-colors hover:text-gold-700"
         >
           {article.title}
         </Link>
       </h3>
 
       {article.excerpt ? (
-        <p className={cn("mt-3 text-ink-soft", featured ? "lead max-w-2xl" : "text-[0.9375rem]")}>
+        <p className={cn("mt-4 text-ink-soft", featured ? "max-w-2xl text-[1.02rem] leading-relaxed" : "text-[0.96rem] leading-relaxed")}>
           {article.excerpt}
         </p>
       ) : null}
 
-      <p className="mt-5 text-small text-ink-faint">
+      <p className="mt-6 text-small text-ink-faint">
         {article.author.name}
         {article.author.position && article.author.position !== article.author.name
-          ? ` · ${article.author.position}`
+          ? `, ${article.author.position}`
           : ""}
       </p>
     </article>

@@ -24,6 +24,7 @@ export type ArticlePublic = {
   coverUrl: string | null;
   coverAlt: string | null;
   publishedAt: Date | null;
+  updatedAt: Date;
   seoTitle: string | null;
   seoDescription: string | null;
   author: { id: string; name: string; title: string; position: string; slug: string };
@@ -40,6 +41,7 @@ type ArticleRow = {
   coverUrl: string | null;
   coverAlt: string | null;
   publishedAt: Date | null;
+  updatedAt: Date;
   seoTitle: string | null;
   seoDescription: string | null;
   author: { id: string; name: string; title: string; position: string; slug: string };
@@ -57,6 +59,7 @@ function toPublic(article: ArticleRow): ArticlePublic {
     coverUrl: article.coverUrl,
     coverAlt: article.coverAlt,
     publishedAt: article.publishedAt,
+    updatedAt: article.updatedAt,
     seoTitle: article.seoTitle,
     seoDescription: article.seoDescription,
     author: article.author,
@@ -80,6 +83,7 @@ const articleSelect = {
   coverUrl: true,
   coverAlt: true,
   publishedAt: true,
+  updatedAt: true,
   seoTitle: true,
   seoDescription: true,
   author: {
@@ -220,11 +224,13 @@ export const getArticlesByCategory = cache(
 );
 
 /** Used by the sitemap — only ever PUBLISHED articles. */
-export async function getPublishedArticleSlugs(): Promise<{ slug: string; publishedAt: Date | null }[]> {
+export async function getPublishedArticleSlugs(): Promise<
+  { slug: string; publishedAt: Date | null; updatedAt: Date; coverUrl: string | null }[]
+> {
   const articles = await db.article.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED,
-    select: { slug: true, publishedAt: true },
+    select: { slug: true, publishedAt: true, updatedAt: true, coverUrl: true },
   });
   return articles;
 }

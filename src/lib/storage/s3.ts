@@ -58,7 +58,7 @@ export class S3StorageBackend {
     if (!this.publicBaseUrl) {
       throw new Error("STORAGE_PUBLIC_BASE_URL is required for public media");
     }
-    return `${this.publicBaseUrl}/${encodeURIComponent(key)}`;
+    return `${this.publicBaseUrl}/${key.split("/").map(encodeURIComponent).join("/")}`;
   }
 
   async signedUrl(

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { buildLocalizedMetadata } from "@/lib/seo";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo/json-ld";
 import { siteConfig } from "@/lib/site";
 import { getPublishedTeamMember } from "@/lib/queries/team";
 import { getPublishedPracticeAreas } from "@/lib/queries/practice-areas";
@@ -18,7 +19,7 @@ type Props = { params: Promise<{ slug: string; locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const member = await getPublishedTeamMember(slug);
-  if (!member) return {};
+  if (!member) return { robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: member.seoTitle ?? member.name,
     description: member.seoDescription ?? member.shortBio,
@@ -41,7 +42,7 @@ function personJsonLd(
     jobTitle: member.title,
     ...(member.position ? { additionalName: member.position } : {}),
     ...(member.email ? { email: member.email } : {}),
-    ...(member.photoUrl ? { image: member.photoUrl } : {}),
+    ...(member.photoUrl ? { image: absoluteUrl(member.photoUrl) } : {}),
     ...(member.bio ? { description: member.bio } : {}),
     ...(member.practiceAreas.length > 0
       ? {
@@ -72,7 +73,18 @@ export default async function MemberPage({ params }: Props) {
     .filter((memberSlug) => areaNameBySlug.has(memberSlug))
     .map((memberSlug) => ({ slug: memberSlug, name: areaNameBySlug.get(memberSlug) as string }));
 
-  const jsonLd = personJsonLd(member, `${siteConfig.url}/our-people/${member.slug}`, areaNameBySlug);
+  const jsonLd = {
+    ...personJsonLd(
+      member,
+      `${siteConfig.url}/${locale}/our-people/${member.slug}`,
+      areaNameBySlug,
+    ),
+    worksFor: {
+      "@type": "Organization",
+      name: siteConfig.legalName,
+      url: siteConfig.url,
+    },
+  };
 
   return (
     <div>

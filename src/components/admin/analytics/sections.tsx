@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { AdminCard } from "@/components/admin/ui";
@@ -15,7 +15,7 @@ import type {
   ContentIntelligence,
 } from "@/lib/analytics";
 
-/* ── Reports ---------------------------------------------------------------- */
+/* â”€â”€ Reports ---------------------------------------------------------------- */
 
 function ReportDrilldown({
   intelligence,
@@ -87,7 +87,7 @@ export function ReportsSection({ intelligence, granularity }: { intelligence: Re
         <div className="rounded-[var(--radius-blob)] border border-line bg-sand/60 p-4 text-center">
           <p className="text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint">Latest download</p>
           <p className="mt-2 text-sm font-medium text-navy-900">
-            {intelligence.latestDownloadAt ? new Date(intelligence.latestDownloadAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+            {intelligence.latestDownloadAt ? new Date(intelligence.latestDownloadAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "â€”"}
           </p>
         </div>
       </div>
@@ -96,7 +96,7 @@ export function ReportsSection({ intelligence, granularity }: { intelligence: Re
   );
 }
 
-/* ── Enquiries -------------------------------------------------------------- */
+/* â”€â”€ Enquiries -------------------------------------------------------------- */
 
 export function EnquiriesSection({ intelligence, granularity }: { intelligence: EnquiryIntelligence; granularity: "hour" | "day" }) {
   const donutData = intelligence.statusDistribution.map((s) => ({ label: statusLabel(ENQUIRY_STATUS_LABELS, s.status), value: s.count }));
@@ -149,7 +149,7 @@ export function EnquiriesSection({ intelligence, granularity }: { intelligence: 
   );
 }
 
-/* ── Careers ---------------------------------------------------------------- */
+/* â”€â”€ Careers ---------------------------------------------------------------- */
 
 export function CareersSection({ intelligence, granularity }: { intelligence: CareerIntelligence; granularity: "hour" | "day" }) {
   const trendPoints = intelligence.trend.map((p) => ({ bucket: p.bucket, value: p.value }));
@@ -157,10 +157,10 @@ export function CareersSection({ intelligence, granularity }: { intelligence: Ca
   const donutData = intelligence.statusDistribution.map((s) => ({ label: statusLabel(APPLICATION_STATUS_LABELS, s.status), value: s.count }));
 
   return (
-    <AdminCard title="Career applications" description={`Applicant pipeline — ${intelligence.activeVacancies} active vacancies.`}>
+    <AdminCard title="Career applications" description={`Applicant pipeline â€” ${intelligence.activeVacancies} active vacancies.`}>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-[var(--radius-blob)] border border-line bg-sand/60 p-4 text-center">
               <p className="text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">Total in window</p>
               <p className="mt-1 font-serif text-xl text-navy-900">{intelligence.total}</p>
@@ -203,7 +203,7 @@ export function CareersSection({ intelligence, granularity }: { intelligence: Ca
   );
 }
 
-/* ── Newsletter -------------------------------------------------------------- */
+/* â”€â”€ Newsletter -------------------------------------------------------------- */
 
 export function NewsletterSection({ intelligence, granularity }: { intelligence: NewsletterIntelligence; granularity: "hour" | "day" }) {
   const donutData = intelligence.statusDistribution.map((s) => ({ label: statusLabel(SUBSCRIBER_STATUS_LABELS, s.status) + " (subscribers)", value: s.count }));
@@ -214,7 +214,7 @@ export function NewsletterSection({ intelligence, granularity }: { intelligence:
     <AdminCard title="Newsletter" description="Subscriber growth.">
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-[var(--radius-blob)] border border-line bg-sand/60 p-4 text-center">
               <p className="text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">Total</p>
               <p className="mt-1 font-serif text-xl text-navy-900">{intelligence.total}</p>
@@ -243,7 +243,7 @@ export function NewsletterSection({ intelligence, granularity }: { intelligence:
   );
 }
 
-/* ── Content ---------------------------------------------------------------- */
+/* â”€â”€ Content ---------------------------------------------------------------- */
 
 export function ContentSection({ intelligence, granularity }: { intelligence: ContentIntelligence; granularity: "hour" | "day" }) {
   const trendPoints = intelligence.trend.map((p) => ({ bucket: p.bucket, value: p.value }));
@@ -256,7 +256,7 @@ export function ContentSection({ intelligence, granularity }: { intelligence: Co
     <AdminCard title="Content" description="Insights and reports published in the selected window.">
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-[var(--radius-blob)] border border-line bg-sand/60 p-4 text-center">
               <p className="text-[10px] uppercase tracking-[var(--tracking-overline)] text-ink-faint">Insights</p>
               <p className="mt-1 font-serif text-xl text-navy-900">{intelligence.insightsPublished}</p>
@@ -309,3 +309,5 @@ export function ContentSection({ intelligence, granularity }: { intelligence: Co
     </AdminCard>
   );
 }
+
+

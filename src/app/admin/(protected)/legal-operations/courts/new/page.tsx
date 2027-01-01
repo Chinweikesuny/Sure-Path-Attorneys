@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireLegalPermission } from "@/lib/auth/legal-access";
+import { ensureNigerianCourtDirectory } from "@/lib/legal-operations/nigerian-courts";
+import { SearchableSelect } from "@/components/admin/searchable-select";
+import { createCourt, createJudge } from "../../actions";
+export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
+export default async function NewCourtPage() {
+  await requireLegalPermission("COURT_MANAGE");
+  await ensureNigerianCourtDirectory();
+  const courts=await db.court.findMany({orderBy:{name:"asc"},select:{id:true,name:true,location:true,jurisdiction:true}});
+  return <div className="mx-auto w-full max-w-3xl space-y-6"><div><Link href="/admin/legal-operations/courts" className="text-sm text-ink-soft">← Courts & Judges</Link><h1 className="mt-3 font-serif text-3xl text-navy-900">Court and judge records</h1><p className="mt-2 text-sm text-ink-soft">Add the court first, then register its judicial officers.</p></div>
+  <form action={createCourt} className="space-y-4 rounded-xl border border-line bg-paper p-6"><h2 className="font-serif text-xl text-navy-900">Add a court</h2><div className="grid gap-4 sm:grid-cols-2">
+    <label className="text-sm text-ink-soft sm:col-span-2">Court name *<input name="name" required placeholder="e.g. High Court of the Federal Capital Territory" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label>
+    <label className="text-sm text-ink-soft">Court level<input name="level" placeholder="e.g. State High Court" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label>
+    <label className="text-sm text-ink-soft">Location<input name="location" placeholder="City, state or registry" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label>
+    <label className="text-sm text-ink-soft">Jurisdiction<input name="jurisdiction" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label>
+    <label className="text-sm text-ink-soft sm:col-span-2">Notes<input name="notes" className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label>
+  </div><div className="flex justify-end"><button className="rounded-lg bg-navy-900 px-5 py-2 text-sm font-medium text-white">Save court</button></div></form>
+  <form action={createJudge} className="space-y-4 rounded-xl border border-line bg-paper p-6"><h2 className="font-serif text-xl text-navy-900">Add a judge</h2><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm text-ink-soft">Judge&apos;s full name *<input name="name" required className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink"/></label><SearchableSelect className="sm:col-span-2" name="courtId" label="Court" emptyOptionLabel="Not linked to a court" options={courts.map((court) => ({ value: court.id, label: [court.name, court.location, court.jurisdiction].filter(Boolean).join(" · ") }))}/></div><div className="flex justify-end"><button className="rounded-lg bg-navy-900 px-5 py-2 text-sm font-medium text-white">Save judge</button></div></form></div>;
+}

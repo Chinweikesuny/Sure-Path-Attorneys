@@ -4,7 +4,11 @@ import "../globals.css";
 import { fontVariables } from "@/lib/fonts";
 
 export const metadata: Metadata = {
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: false, nocache: true },
+  icons: {
+    icon: [{ url: "/logo.png", type: "image/png", sizes: "1254x1254" }],
+    apple: [{ url: "/logo.png", sizes: "1254x1254" }],
+  },
 };
 
 /**

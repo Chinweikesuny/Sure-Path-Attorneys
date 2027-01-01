@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { SettingsFormState, SettingsFormValues } from "@/lib/admin/settings-form";
 import { ADDRESS_LINE_COUNT } from "@/lib/admin/settings-form";
@@ -40,7 +40,12 @@ export function SettingsEditor({ initial, canEdit, url, locale, heroSlots, logoI
     {} as SettingsFormState,
   );
   const [values, setValues] = useState<SettingsFormValues>(initial);
+  const savedRef = useRef<HTMLDivElement>(null);
   const fieldErrors = state.fieldErrors ?? {};
+
+  useEffect(() => {
+    if (state.ok && state.saved) savedRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [state.ok, state.saved]);
 
   function setField<K extends keyof SettingsFormValues>(key: K, value: SettingsFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -68,7 +73,9 @@ export function SettingsEditor({ initial, canEdit, url, locale, heroSlots, logoI
 
       {state.ok && state.saved && (
         <div
+          ref={savedRef}
           role="status"
+          aria-live="polite"
           className="rounded-[var(--radius-blob)] border border-emerald-700/30 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
           Settings saved. Changes now appear across the public site.
@@ -291,11 +298,15 @@ export function SettingsEditor({ initial, canEdit, url, locale, heroSlots, logoI
       {canEdit && (
         <div className="sticky bottom-0 -mx-4 border-t border-line bg-sand px-4 py-3 sm:-mx-6 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-ink-faint">
-              Saved settings appear on the public site immediately.
+            <p className="text-xs text-ink-faint" aria-live="polite">
+              {state.ok && state.saved
+                ? "Settings saved."
+                : state.ok && state.saved === false
+                  ? "No changes to save."
+                  : "Saved settings appear on the public site immediately."}
             </p>
             <AdminButton type="submit" disabled={pending}>
-              Save settings
+              {pending ? "Saving..." : "Save settings"}
             </AdminButton>
           </div>
         </div>

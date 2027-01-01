@@ -96,6 +96,8 @@ export const ACTIVITY_ACTION_OPTIONS: readonly AuditAction[] = [
   "PASSWORD_RESET_COMPLETED",
   "NOTIFICATION_READ",
   "NOTIFICATION_DISMISSED",
+  "MATTER_TASK_STATUS_CHANGED",
+  "DIARY_EVENT_COMPLETED",
 ];
 
 export type ActivityFeedFilter = {

@@ -122,7 +122,7 @@ export async function submitEnquiry(
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
 
-  const ipLimit = consumeRateLimit(`enquiry:ip:${ip}`, {
+  const ipLimit = await consumeRateLimit(`enquiry:ip:${ip}`, {
     limit: ENQUIRY_PER_IP_LIMIT,
     windowMs: ENQUIRY_PER_IP_WINDOW_MS,
   });
@@ -135,7 +135,7 @@ export async function submitEnquiry(
 
   const emailLimitValue =
     Number.parseInt(process.env.RATE_LIMIT_EMAIL?.trim() ?? "", 10) || ENQUIRY_PER_EMAIL_LIMIT_DEFAULT;
-  const emailLimit = consumeRateLimit(`enquiry:email:${draft.email.toLowerCase()}`, {
+  const emailLimit = await consumeRateLimit(`enquiry:email:${draft.email.toLowerCase()}`, {
     limit: emailLimitValue,
     windowMs: ENQUIRY_PER_EMAIL_WINDOW_MS,
   });

@@ -9,14 +9,53 @@
  * replaced with the firm's real details before launch.
  */
 
+/**
+ * Resolve the canonical public origin (never trailing-slashed) for canonical
+ * links, hreflang, Open Graph, JSON-LD, robots.txt and sitemap.xml.
+ *
+ * Order of preference:
+ *  1. NEXT_PUBLIC_SITE_URL (explicit operator configuration).
+ *  2. VERCEL_PROJECT_PRODUCTION_URL (stable production domain on Vercel, so
+ *     preview deployments never emit preview origins in canonical/hreflang).
+ *  3. VERCEL_URL (fallback deployment origin).
+ *  4. Placeholder origin (local dev default; rejected by production env checks).
+ */
+export function resolveSiteUrl(env: Record<string, string | undefined> = process.env): string {
+  const withHttps = (value?: string) =>
+    value?.trim() ? value.trim().replace(/^https?:\/\//i, "") : undefined;
+  const candidates = [
+    env.NEXT_PUBLIC_SITE_URL,
+    withHttps(env.VERCEL_PROJECT_PRODUCTION_URL)
+      ? `https://${withHttps(env.VERCEL_PROJECT_PRODUCTION_URL)}`
+      : undefined,
+    withHttps(env.VERCEL_URL)
+      ? `https://${withHttps(env.VERCEL_URL)}`
+      : undefined,
+  ];
+
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return "https://surepathattorneys.example";
+}
+
 export const siteConfig = {
   name: "Sure Path Attorneys",
   legalName: "Sure Path Attorneys",
   tagline: "Commercial, Dispute Resolution & Advisory",
   description:
     "Sure Path Attorneys is a full-service Nigerian law firm delivering precise, commercially-minded legal counsel and advocacy. Sophisticated advice, institutional discipline and a clear path forward.",
-  // Overridable via NEXT_PUBLIC_SITE_URL; [[PLACEHOLDER]] fallback until set.
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://surepathattorneys.example",
+  // Canonical origin (normalized without a trailing slash).
+  url: resolveSiteUrl(),
   locale: "en_NG",
   businessHours: "8:00am – 5:00pm, Monday to Friday", // [[PLACEHOLDER]]
   contact: {

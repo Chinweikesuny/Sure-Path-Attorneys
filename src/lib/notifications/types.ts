@@ -88,6 +88,20 @@ export function notificationKindLabel(type: AdminNotificationType): string {
       return "New job application";
     case AdminNotificationType.REPORT_LEAD_CAPTURED:
       return "New report lead";
+    case AdminNotificationType.MATTER_CREATED:
+      return "Matter created";
+    case AdminNotificationType.MATTER_ASSIGNED:
+      return "Matter assignment";
+    case AdminNotificationType.TASK_ASSIGNED:
+      return "Task assignment";
+    case AdminNotificationType.TASK_DUE:
+      return "Task due";
+    case AdminNotificationType.DOCUMENT_UPLOADED:
+      return "Document uploaded";
+    case AdminNotificationType.COMMENT_ADDED:
+      return "Legal comment";
+    case AdminNotificationType.HEARING_REMINDER:
+      return "Hearing reminder";
   }
 }
 
@@ -106,6 +120,17 @@ export function notificationHref(
       return `/admin/careers/applications/${entityId}`;
     case AdminNotificationType.REPORT_LEAD_CAPTURED:
       return `/admin/reports/${entityId}/leads`;
+    case AdminNotificationType.MATTER_CREATED:
+    case AdminNotificationType.MATTER_ASSIGNED:
+      return `/admin/legal-operations/matters/${entityId}`;
+    case AdminNotificationType.TASK_ASSIGNED:
+    case AdminNotificationType.TASK_DUE:
+      return "/admin/legal-operations/tasks";
+    case AdminNotificationType.DOCUMENT_UPLOADED:
+    case AdminNotificationType.COMMENT_ADDED:
+      return "/admin/legal-operations";
+    case AdminNotificationType.HEARING_REMINDER:
+      return "/admin/legal-operations/diary";
   }
 }
 
@@ -170,6 +195,8 @@ export function parseNotificationPayload(
       }
       return null;
     }
+    default:
+      return null;
   }
 }
 
@@ -197,5 +224,7 @@ export function notificationDescription(
       }
       return `${payload.leadName} requested ${payload.reportTitle}.`;
     }
+    default:
+      return "A Legal Operations update needs your attention.";
   }
 }

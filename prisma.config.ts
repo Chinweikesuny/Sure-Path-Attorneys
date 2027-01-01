@@ -14,6 +14,6 @@ export default defineConfig({
     seed: "node prisma/seed.ts",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    url: process.env.DIRECT_URL?.trim() || env("DATABASE_URL"),
   },
 });

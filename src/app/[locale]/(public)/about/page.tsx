@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { buildLocalizedMetadata } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
-import { organizationJsonLd } from "@/lib/seo/json-ld";
+import { organizationJsonLd, organizationOverridesFromSettings } from "@/lib/seo/json-ld";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageHeader } from "@/components/content/page-header";
 import { Container } from "@/components/ui/container";
@@ -26,7 +26,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
   return (
     <div>
-      <JsonLdScript data={organizationJsonLd({ logo: settings.logo.src })} />
+      <JsonLdScript data={organizationJsonLd(organizationOverridesFromSettings(settings))} />
       <PageHeader
         overline={t("overline")}
         title={t("heading")}

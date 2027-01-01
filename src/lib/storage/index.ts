@@ -1,4 +1,5 @@
 import "server-only";
+import path from "node:path";
 import { getStorageConfig, type StorageConfig } from "@/lib/storage/config";
 import { S3StorageBackend } from "@/lib/storage/s3";
 import { LocalStorageBackend } from "@/lib/storage/local";
@@ -12,6 +13,37 @@ export type StorageBackend = {
   readObject?(key: string): Promise<{ body: Uint8Array; size: number } | null>;
 };
 
+class StaticStorageBackend implements StorageBackend {
+  constructor(private baseUrl: string) {}
+
+  async putObject(): Promise<void> {
+    throw new Error("STATIC_STORAGE_READ_ONLY");
+  }
+  async deleteObject(): Promise<void> {
+    // No-op: static assets are deployed files.
+  }
+  async exists(): Promise<boolean> {
+    return true;
+  }
+  publicUrl(key: string): string {
+    const safe = key.split("/").map(encodeURIComponent).join("/");
+    return this.baseUrl ? `${this.baseUrl}/${safe}` : `/media/${safe}`;
+  }
+  signedUrl(key: string): string {
+    return this.publicUrl(key);
+  }
+  async readObject(key: string): Promise<{ body: Uint8Array; size: number } | null> {
+    try {
+      const { readFile, stat } = await import("node:fs/promises");
+      const abs = path.join(process.cwd(), "public", "media", ...key.split("/"));
+      const [body, s] = await Promise.all([readFile(abs), stat(abs)]);
+      return { body: new Uint8Array(body), size: s.size };
+    } catch {
+      return null;
+    }
+  }
+}
+
 let cachedBackend: StorageBackend | null = null;
 
 export function getStorageBackend(): { backend: StorageBackend; config: StorageConfig } {
@@ -20,13 +52,15 @@ export function getStorageBackend(): { backend: StorageBackend; config: StorageC
     cachedBackend =
       config.provider === "s3"
         ? new S3StorageBackend(config)
-        : new LocalStorageBackend();
+        : config.provider === "static"
+          ? new StaticStorageBackend(config.publicBaseUrl)
+          : new LocalStorageBackend();
   }
   return { backend: cachedBackend, config };
 }
 
 export type StorageStatus = {
-  status: "configured" | "local";
+  status: "configured" | "local" | "static";
   provider: string;
   bucket: string;
   endpoint: string;
@@ -36,7 +70,7 @@ export type StorageStatus = {
 export function getStorageStatus(): StorageStatus {
   const config = getStorageConfig();
   return {
-    status: config.provider === "s3" ? "configured" : "local",
+    status: config.provider === "s3" ? "configured" : config.provider === "static" ? "static" : "local",
     provider: config.provider,
     bucket: config.bucket,
     endpoint: config.endpoint,

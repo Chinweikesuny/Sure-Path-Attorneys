@@ -168,12 +168,12 @@ export const getPublishedReport = cache(
 
 /** Used by the sitemap — only ever PUBLISHED reports. */
 export async function getPublishedReportSlugs(): Promise<
-  { slug: string; publishedAt: Date | null }[]
+  { slug: string; publishedAt: Date | null; updatedAt: Date }[]
 > {
   const reports = await db.monthlyReport.findMany({
     where: { status: PublishStatus.PUBLISHED },
     orderBy: ORDER_PUBLISHED_DESC,
-    select: { slug: true, publishedAt: true },
+    select: { slug: true, publishedAt: true, updatedAt: true },
   });
   return reports;
 }

@@ -1,21 +1,16 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
 
 type AdminTableProps = {
   headers: string[];
   children: ReactNode;
-  /** Accessible caption (optional). */
   caption?: string;
+  minWidthClassName?: string;
 };
 
-/**
- * Lightweight responsive table. Rows wrap on small screens rather than forcing
- * horizontal scroll; use sparingly and prefer card/stat layouts on mobile.
- * Column widths are driven by the content, not fixed.
- */
-export function AdminTable({ headers, children, caption }: AdminTableProps) {
+export function AdminTable({ headers, children, caption, minWidthClassName = "min-w-[640px]" }: AdminTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
+    <div className="overflow-x-auto overscroll-x-contain">
+      <table className={`w-full border-collapse text-left text-sm ${minWidthClassName}`}>
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr className="border-b border-line">
@@ -23,7 +18,7 @@ export function AdminTable({ headers, children, caption }: AdminTableProps) {
               <th
                 key={header}
                 scope="col"
-                className="px-4 py-2.5 text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint"
+                className="px-3 py-2.5 text-xs uppercase tracking-[var(--tracking-overline)] text-ink-faint sm:px-4"
               >
                 {header}
               </th>
@@ -50,7 +45,7 @@ export function AdminTableCell({
   strong?: boolean;
 }) {
   return (
-    <td className={`px-4 py-3 align-middle ${className ?? ""}`}>
+    <td className={`px-3 py-3 align-middle sm:px-4 ${className ?? ""}`}>
       <span className={strong ? "font-medium text-ink" : "text-ink-soft"}>{children}</span>
     </td>
   );

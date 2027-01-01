@@ -14,6 +14,7 @@ import { placementAllowedKinds } from "@/lib/admin/media-placement";
 import { hasPermission, type Permission } from "@/lib/auth/rbac";
 import { describeRequest, logAudit } from "@/lib/auth/audit";
 import { slugify, SLUG_FALLBACK, isValidSlug } from "@/lib/slugify";
+import { scheduleIndexNowNotification } from "@/lib/seo/indexnow-notify";
 import { publicObjectUrl } from "@/lib/storage";
 import type { ReportFormState, ReportDraft } from "@/lib/admin/report-form";
 
@@ -351,6 +352,7 @@ export async function createReport(
 
   // redirect() throws (NEXT_REDIRECT); it must live OUTSIDE the try/catch so
   // the redirect is not swallowed and reported as a save failure.
+  scheduleIndexNowNotification([`/reports/${draft.slug}`, "/reports", "/reports/archive", "/reports/current", "/"]);
   redirect(`/admin/reports/${createdId}?created=1`);
 }
 
@@ -469,6 +471,7 @@ export async function updateReport(
       }
     }
 
+    scheduleIndexNowNotification([`/reports/${draft.slug}`, `/reports/${existing.slug}`, "/reports", "/reports/archive", "/reports/current", "/"]);
     return { ok: true };
   } catch (error) {
     if (isUniqueTarget(error, "slug")) {
@@ -535,6 +538,7 @@ export async function publishReport(formData: FormData): Promise<ReportFormState
       metadata: { title: existing.title, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/reports/${existing.slug}`, "/reports", "/reports/archive", "/reports/current", "/"]);
     return { ok: true };
   } catch (error) {
     if (isMissingRecord(error)) {
@@ -575,6 +579,7 @@ export async function deleteReport(formData: FormData): Promise<ReportFormState>
       metadata: { title: existing.title, slug: existing.slug },
     });
 
+    scheduleIndexNowNotification([`/reports/${existing.slug}`, "/reports", "/reports/archive", "/reports/current", "/"]);
     return { ok: true };
   } catch (error) {
     if (isMissingRecord(error)) {

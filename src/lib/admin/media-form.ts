@@ -61,6 +61,7 @@ export type MediaFormFieldErrors = {
 /** Result returned by the media server actions to the client form. */
 export type MediaFormState = {
   ok?: boolean;
+  id?: string;
   error?: string;
   fieldErrors?: MediaFormFieldErrors;
 };

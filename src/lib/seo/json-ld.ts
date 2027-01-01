@@ -45,6 +45,43 @@ export function absoluteUrl(path: string): string {
   return new URL(path, siteConfig.url).toString();
 }
 
+/** Canonical URL for an unprefixed logical path, optionally locale-prefixed. */
+function canonicalUrl(path: string, locale?: string): string {
+  const suffix = path.startsWith("/") ? path : `/${path}`;
+  return locale ? absoluteUrl(`/${locale}${suffix}`) : absoluteUrl(suffix);
+}
+
+/** Convert CMS Markdown into readable plain text for JobPosting `description`. */
+export function plainTextDescription(markdown: string, maxLength = 10_000): string {
+  const text = markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "\n")
+    .replace(/^\s*\d+\.\s+/gm, "\n")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trim()}…` : text;
+}
+
+const PUBLISHER_LOGO = () => ({
+  "@type": "ImageObject" as const,
+  url: absoluteUrl("/logo.png"),
+});
+
+const publisherJsonLd = () => ({
+  "@type": "Organization" as const,
+  name: siteConfig.legalName,
+  url: siteConfig.url,
+  logo: PUBLISHER_LOGO(),
+});
+
 export type OrganizationJsonLd = {
   "@context": "https://schema.org";
   "@type": "Organization";
@@ -58,37 +95,89 @@ export type OrganizationJsonLd = {
     "@type": "PostalAddress";
     streetAddress?: string;
     addressLocality?: string;
+    addressCountry?: string;
   };
   sameAs?: string[];
 };
 
 export type OrganizationJsonLdOverrides = {
   name?: string;
+  legalName?: string;
   description?: string;
   /** Custom logo URL from site settings; defaults to the bundled /logo.png. */
   logo?: string;
+  url?: string;
+  email?: string;
+  phones?: string[];
+  address?: { line1: string; line2?: string; line3?: string };
+  social?: Record<string, { url: string; confirmed: boolean }>;
 };
 
-/** Firm-level schema for the home and about pages. */
+/** Structural shape accepted from `getSiteSettings()` without DB coupling. */
+export type SiteSettingsLike = {
+  name: string;
+  legalName: string;
+  description: string;
+  logo: { src: string };
+  contact: {
+    email: string;
+    phones: string[];
+    address: { line1: string; line2: string; line3: string };
+  };
+  social: Record<string, { url: string; confirmed: boolean }>;
+};
+
+export function organizationOverridesFromSettings(settings: SiteSettingsLike): OrganizationJsonLdOverrides {
+  return {
+    name: settings.name || settings.legalName,
+    legalName: settings.legalName,
+    description: settings.description,
+    logo: settings.logo.src,
+    email: settings.contact.email,
+    phones: settings.contact.phones,
+    address: settings.contact.address,
+    social: settings.social,
+  };
+}
+
+function confirmedSameAs(social?: Record<string, { url: string; confirmed: boolean }>): string[] {
+  const source = social ?? siteConfig.social;
+  return Object.values(source)
+    .filter((entry) => entry.confirmed && Boolean(entry.url))
+    .map((entry) => entry.url);
+}
+
+/** Firm-level schema for the home, about and contact pages. */
 export function organizationJsonLd(overrides?: OrganizationJsonLdOverrides): OrganizationJsonLd {
-  const { contact, social } = siteConfig;
+  const contact = siteConfig.contact;
+  const email = (overrides?.email ?? contact.email).trim();
+  const phones = (overrides?.phones ?? contact.phones).filter(Boolean);
+  const address = overrides?.address ?? contact.address;
+  const sameAs = confirmedSameAs(overrides?.social);
+
+  const streetAddress = [address.line1, address.line2].filter(Boolean).join(", ");
+
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: overrides?.name ?? siteConfig.legalName,
-    url: siteConfig.url,
+    url: overrides?.url ?? siteConfig.url,
     logo: overrides?.logo ? absoluteUrl(overrides.logo) : absoluteUrl("/logo.png"),
     description: overrides?.description ?? siteConfig.description,
-    email: contact.email,
-    telephone: [...contact.phones],
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: contact.address.line1,
-      addressLocality: contact.address.line3,
-    },
-    sameAs: Object.values(social)
-      .filter((entry) => entry.confirmed && entry.url)
-      .map((entry) => entry.url),
+    // Never advertise a .example placeholder address to Knowledge Graph.
+    ...(email && !email.endsWith(".example") ? { email } : {}),
+    ...(phones.length > 0 ? { telephone: phones } : {}),
+    ...(streetAddress || address.line3
+      ? {
+          address: {
+            "@type": "PostalAddress" as const,
+            ...(streetAddress ? { streetAddress } : {}),
+            ...(address.line3 ? { addressLocality: address.line3 } : {}),
+            addressCountry: "NG",
+          },
+        }
+      : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
   };
 }
 
@@ -96,6 +185,7 @@ export type JobPostingJsonLdInput = {
   title: string;
   description: string;
   datePosted?: string;
+  validThrough?: string;
   identifiers?: { department: string | null; location: string | null };
   employmentType?: string;
 };
@@ -107,17 +197,24 @@ const EMPLOYMENT_TYPE_MAP: Record<string, string> = {
   INTERNSHIP: "INTERNSHIP",
 };
 
-/** W3C JobPosting schema for a published vacancy. */
+/** W3C JobPosting schema for a published vacancy. Pass `locale` for canonical locale URLs. */
 export function jobPostingJsonLd(
   slug: string,
   job: JobPostingJsonLdInput,
+  locale?: string,
 ): Record<string, unknown> {
+  const locality = (job.identifiers?.location || "Abuja")
+    .replace(/,\s*Nigeria$/i, "")
+    .trim() || "Abuja";
+
   return {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     title: job.title,
     description: job.description,
     datePosted: job.datePosted,
+    ...(job.validThrough ? { validThrough: job.validThrough } : {}),
+    ...(job.identifiers?.department ? { industry: job.identifiers.department } : {}),
     employmentType: job.employmentType
       ? (EMPLOYMENT_TYPE_MAP[job.employmentType] ?? "OTHER")
       : undefined,
@@ -125,15 +222,18 @@ export function jobPostingJsonLd(
       "@type": "Organization",
       name: siteConfig.legalName,
       sameAs: siteConfig.url,
+      logo: absoluteUrl("/logo.png"),
     },
-    jobLocation:
-      job.identifiers?.location || job.identifiers?.department
-        ? {
-            "@type": "Place",
-            name: job.identifiers.location ?? siteConfig.contact.address.line3,
-          }
-        : undefined,
-    url: absoluteUrl(`/careers/${slug}`),
+    jobLocation: {
+      "@type": "Place",
+      name: job.identifiers?.location ?? locality,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: locality,
+        addressCountry: "NG",
+      },
+    },
+    url: canonicalUrl(`/careers/${slug}`, locale),
   };
 }
 
@@ -146,7 +246,11 @@ export type PublicationJsonLdInput = {
   dateModified?: string;
 };
 
-export function articleJsonLd(slug: string, article: PublicationJsonLdInput): Record<string, unknown> {
+export function articleJsonLd(
+  slug: string,
+  article: PublicationJsonLdInput,
+  locale?: string,
+): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -156,13 +260,17 @@ export function articleJsonLd(slug: string, article: PublicationJsonLdInput): Re
     author: { "@type": "Person", name: article.authorName },
     datePublished: article.datePublished,
     dateModified: article.dateModified ?? article.datePublished,
-    publisher: { "@type": "Organization", name: siteConfig.legalName, url: siteConfig.url },
-    mainEntityOfPage: absoluteUrl(`/insights/${slug}`),
-    inLanguage: siteConfig.locale,
+    publisher: publisherJsonLd(),
+    mainEntityOfPage: canonicalUrl(`/insights/${slug}`, locale),
+    inLanguage: locale ?? siteConfig.locale,
   };
 }
 
-export function reportJsonLd(slug: string, report: PublicationJsonLdInput): Record<string, unknown> {
+export function reportJsonLd(
+  slug: string,
+  report: PublicationJsonLdInput,
+  locale?: string,
+): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -172,18 +280,22 @@ export function reportJsonLd(slug: string, report: PublicationJsonLdInput): Reco
     author: { "@type": "Person", name: report.authorName },
     datePublished: report.datePublished,
     dateModified: report.dateModified ?? report.datePublished,
-    publisher: { "@type": "Organization", name: siteConfig.legalName, url: siteConfig.url },
-    mainEntityOfPage: absoluteUrl(`/reports/${slug}`),
-    inLanguage: siteConfig.locale,
+    publisher: publisherJsonLd(),
+    mainEntityOfPage: canonicalUrl(`/reports/${slug}`, locale),
+    inLanguage: locale ?? siteConfig.locale,
   };
 }
 
-export function personJsonLd(slug: string, person: {
-  name: string;
-  jobTitle?: string | null;
-  description?: string | null;
-  image?: string | null;
-}): Record<string, unknown> {
+export function personJsonLd(
+  slug: string,
+  person: {
+    name: string;
+    jobTitle?: string | null;
+    description?: string | null;
+    image?: string | null;
+  },
+  locale?: string,
+): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -191,7 +303,7 @@ export function personJsonLd(slug: string, person: {
     jobTitle: person.jobTitle ?? undefined,
     description: person.description ?? undefined,
     image: person.image ? absoluteUrl(person.image) : undefined,
-    url: absoluteUrl(`/our-people/${slug}`),
-    worksFor: { "@type": "Organization", name: siteConfig.legalName },
+    url: canonicalUrl(`/our-people/${slug}`, locale),
+    worksFor: { "@type": "Organization", name: siteConfig.legalName, url: siteConfig.url },
   };
 }

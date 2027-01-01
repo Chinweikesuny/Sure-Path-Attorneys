@@ -120,6 +120,24 @@ export type ContentIntelligence = {
   reports: { id: string; title: string; issueLabel: string; publishedAt: string }[];
 };
 
+export type LegalOperationsTrendPoint = {
+  bucket: string;
+  mattersOpened: number;
+  tasksPerformed: number;
+  diaryEventsPerformed: number;
+};
+
+export type LegalOperationsIntelligence = {
+  activeMatters: number | null;
+  mattersOpened: number | null;
+  mattersClosed: number | null;
+  tasksPerformed: number | null;
+  diaryEventsPerformed: number | null;
+  matterStatusDistribution: StatusPoint[];
+  granularity: "hour" | "day";
+  trend: LegalOperationsTrendPoint[];
+};
+
 // ---- Live activity (audit-backed administrative history) --------------------
 
 /**
@@ -133,6 +151,7 @@ export type ActivityCategory =
   | "careers"
   | "newsletter"
   | "media"
+  | "legalOperations"
   | "administration";
 
 export const ACTIVITY_CATEGORIES: { value: ActivityCategory; label: string }[] = [
@@ -142,6 +161,7 @@ export const ACTIVITY_CATEGORIES: { value: ActivityCategory; label: string }[] =
   { value: "careers", label: "Careers" },
   { value: "newsletter", label: "Newsletter" },
   { value: "media", label: "Media" },
+  { value: "legalOperations", label: "Legal operations" },
   { value: "administration", label: "Administration" },
 ];
 
@@ -206,6 +226,7 @@ export type AnalyticsVisibility = {
   newsletter: boolean;
   content: boolean;
   audit: boolean;
+  legalOperations: boolean;
 };
 
 /** The full dashboard payload for one date range. */
@@ -219,6 +240,7 @@ export type AnalyticsDashboard = {
   careers: CareerIntelligence | null;
   newsletter: NewsletterIntelligence | null;
   content: ContentIntelligence | null;
+  legalOperations: LegalOperationsIntelligence | null;
   recentActivity: ActivityFeedItem[];
   visibility: AnalyticsVisibility;
 };

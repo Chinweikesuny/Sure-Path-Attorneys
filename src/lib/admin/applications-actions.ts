@@ -103,7 +103,7 @@ export async function submitApplication(
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
 
-  const ipLimit = consumeRateLimit(`application:ip:${ip}`, {
+  const ipLimit = await consumeRateLimit(`application:ip:${ip}`, {
     limit: APPLICATION_PER_IP_LIMIT,
     windowMs: APPLICATION_PER_IP_WINDOW_MS,
   });
@@ -113,7 +113,7 @@ export async function submitApplication(
     };
   }
 
-  const emailLimit = consumeRateLimit(`application:email:${draft.email.toLowerCase()}`, {
+  const emailLimit = await consumeRateLimit(`application:email:${draft.email.toLowerCase()}`, {
     limit: APPLICATION_PER_EMAIL_LIMIT,
     windowMs: APPLICATION_PER_EMAIL_WINDOW_MS,
   });
@@ -136,7 +136,7 @@ export async function submitApplication(
   let cvMediaId: string | null = null;
   let ingested: { mediaId: string; objectKey: string } | null = null;
   if (draft.cv) {
-    const cvRateLimit = consumeRateLimit(`cv-submit:${ip}`, {
+    const cvRateLimit = await consumeRateLimit(`cv-submit:${ip}`, {
       limit: CV_SUBMISSION_LIMIT,
       windowMs: CV_SUBMISSION_WINDOW_MS,
     });

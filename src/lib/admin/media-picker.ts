@@ -76,6 +76,7 @@ export async function listPickableMedia(
 
   const where: Prisma.MediaWhereInput = {
     kind: { in: placementAllowedKinds(params.placement) },
+    documents: { none: { matterId: { not: null } } },
     ...(rule.visibilityFilter === "public" ? { visibility: MediaVisibility.PUBLIC } : {}),
     ...(query
       ? {
@@ -118,8 +119,8 @@ export async function listPickableMedia(
  * private or changed kind is still displayed, and the save path re-validates it.
  */
 export async function getPickerItem(id: string): Promise<MediaPickerItem | null> {
-  const row = await db.media.findUnique({
-    where: { id },
+  const row = await db.media.findFirst({
+    where: { id, documents: { none: { matterId: { not: null } } } },
     select: pickerSelect,
   });
   if (!row) return null;

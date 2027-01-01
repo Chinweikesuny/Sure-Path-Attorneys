@@ -105,7 +105,7 @@ export async function requestPremiumPdfDownload(
   const { ipAddress, userAgent } = describeRequest(requestHeaders);
   const ip = clientIp(requestHeaders);
 
-  const ipLimit = consumeRateLimit(`premium-lead:ip:${ip}`, PREMIUM_LEAD_LIMITS.perIp);
+  const ipLimit = await consumeRateLimit(`premium-lead:ip:${ip}`, PREMIUM_LEAD_LIMITS.perIp);
   if (!ipLimit.ok) {
     return {
       error: t("download.ipLimitError", { count: Math.ceil(ipLimit.retryAfterSeconds / 60) }),
@@ -113,7 +113,7 @@ export async function requestPremiumPdfDownload(
   }
 
   const normalizedEmail = normalizeLeadEmail(email);
-  const emailLimit = consumeRateLimit(`premium-lead:email:${normalizedEmail}`, PREMIUM_LEAD_LIMITS.perEmail);
+  const emailLimit = await consumeRateLimit(`premium-lead:email:${normalizedEmail}`, PREMIUM_LEAD_LIMITS.perEmail);
   if (!emailLimit.ok) {
     return {
       error: t("download.emailLimitError"),

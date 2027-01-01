@@ -10,6 +10,29 @@ import { assertCvPinned } from "@/lib/admin/media-cv-guard";
 import { mediaReferenceForUrls, mediaReferenceForIds } from "@/lib/admin/media-reference";
 import type { MediaDraft, MediaFormState } from "@/lib/admin/media-form";
 
+function isHttpUrl(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function guessMimeFromUrl(url: string): string | null {
+  try {
+    const ext = new URL(url).pathname.split(".").pop()?.toLowerCase() ?? "";
+    const map: Record<string, string> = {
+      jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+      gif: "image/gif", svg: "image/svg+xml", pdf: "application/pdf",
+      mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", wav: "audio/wav",
+    };
+    return map[ext] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Media Library mutations.
  *
@@ -78,7 +101,7 @@ function isReferencedRecord(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003";
 }
 
-async function currentAdminFor(permission: "MEDIA_EDIT" | "MEDIA_DELETE") {
+async function currentAdminFor(permission: "MEDIA_EDIT" | "MEDIA_DELETE" | "MEDIA_UPLOAD") {
   const current = await assertPermission(permission);
   return current ? { adminId: current.admin.id } : null;
 }
@@ -209,6 +232,76 @@ async function referenceUrlsFor(existing: {
  * restored so the system never ends up with an orphaned object or a dangling
  * reference.
  */
+/** Register an externally hosted file by URL (no binary upload). */
+export async function registerMediaByUrl(
+  _prev: MediaFormState,
+  formData: FormData,
+): Promise<MediaFormState> {
+  const admin = await currentAdminFor("MEDIA_UPLOAD");
+  if (!admin) return { error: "You are not authorised to add media." };
+
+  const url = nonEmpty(formData, "url");
+  const rawKind = formData.get("kind")?.toString() ?? "GENERAL_IMAGE";
+  const kind: MediaKind = Object.values(MediaKind).includes(rawKind as MediaKind)
+    ? (rawKind as MediaKind)
+    : MediaKind.GENERAL_IMAGE;
+  const rawVisibility = formData.get("visibility")?.toString() ?? "PUBLIC";
+  const visibility: MediaVisibility = rawVisibility === "PRIVATE" ? MediaVisibility.PRIVATE : MediaVisibility.PUBLIC;
+  const title = nullable(formData, "title");
+  const alt = nullable(formData, "alt");
+  const description = nullable(formData, "description");
+
+  const fieldErrors: NonNullable<MediaFormState["fieldErrors"]> = {};
+  if (!url) fieldErrors.title = undefined;
+  if (!url) return { error: "A file URL is required." };
+  if (!isHttpUrl(url)) return { error: "Enter a valid http(s) URL." };
+  if (url.length > 2000) return { error: "URL is too long." };
+  if (title && title.length > 300) fieldErrors.title = "Title must be 300 characters or fewer.";
+  if (alt && alt.length > 300) fieldErrors.alt = "Alt text must be 300 characters or fewer.";
+  if (description && description.length > 2000) fieldErrors.description = "Description must be 2,000 characters or fewer.";
+  if (kind === "CV" && visibility === "PUBLIC") fieldErrors.visibility = "CVs must stay private.";
+  if (Object.keys(fieldErrors).length > 0) return { error: "Please correct the highlighted fields.", fieldErrors };
+
+  const ctx = await logCtx(admin);
+  const mimeType = guessMimeFromUrl(url);
+  const originalFilename = (() => {
+    try { return decodeURIComponent(new URL(url).pathname.split("/").pop() || "") || null; } catch { return null; }
+  })();
+
+  try {
+    const media = await db.media.create({
+      data: {
+        kind,
+        visibility,
+        title: title || originalFilename || "External asset",
+        alt,
+        description,
+        url,
+        objectKey: null,
+        originalFilename,
+        mimeType,
+        sizeBytes: null,
+        width: null,
+        height: null,
+        uploadedById: admin.adminId,
+      },
+      select: { id: true },
+    });
+
+    await logAudit({
+      ...ctx,
+      action: "MEDIA_UPLOADED",
+      entityType: "Media",
+      entityId: media.id,
+      metadata: { kind, visibility, source: "external_url", url },
+    });
+
+    return { ok: true, id: media.id };
+  } catch {
+    return { error: "The media record could not be saved. Please try again." };
+  }
+}
+
 export async function deleteMedia(formData: FormData): Promise<MediaFormState> {
   const admin = await currentAdminFor("MEDIA_DELETE");
   if (!admin) return { error: "You are not authorised to delete media." };

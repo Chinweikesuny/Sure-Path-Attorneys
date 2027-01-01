@@ -10,12 +10,26 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
   EDITOR: "Editor",
+  MANAGING_PARTNER: "Managing Partner",
+  PARTNER: "Partner",
+  SENIOR_ASSOCIATE: "Senior Associate",
+  ASSOCIATE: "Associate",
+  ADMINISTRATIVE_STAFF: "Administrative Staff",
+  TRAINEE_ASSOCIATE: "Trainee Associate",
+  LEGAL_USER: "Legal User",
 };
 
 const ROLE_HINTS: Record<AdminRole, string> = {
   SUPER_ADMIN: "Full administrative control, including security surfaces.",
-  ADMIN: "Broad content management; can invite and view the audit log.",
+  ADMIN: "Full Legal Operations authority (edit and delete any record) plus website CMS administration, user management and audit log.",
   EDITOR: "Content management only; cannot administer or manage security.",
+  MANAGING_PARTNER: "No CMS access. Edit and delete any matter, diary event, task or directory record in Legal Operations.",
+  PARTNER: "No CMS access. Create matters and edit/delete matters you created and related entries; firm-wide matter viewing.",
+  SENIOR_ASSOCIATE: "Legal Operations access with no CMS; permissions follow this role or a linked Legal Staff profile if higher.",
+  ASSOCIATE: "Legal Operations access with no CMS; permissions follow this role or a linked Legal Staff profile if higher.",
+  ADMINISTRATIVE_STAFF: "Limited Legal Operations access by default; link a Legal Staff profile to grant a specific staff role.",
+  TRAINEE_ASSOCIATE: "Trainee Legal Operations access with no CMS; permissions follow this role or a linked Legal Staff profile.",
+  LEGAL_USER: "No CMS access. Legal Operations permissions are determined by the linked internal staff role.",
 };
 
 const INVITE_REASONS: Record<string, string> = {
@@ -109,13 +123,13 @@ export function InviteDialog({ manageableRoles }: InviteDialogProps) {
   return (
     <>
       <AdminButton size="sm" onClick={() => setState({ type: "open" })}>
-        <span aria-hidden="true">+</span> Invite administrator
+        <span aria-hidden="true">+</span> Invite user
       </AdminButton>
 
       <AdminDialog
         open={open}
         onClose={close}
-        title="Invite an administrator"
+        title="Invite a user"
         description="Creates a single-use invitation link for the email address. The token is shown once and must be delivered out-of-band — email delivery is not wired up yet."
       >
         {state.type === "success" ? (

@@ -2,6 +2,12 @@ import { hasPermission } from "@/lib/auth/rbac";
 import type { AdminRole } from "@prisma/client";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import {
+  diaryScopeWhere,
+  matterScopeWhere,
+  taskScopeWhere,
+} from "@/lib/auth/legal-scope";
+import type { LegalAccessContext } from "@/lib/auth/legal-access";
 import { listActivityFeed } from "@/lib/analytics/activity";
 import {
   type AnalyticsRangeKey,
@@ -9,6 +15,8 @@ import {
   bucketKeyToMs,
   changePercentage,
   getRangeDefinition,
+  LAGOS_OFFSET_MS,
+  lagosDayStartUtcMs,
   toIsoInstant,
   zeroFillSeries,
   type RangeDefinition,
@@ -25,6 +33,7 @@ import {
   type ContentIntelligence,
   type EnquiryIntelligence,
   type KpiMetric,
+  type LegalOperationsIntelligence,
   type NewsletterIntelligence,
   type ReportIntelligence,
 } from "@/lib/analytics/types";
@@ -531,9 +540,8 @@ async function getContentAnalytics(range: RangeDefinition): Promise<ContentIntel
  * Non-audit public pipeline rows (downloads, enquiries, applications) are
  * surfaced by the KPI sections; the feed below focuses exclusively on the
  * admin-activity history that already drives the Audit Log page — and is
- * gated behind `AUDIT_VIEW` (the analytics route still requires
- * `ENQUIRY_VIEW`; the dedicated `/activity` endpoint enforces its own
- * permission check).
+ * gated behind `AUDIT_VIEW`; the dedicated `/activity` endpoint enforces its
+ * own permission check.
  */
 async function getRecentActivity(visibility: AnalyticsVisibility): Promise<ActivityFeedItem[]> {
   if (!visibility.audit) return [];
@@ -541,9 +549,140 @@ async function getRecentActivity(visibility: AnalyticsVisibility): Promise<Activ
   return items;
 }
 
+// ---- Legal operations intelligence ----------------------------------------
+
+function activityTrend(
+  dates: Date[],
+  range: RangeDefinition,
+): { bucket: string; value: number }[] {
+  const counts = new Map<number, number>();
+  for (const date of dates) {
+    const localDate = new Date(date.getTime() + LAGOS_OFFSET_MS);
+    const bucketMs =
+      lagosDayStartUtcMs(date.getTime()) +
+      (range.granularity === "hour" ? localDate.getUTCHours() * 3_600_000 : 0);
+    counts.set(bucketMs, (counts.get(bucketMs) ?? 0) + 1);
+  }
+  return zeroFillSeries(
+    [...counts].map(([bucketMs, count]) => ({ bucketMs, count })),
+    range.start,
+    range.bucketCount,
+    range.granularity,
+  );
+}
+
+async function getLegalOperationsAnalytics(
+  range: RangeDefinition,
+  current: LegalAccessContext,
+): Promise<LegalOperationsIntelligence> {
+  const canMatters = current.permissions.includes("MATTER_VIEW");
+  const canTasks = current.permissions.includes("TASK_VIEW");
+  const canDiary = current.permissions.includes("DIARY_VIEW");
+  const start = new Date(range.start);
+  const end = new Date(range.end);
+
+  const [activeMatters, matterGroups, matterRows, completedTasks, diaryLogs] = await Promise.all([
+    canMatters
+      ? db.matter.count({
+          where: {
+            AND: [matterScopeWhere(current), { status: { in: ["OPEN", "ACTIVE"] } }],
+          },
+        })
+      : Promise.resolve(null),
+    canMatters
+      ? db.matter.groupBy({
+          by: ["status"],
+          _count: { _all: true },
+          where: matterScopeWhere(current),
+        })
+      : Promise.resolve([]),
+    canMatters
+      ? db.matter.findMany({
+          where: {
+            AND: [
+              matterScopeWhere(current),
+              { OR: [{ createdAt: { gte: start, lt: end } }, { closedAt: { gte: start, lt: end } }] },
+            ],
+          },
+          select: { createdAt: true, closedAt: true, status: true },
+        })
+      : Promise.resolve([]),
+    canTasks
+      ? db.activities.findMany({
+          where: {
+            AND: [
+              taskScopeWhere(current),
+              {
+                kind: "TASK",
+                status: "COMPLETED",
+                completedAt: { gte: start, lt: end },
+              },
+            ],
+          },
+          select: { completedAt: true },
+        })
+      : Promise.resolve([]),
+    canDiary
+      ? db.auditLog.findMany({
+          where: {
+            action: "DIARY_EVENT_COMPLETED",
+            entityType: "CalendarEvent",
+            entityId: { not: null },
+            createdAt: { gte: start, lt: end },
+          },
+          select: { entityId: true, createdAt: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const diaryEventIds = [...new Set(diaryLogs.map((entry) => entry.entityId).filter((id): id is string => id !== null))];
+  const visibleDiaryEventIds = canDiary && diaryEventIds.length > 0
+    ? new Set((await db.calendar_events.findMany({
+        where: {
+          AND: [
+            diaryScopeWhere(current),
+            { id: { in: diaryEventIds }, status: "COMPLETED" },
+          ],
+        },
+        select: { id: true },
+      })).map((event) => event.id))
+    : new Set<string>();
+
+  const mattersOpenedAt = matterRows.map((matter) => matter.createdAt).filter((date) => date >= start && date < end);
+  const mattersClosedAt = matterRows
+    .filter((matter) => matter.status === "CLOSED" && matter.closedAt !== null && matter.closedAt >= start && matter.closedAt < end)
+    .map((matter) => matter.closedAt!);
+  const tasksPerformedAt = completedTasks.flatMap((task) => (task.completedAt ? [task.completedAt] : []));
+  const diaryPerformedAt = diaryLogs
+    .filter((entry) => entry.entityId !== null && visibleDiaryEventIds.has(entry.entityId))
+    .map((entry) => entry.createdAt);
+
+  const matterTrend = activityTrend(mattersOpenedAt, range);
+  const taskTrend = activityTrend(tasksPerformedAt, range);
+  const diaryTrend = activityTrend(diaryPerformedAt, range);
+
+  return {
+    activeMatters,
+    mattersOpened: canMatters ? mattersOpenedAt.length : null,
+    mattersClosed: canMatters ? mattersClosedAt.length : null,
+    tasksPerformed: canTasks ? tasksPerformedAt.length : null,
+    diaryEventsPerformed: canDiary ? diaryPerformedAt.length : null,
+    matterStatusDistribution: matterGroups
+      .map((group) => ({ status: group.status, count: group._count._all }))
+      .sort((a, b) => b.count - a.count),
+    granularity: range.granularity,
+    trend: matterTrend.map((point, index) => ({
+      bucket: point.bucket,
+      mattersOpened: canMatters ? point.value : 0,
+      tasksPerformed: canTasks ? taskTrend[index]?.value ?? 0 : 0,
+      diaryEventsPerformed: canDiary ? diaryTrend[index]?.value ?? 0 : 0,
+    })),
+  };
+}
+
 // ---- Visibility -------------------------------------------------------------
 
-export function analyticsVisibilityFor(role: AdminRole): AnalyticsVisibility {
+export function analyticsVisibilityFor(role: AdminRole, legalOperations = false): AnalyticsVisibility {
   return {
     reports: hasPermission(role, "REPORT_VIEW"),
     enquiries: hasPermission(role, "ENQUIRY_VIEW"),
@@ -551,6 +690,7 @@ export function analyticsVisibilityFor(role: AdminRole): AnalyticsVisibility {
     newsletter: hasPermission(role, "NEWSLETTER_VIEW"),
     content: hasPermission(role, "INSIGHT_VIEW") || hasPermission(role, "REPORT_VIEW"),
     audit: hasPermission(role, "AUDIT_VIEW"),
+    legalOperations,
   };
 }
 
@@ -560,10 +700,11 @@ export async function getAnalyticsDashboard(
   range: AnalyticsRangeKey,
   visibility: AnalyticsVisibility,
   nowMs: number = Date.now(),
+  legalContext?: LegalAccessContext | null,
 ): Promise<AnalyticsDashboard> {
   const def = getRangeDefinition(range, nowMs);
 
-  const [kpis, activity, reports, enquiries, careers, newsletter, content, recentActivity] = await Promise.all([
+  const [kpis, activity, reports, enquiries, careers, newsletter, content, legalOperations, recentActivity] = await Promise.all([
     buildKpis(def, visibility),
     getActivityTrend(def, visibility),
     visibility.reports ? getReportAnalytics(def) : Promise.resolve(null),
@@ -571,6 +712,9 @@ export async function getAnalyticsDashboard(
     visibility.careers ? getCareerAnalytics(def) : Promise.resolve(null),
     visibility.newsletter ? getNewsletterAnalytics(def) : Promise.resolve(null),
     visibility.content ? getContentAnalytics(def) : Promise.resolve(null),
+    visibility.legalOperations && legalContext
+      ? getLegalOperationsAnalytics(def, legalContext)
+      : Promise.resolve(null),
     getRecentActivity(visibility),
   ]);
 
@@ -584,6 +728,7 @@ export async function getAnalyticsDashboard(
     careers,
     newsletter,
     content,
+    legalOperations,
     recentActivity,
     visibility,
   };

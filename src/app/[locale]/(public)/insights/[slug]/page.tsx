@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Container } from "@/components/ui/container";
 import { Breadcrumb, type Crumb } from "@/components/content/breadcrumb";
-import { buildLocalizedMetadata } from "@/lib/seo";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
 import { articleJsonLd } from "@/lib/seo/json-ld";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { ArticleMarkdown } from "@/components/content/article-markdown";
@@ -33,13 +33,14 @@ function formatDate(date: Date | string | null): string {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const article = await getPublishedArticle(slug);
-  if (!article) return {};
+  if (!article) return { robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: article.seoTitle ?? article.title,
     description: article.seoDescription ?? article.excerpt,
     path: `/insights/${article.slug}`,
     type: "article",
     publishedTime: article.publishedAt ? article.publishedAt.toISOString() : undefined,
+    modifiedTime: article.updatedAt ? article.updatedAt.toISOString() : undefined,
     authors: [article.author.name],
     ogImage: article.coverUrl,
     locale,
@@ -64,13 +65,18 @@ export default async function ArticlePage({ params }: Props) {
     { label: t("detail.articleBreadcrumb") },
   ];
 
-  const jsonLd = articleJsonLd(article.slug, {
-    title: article.title,
-    description: article.excerpt,
-    image: article.coverUrl,
-    authorName: article.author.name,
-    datePublished: article.publishedAt ? article.publishedAt.toISOString() : undefined,
-  });
+  const jsonLd = articleJsonLd(
+    article.slug,
+    {
+      title: article.title,
+      description: article.excerpt,
+      image: article.coverUrl,
+      authorName: article.author.name,
+      datePublished: article.publishedAt ? article.publishedAt.toISOString() : undefined,
+      dateModified: article.updatedAt ? article.updatedAt.toISOString() : undefined,
+    },
+    locale,
+  );
 
   return (
     <div>

@@ -4,7 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { JobStatus, type AdminRole } from "@prisma/client";
 import type { JobDraft, JobFormState } from "@/lib/admin/job-form";
-import { JOB_TYPE_OPTIONS, JOB_STATUS_OPTIONS } from "@/lib/admin/job-form";
+import { JOB_TYPE_OPTIONS } from "@/lib/admin/job-form";
 import { slugify } from "@/lib/slugify";
 import { hasPermission } from "@/lib/auth/rbac";
 import { saveJob } from "@/lib/admin/careers-actions";

@@ -80,12 +80,20 @@ test("validateEnvironment treats localhost/.example origins as permissive produc
   assert.equal(envMode(env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "http://localhost:3000" })), "production-local");
 });
 
-test("validateEnvironment requires secrets/db/storage in production", () => {
+test("validateEnvironment requires production auth, database, storage and Upstash settings", () => {
   const violations = validateEnvironment(
     env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://www.surepathattorneys.ng" }),
   );
   const fields = violations.map((v) => v.field);
-  for (const expected of ["AUTH_SECRET", "AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET", "DATABASE_URL", "STORAGE_S3_*"]) {
+  for (const expected of [
+    "AUTH_URL",
+    "AUTH_SECRET",
+    "AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET",
+    "DATABASE_URL",
+    "UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN",
+    "STORAGE_ACCESS_KEY_ID / STORAGE_SECRET_ACCESS_KEY / STORAGE_BUCKET",
+    "STORAGE_PUBLIC_BASE_URL",
+  ]) {
     assert.ok(fields.includes(expected), `expected ${expected} in ${fields.join(", ")}`);
   }
   for (const v of violations) {
@@ -97,11 +105,17 @@ test("validateEnvironment requires secrets/db/storage in production", () => {
     env({
       NODE_ENV: "production",
       NEXT_PUBLIC_SITE_URL: "https://www.surepathattorneys.ng",
+      AUTH_URL: "https://www.surepathattorneys.ng",
       AUTH_SECRET: "x".repeat(32),
       AUTH_GOOGLE_ID: "google-id",
       AUTH_GOOGLE_SECRET: "google-secret",
       DATABASE_URL: "postgres://localhost:5432/surepath",
-      STORAGE_PROVIDER: "local",
+      UPSTASH_REDIS_REST_URL: "https://surepath.upstash.io",
+      UPSTASH_REDIS_REST_TOKEN: "redis-token",
+      STORAGE_ACCESS_KEY_ID: "storage-key",
+      STORAGE_SECRET_ACCESS_KEY: "storage-secret",
+      STORAGE_BUCKET: "surepath-assets",
+      STORAGE_PUBLIC_BASE_URL: "https://pub-example.r2.dev",
     }),
   );
   assert.deepEqual(healthy, []);
@@ -213,30 +227,26 @@ test("premium lead limits and normalisation", () => {
 // Rate limiter primitives
 // ---------------------------------------------------------------------------
 
-test("consumeRateLimit admits within limit, then refuses with retry delay", () => {
+test("consumeRateLimit admits within limit, then refuses with retry delay", async () => {
   const key = `rl-test-${Date.now()}`;
   const opts = { limit: 2, windowMs: 60_000 };
-  assert.deepEqual(consumeRateLimit(key, opts), { ok: true });
-  assert.deepEqual(consumeRateLimit(key, opts), { ok: true });
-  const blocked = consumeRateLimit(key, opts);
+  assert.deepEqual(await consumeRateLimit(key, opts), { ok: true });
+  assert.deepEqual(await consumeRateLimit(key, opts), { ok: true });
+  const blocked = await consumeRateLimit(key, opts);
   assert.equal(blocked.ok, false);
   if (!blocked.ok) {
     assert.ok(blocked.retryAfterSeconds >= 1);
   }
 });
 
-test("consumeRateLimit resets after its window elapses", () => {
+test("consumeRateLimit resets after its window elapses", async () => {
   const key = `rl-reset-${Date.now()}`;
   const opts = { limit: 1, windowMs: 20 };
-  assert.deepEqual(consumeRateLimit(key, opts), { ok: true });
-  const blocked = consumeRateLimit(key, opts);
+  assert.deepEqual(await consumeRateLimit(key, opts), { ok: true });
+  const blocked = await consumeRateLimit(key, opts);
   assert.equal(blocked.ok, false);
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      assert.deepEqual(consumeRateLimit(key, opts), { ok: true });
-      resolve();
-    }, 25);
-  });
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.deepEqual(await consumeRateLimit(key, opts), { ok: true });
 });
 
 test("clientIp prefers the first X-Forwarded-For hop, then x-real-ip", () => {

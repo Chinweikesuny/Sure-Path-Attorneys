@@ -203,7 +203,7 @@ export async function requestAdminPasswordReset(
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
 
-  const ipLimit = consumeRateLimit(`admin-password-reset:request:ip:${ip}`, {
+  const ipLimit = await consumeRateLimit(`admin-password-reset:request:ip:${ip}`, {
     limit: FORGOT_LIMIT,
     windowMs: FORGOT_WINDOW_MS,
   });
@@ -216,7 +216,7 @@ export async function requestAdminPasswordReset(
     return { ok: true, message: RESET_REQUEST_MESSAGE };
   }
 
-  const emailLimit = consumeRateLimit(`admin-password-reset:request:email:${email}`, {
+  const emailLimit = await consumeRateLimit(`admin-password-reset:request:email:${email}`, {
     limit: FORGOT_LIMIT,
     windowMs: FORGOT_WINDOW_MS,
   });
@@ -294,7 +294,7 @@ export async function completeAdminPasswordReset(
   const requestHeaders = await headers();
   const ip = clientIp(requestHeaders);
 
-  const ipLimit = consumeRateLimit(`admin-password-reset:complete:ip:${ip}`, {
+  const ipLimit = await consumeRateLimit(`admin-password-reset:complete:ip:${ip}`, {
     limit: RESET_LIMIT,
     windowMs: RESET_WINDOW_MS,
   });
@@ -307,7 +307,7 @@ export async function completeAdminPasswordReset(
     return { error: GENERIC_RESET_ERROR };
   }
 
-  const tokenLimit = consumeRateLimit(`admin-password-reset:complete:tokens:${hashToken(token)}`, {
+  const tokenLimit = await consumeRateLimit(`admin-password-reset:complete:tokens:${hashToken(token)}`, {
     limit: RESET_LIMIT,
     windowMs: RESET_WINDOW_MS,
   });

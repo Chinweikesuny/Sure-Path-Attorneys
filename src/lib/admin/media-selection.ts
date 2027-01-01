@@ -75,6 +75,9 @@ export async function resolvePlacementMedia(
   if (rule.requirePdf && media.mimeType?.toLowerCase() !== "application/pdf") {
     return { ok: false, error: "That asset is not a PDF." };
   }
+  if (!media.url) {
+    return { ok: false, error: "That asset has no URL and cannot be used here." };
+  }
 
   return {
     ok: true,

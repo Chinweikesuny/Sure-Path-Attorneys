@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Button } from "@/components/ui/button";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 
-export const metadata = { title: "Page not found" };
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { ...NOINDEX_ROBOTS },
+  alternates: { canonical: null },
+};
 
 /**
  * Accessible 404 page. Retains the public shell (header/footer render via the

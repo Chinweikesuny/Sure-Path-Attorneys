@@ -83,6 +83,8 @@ export const AUDIT_ACTIONS: readonly AuditAction[] = [
   "PASSWORD_SET",
   "PASSWORD_CHANGED",
   "PASSWORD_RESET_COMPLETED",
+  "MATTER_TASK_STATUS_CHANGED",
+  "DIARY_EVENT_COMPLETED",
 ];
 
 /** All audit entity types in display order. Mirrors the AuditEntityType union. */
@@ -102,6 +104,15 @@ export const AUDIT_ENTITY_TYPES: readonly AuditEntityType[] = [
   "Enquiry",
   "EnquiryNote",
   "Subscriber",
+  "LegalStaff",
+  "Client",
+  "Matter",
+  "Court",
+  "Judge",
+  "MatterParty",
+  "CalendarEvent",
+  "Activity",
+  "Document",
 ];
 
 export type AuditLogFilter = {

@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/auth/session";
+import { getStorageConfig } from "@/lib/storage/config";
 import {
   AdminPageHeader,
   AdminBreadcrumbs,
@@ -14,23 +15,25 @@ export const metadata = {
 
 export default async function AdminMediaUploadPage() {
   await requirePermission("MEDIA_UPLOAD");
+  const storage = getStorageConfig();
+  const uploadAvailable = storage.provider === "s3" || storage.provider === "local";
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8">
       <AdminBreadcrumbs
         items={[
           { label: "Media Library", href: "/admin/media" },
-          { label: "Upload" },
+          { label: "Add media" },
         ]}
       />
 
       <AdminPageHeader
-        title="Upload asset"
-        description="Images (JPEG, PNG, WebP up to 5 MB) and documents (PDF up to 15 MB). Choose Private for anything intended for internal staff only."
+        title="Add media"
+        description="Upload a file when object storage is configured, or add a direct file URL now. Private assets remain restricted to signed/admin access."
       />
 
       <AdminCard>
-        <MediaUploadForm />
+        <MediaUploadForm uploadAvailable={uploadAvailable} />
       </AdminCard>
     </div>
   );

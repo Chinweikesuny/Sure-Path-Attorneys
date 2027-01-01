@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { buildLocalizedMetadata } from "@/lib/seo";
+import { buildLocalizedMetadata, NOINDEX_ROBOTS } from "@/lib/seo";
 import { getCurrentReport } from "@/lib/queries/reports";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "seo" });
   const report = await getCurrentReport();
-  if (!report) return buildLocalizedMetadata({ title: t("currentReportTitle"), path: "/reports/current", locale });
+  if (!report) return { title: t("currentReportTitle"), robots: { ...NOINDEX_ROBOTS }, alternates: { canonical: null } };
   return buildLocalizedMetadata({
     title: report.seoTitle ?? report.title,
     description: report.seoDescription ?? report.summary,

@@ -89,6 +89,13 @@ export const PERMISSIONS = [
   // gated by `requireAdmin()` (any ACTIVE administrator) because a password is
   // personal to the administrator themselves — never managed by another admin.
   "SECURITY_MANAGE",
+  // Legal operations: client and matter information is restricted to the administrator tier.
+  "LEGAL_STAFF_VIEW", "LEGAL_STAFF_MANAGE",
+  "CLIENT_VIEW", "CLIENT_MANAGE",
+  "MATTER_VIEW", "MATTER_MANAGE",
+  "COURT_VIEW", "COURT_MANAGE",
+  "DIARY_VIEW", "DIARY_MANAGE", "TASK_VIEW", "TASK_MANAGE",
+  "ACTIVITY_VIEW", "ACTIVITY_MANAGE", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -212,8 +219,21 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "ADMIN_INVITE",
     "AUDIT_VIEW",
     "SECURITY_MANAGE",
+    "LEGAL_STAFF_VIEW", "LEGAL_STAFF_MANAGE",
+    "CLIENT_VIEW", "CLIENT_MANAGE",
+    "MATTER_VIEW", "MATTER_MANAGE",
+    "COURT_VIEW", "COURT_MANAGE",
+    "DIARY_VIEW", "DIARY_MANAGE", "TASK_VIEW", "TASK_MANAGE",
+    "ACTIVITY_VIEW", "ACTIVITY_MANAGE", "DOCUMENT_VIEW", "DOCUMENT_MANAGE",
   ],
   EDITOR: [...CONTENT_NON_DESTRUCTIVE, ...TAXONOMY_NON_DESTRUCTIVE, "MEDIA_VIEW", "MEDIA_UPLOAD", "ENQUIRY_VIEW", "ENQUIRY_MANAGE", "SITE_SETTINGS_VIEW", "SECURITY_MANAGE"],
+  MANAGING_PARTNER: [],
+  PARTNER: [],
+  SENIOR_ASSOCIATE: [],
+  ASSOCIATE: [],
+  ADMINISTRATIVE_STAFF: [],
+  TRAINEE_ASSOCIATE: [],
+  LEGAL_USER: [],
 };
 
 /** Rank used for hierarchy checks (higher outranks lower). */
@@ -221,6 +241,13 @@ export const ROLE_RANK: Record<AdminRole, number> = {
   SUPER_ADMIN: 3,
   ADMIN: 2,
   EDITOR: 1,
+  MANAGING_PARTNER: 0,
+  PARTNER: 0,
+  SENIOR_ASSOCIATE: 0,
+  ASSOCIATE: 0,
+  ADMINISTRATIVE_STAFF: 0,
+  TRAINEE_ASSOCIATE: 0,
+  LEGAL_USER: 0,
 };
 
 export function rolePermissions(role: AdminRole): readonly Permission[] {

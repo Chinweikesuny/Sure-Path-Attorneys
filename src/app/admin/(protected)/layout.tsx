@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/session";
+import { getLegalAccess } from "@/lib/auth/legal-access";
 import { navGroupsForRole } from "@/lib/admin-nav";
 import { countUnreadNotifications } from "@/lib/notifications/service";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -24,7 +25,9 @@ export default async function ProtectedAdminLayout({
   children: ReactNode;
 }) {
   const current = await requireAdmin();
-  const groups = navGroupsForRole(current.admin.role);
+  const legalAccess = await getLegalAccess(current);
+  const legalRole = legalAccess?.legalRole ?? null;
+  const groups = navGroupsForRole(current.admin.role, legalRole);
   const unreadCount = await countUnreadNotifications(current.admin.id);
 
   return (

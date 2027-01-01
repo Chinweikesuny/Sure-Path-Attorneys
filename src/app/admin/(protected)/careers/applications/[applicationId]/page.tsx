@@ -51,7 +51,7 @@ function formatDate(date: Date | string): string {
 }
 
 export default async function AdminApplicationDetailPage({ params }: Context) {
-  const current = await requirePermission("CAREER_VIEW");
+  await requirePermission("CAREER_VIEW");
   const { applicationId } = await params;
 
   const application = await getApplicationAdmin(applicationId);

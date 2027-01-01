@@ -79,15 +79,21 @@ function buildAdminCsp(): string {
 
 const handleI18nRouting = createMiddleware(routing);
 
+function applyBaseHeaders(response: NextResponse): NextResponse {
+  for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
+    response.headers.set(key, value);
+  }
+  return response;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // API routes: security headers only, no locale routing.
+  // API routes: security headers only, no locale routing, never indexable.
   if (pathname.startsWith("/api")) {
     const apiRes = NextResponse.next();
-    for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
-      apiRes.headers.set(key, value);
-    }
+    applyBaseHeaders(apiRes);
+    apiRes.headers.set("X-Robots-Tag", "noindex, nofollow");
     return apiRes;
   }
 
@@ -97,10 +103,18 @@ export function proxy(request: NextRequest) {
     const response = NextResponse.next();
     const csp = buildAdminCsp();
     response.headers.set("Content-Security-Policy", csp);
-    for (const [key, value] of Object.entries(BASE_SECURITY_HEADERS)) {
-      response.headers.set(key, value);
-    }
+    applyBaseHeaders(response);
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
+  }
+
+  // Canonical root redirect: permanent 308 to the default locale so search
+  // engines consolidate ranking signals on /en (matching HTML x-default)
+  // instead of treating a 307 as a temporary hop.
+  if (pathname === "/") {
+    const target = request.nextUrl.clone();
+    target.pathname = `/${routing.defaultLocale}`;
+    return applyBaseHeaders(NextResponse.redirect(target, 308));
   }
 
   // Run locale detection + routing first.
@@ -112,7 +126,16 @@ export function proxy(request: NextRequest) {
 
   // Locale redirects: return the i18n response directly (e.g. / -> /en).
   if (i18nResponse instanceof NextResponse && i18nResponse.status >= 300 && i18nResponse.status < 400) {
-    return i18nResponse;
+    const location = i18nResponse.headers.get("location");
+    if (location) {
+      const redirect = NextResponse.redirect(new URL(location, request.url), 308);
+      applyBaseHeaders(redirect);
+      for (const cookie of i18nResponse.headers.getSetCookie()) {
+        redirect.headers.append("set-cookie", cookie);
+      }
+      return redirect;
+    }
+    return applyBaseHeaders(i18nResponse);
   }
 
   // Rebuild the response with the nonce + locale in the downstream request
@@ -131,11 +154,12 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 
-  // Preserve the i18n response's headers (e.g. the Link header with alternate
-  // hreflang values emitted by next-intl middleware).
+  // Only carry locale cookies back from next-intl. Copying every i18nResponse
+  // header leaks internal x-middleware-request-* headers and overwrites Next's
+  // Link preload headers (hreflang alternates live in the HTML <head> and sitemap).
   if (i18nResponse instanceof NextResponse) {
-    for (const [key, value] of i18nResponse.headers.entries()) {
-      response.headers.set(key, value);
+    for (const cookie of i18nResponse.headers.getSetCookie()) {
+      response.headers.append("set-cookie", cookie);
     }
   }
 
@@ -150,10 +174,10 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Skip static assets, API routes, internal Next.js paths, and the
-      // locale-agnostic root metadata files (sitemap.xml/robots.txt live at
-      // the app root, outside the [locale] tree).
-      source: "/((?!_next/static|_next/image|favicon.ico|api|sitemap.xml|robots.txt).*)",
+      // Skip static assets (any path with a file extension such as /logo.png or
+      // IndexNow's /<key>.txt), API routes, and internal Next.js paths. Public
+      // content slugs never contain dots (see src/lib/slugify.ts).
+      source: "/((?!_next/static|_next/image|api(?:/|$)|.*\\..*).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

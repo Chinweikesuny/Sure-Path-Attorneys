@@ -16,6 +16,17 @@ export type AuditMetadataShape = Record<string, unknown> | null | undefined;
 const CONTENT_ENTITIES = new Set(["Article", "Category", "Tag", "TeamMember", "PracticeArea"]);
 const NEWSLETTER_ENTITIES = new Set(["Subscriber"]);
 const CAREER_ENTITIES = new Set(["Job", "JobApplication"]);
+const LEGAL_ENTITIES = new Set([
+  "LegalStaff",
+  "Client",
+  "Matter",
+  "Court",
+  "Judge",
+  "MatterParty",
+  "CalendarEvent",
+  "Activity",
+  "Document",
+]);
 
 export function actionCategory(action: string, entityType: string): ActivityCategory {
   const upper = action.toUpperCase();
@@ -33,6 +44,7 @@ export function actionCategory(action: string, entityType: string): ActivityCate
   if (CONTENT_ENTITIES.has(entityType)) return "content";
   if (NEWSLETTER_ENTITIES.has(entityType)) return "newsletter";
   if (CAREER_ENTITIES.has(entityType)) return "careers";
+  if (LEGAL_ENTITIES.has(entityType)) return "legalOperations";
   return "administration";
 }
 
@@ -78,6 +90,7 @@ export function actionVerb(action: string): string {
     ["_REACTIVATED", "reactivated"],
     ["_UNSUBSCRIBED", "unsubscribed"],
     ["_RESET_COMPLETED", "completed a password reset for"],
+    ["_COMPLETED", "completed"],
   ];
   for (const [suffix, verb] of bySuffix) {
     if (upper.endsWith(suffix)) return verb;
